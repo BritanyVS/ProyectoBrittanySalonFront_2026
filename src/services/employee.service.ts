@@ -1,6 +1,6 @@
 import { Employee, CreateEmployeeRequest, UpdateEmployeeRequest, EmployeeResponse } from '@/models/Employee';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5268/api';
 
 export class EmployeeService {
 
@@ -45,15 +45,24 @@ export class EmployeeService {
     }
   }
 
-  static async createEmployee(employee: CreateEmployeeRequest): Promise<Employee> {
+  static async createEmployee(employee: CreateEmployeeRequest, photoFile?: File): Promise<Employee> {
     try {
+      const formData = new FormData();
+      
+      Object.keys(employee).forEach(key => {
+        formData.append(key, (employee as any)[key]);
+      });
+      
+      if (photoFile) {
+        formData.append('photo', photoFile);
+      }
+
       const response = await fetch(`${API_BASE_URL}/employees`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
           Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
-        body: JSON.stringify(employee),
+        body: formData,
       });
 
       if (!response.ok) {
@@ -70,18 +79,24 @@ export class EmployeeService {
   }
 
 
-  static async updateEmployee(
-    employeeId: number,
-    employee: UpdateEmployeeRequest
-  ): Promise<Employee> {
+  static async updateEmployee(employeeId: number, employee: UpdateEmployeeRequest,photoFile?: File): Promise<Employee> {
     try {
+      const formData = new FormData();
+      
+      Object.keys(employee).forEach(key => {
+        formData.append(key, (employee as any)[key]);
+      });
+      
+      if (photoFile) {
+        formData.append('photo', photoFile);
+      }
+
       const response = await fetch(`${API_BASE_URL}/employees/${employeeId}`, {
         method: 'PUT',
         headers: {
-          'Content-Type': 'application/json',
           Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
-        body: JSON.stringify(employee),
+        body: formData,
       });
 
       if (!response.ok) {
