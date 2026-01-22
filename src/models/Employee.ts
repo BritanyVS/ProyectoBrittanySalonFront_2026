@@ -13,7 +13,7 @@ export interface Employee {
 export interface CreateEmployeeRequest {
   name: string;
   email: string;
-  phone?: string;
+  phone: string;
   password: string;
   specialty?: string;
   imageUrl?: string;
