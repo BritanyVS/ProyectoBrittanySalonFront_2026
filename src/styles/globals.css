@@ -22,7 +22,28 @@ body {
   line-height: 1.6;
 }
 
-/* Navbar Styles */
+/* Back Button */
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--primary-brown);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.3s ease;
+}
+
+.btn-back:hover {
+  background-color: #6F5437;
+  color: white;
+  transform: translateX(-3px);
+}
+
+/*Navbar*/
 .navbar {
   padding: 1rem 0;
   transition: all 0.3s ease;
@@ -102,7 +123,7 @@ body {
   align-items: center;
 }
 
-/* Hero Section */
+/*Primera parte del Dashboard*/
 .hero-section {
   position: relative;
   min-height: 90vh;
@@ -193,7 +214,7 @@ body {
   color: var(--primary-brown);
 }
 
-/* Historia Section */
+/*Secciona de la historia*/
 .historia-section {
   background-color: #FAF9F7;
 }
@@ -243,7 +264,7 @@ body {
   line-height: 1.6;
 }
 
-/* Servicios Section */
+/*Seccion de servicios*/
 .servicios-section {
   background-color: #ffffff;
   padding: 80px 0;
@@ -315,7 +336,7 @@ body {
   margin: 0;
 }
 
-/* Testimonios Section */
+/* Seccion de reseñas */
 .testimonios-section {
   background-color: #FAF9F7;
   padding: 80px 0;
@@ -390,7 +411,7 @@ body {
   margin: 0;
 }
 
-/* Footer Section */
+/*Footer*/
 .footer-section {
   background-color: #2D2D2D;
   color: #E0E0E0;
@@ -501,7 +522,7 @@ body {
   }
 }
 
-/* Card Header for Forms */
+/* Card para las formularios*/
 .card-header-pink {
   background-color: var(--primary-pink) !important;
   color: var(--primary-brown) !important;
