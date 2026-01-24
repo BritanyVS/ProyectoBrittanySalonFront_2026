@@ -1,6 +1,6 @@
 import { Service, CreateServiceRequest, UpdateServiceRequest, ServiceResponse } from '@/models/Service';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://localhost:5001/api';
 
 export class ServiceService {
 
