@@ -48,7 +48,7 @@ export default function CreateEmployeePage() {
           </div>
         </div>
       )}
-      <EmployeeForm onSuccess={handleSuccess} onError={handleError} />
+      <EmployeeForm onSuccess={handleSuccess} onError={handleError} mode={'create'} />
     </main>
   );
 }

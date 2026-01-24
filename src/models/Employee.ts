@@ -1,11 +1,11 @@
+
 export interface Employee {
   employeeId?: number;
   name: string;
   email: string;
-  phone?: string;
-  passwordHash?: string;
+  phone?: number;
   specialty?: string;
-  imageUrl?: string;
+  imageUrl?: string;   // ruta/URL que devuelve el backend
   isActive?: boolean;
   createdAt?: Date;
 }
@@ -13,19 +13,19 @@ export interface Employee {
 export interface CreateEmployeeRequest {
   name: string;
   email: string;
-  phone: string;
+  phone: number;
   password: string;
   specialty?: string;
-  imageUrl?: string;
+  // image se envía como FormData, no como parte del JSON
 }
 
 export interface UpdateEmployeeRequest {
   name: string;
   email: string;
-  phone?: string;
+  phone?: number;
   specialty?: string;
-  imageUrl?: string;
   isActive: boolean;
+  // image se envía como FormData, no como parte del JSON
 }
 
 export interface EmployeeResponse {

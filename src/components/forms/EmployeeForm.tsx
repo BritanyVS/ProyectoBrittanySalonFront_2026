@@ -1,29 +1,46 @@
 'use client';
 
-import { useState, FormEvent, ChangeEvent } from 'react';
-import { CreateEmployeeRequest } from '@/models/Employee';
+import { useState, FormEvent, ChangeEvent, useEffect } from 'react';
+import { CreateEmployeeRequest, UpdateEmployeeRequest, Employee } from '@/models/Employee';
 import { EmployeeService } from '@/services/employee.service';
 import Swal from 'sweetalert2';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
 interface EmployeeFormProps {
+  mode: 'create' | 'edit';
+  initialData?: Employee;
   onSuccess?: (message: string) => void;
   onError?: (error: string) => void;
 }
 
-export default function EmployeeForm({ onSuccess, onError }: EmployeeFormProps) {
-  const [formData, setFormData] = useState<CreateEmployeeRequest>({
+export default function EmployeeForm({ mode = 'create', initialData, onSuccess, onError }: EmployeeFormProps) {
+  const [formData, setFormData] = useState<CreateEmployeeRequest & { id?: number }>({
     name: '',
     email: '',
-    phone: '',
+    phone: 0, 
     password: '',
     specialty: '',
-    imageUrl: '',
   });
 
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string>('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (mode === 'edit' && initialData) {
+      setFormData({
+        id: initialData.employeeId,
+        name: initialData.name,
+        email: initialData.email,
+        phone: initialData.phone || 0,
+        password: '',
+        specialty: initialData.specialty || '',
+      });
+      if (initialData.imageUrl) {
+        setImagePreview(initialData.imageUrl);
+      }
+    }
+  }, [mode, initialData]);
 
   const validateEmail = (email: string): boolean => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -80,7 +97,7 @@ export default function EmployeeForm({ onSuccess, onError }: EmployeeFormProps) 
       return false;
     }
 
-    if (formData.phone && !validatePhone(formData.phone)) {
+    if (formData.phone && !validatePhone(String(formData.phone))) {
       Swal.fire({
         icon: 'warning',
         title: 'Teléfono Inválido',
@@ -90,7 +107,7 @@ export default function EmployeeForm({ onSuccess, onError }: EmployeeFormProps) 
       return false;
     }
 
-    if (!formData.password) {
+    if (mode === 'create' && !formData.password) {
       Swal.fire({
         icon: 'warning',
         title: 'Campo Requerido',
@@ -100,7 +117,17 @@ export default function EmployeeForm({ onSuccess, onError }: EmployeeFormProps) 
       return false;
     }
 
-    if (!validatePassword(formData.password)) {
+    if (mode === 'create' && !validatePassword(formData.password)) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Contraseña Débil',
+        text: 'La contraseña debe tener al menos 6 caracteres',
+        confirmButtonText: 'Aceptar',
+      });
+      return false;
+    }
+
+    if (mode === 'edit' && formData.password && !validatePassword(formData.password)) {
       Swal.fire({
         icon: 'warning',
         title: 'Contraseña Débil',
@@ -133,16 +160,24 @@ export default function EmployeeForm({ onSuccess, onError }: EmployeeFormProps) 
     }
   };
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
 
-    if (!validateForm()) {
-      return;
-    }
+  if (!validateForm()) {
+    return;
+  }
 
-    setLoading(true);
-    try {
-      await EmployeeService.createEmployee(formData);
+  setLoading(true);
+  try {
+    if (mode === 'create') {
+      const createData: CreateEmployeeRequest = {
+        name: formData.name,
+        email: formData.email,
+        phone: Number(formData.phone),
+        password: formData.password,
+        specialty: formData.specialty,
+      };
+      await EmployeeService.createEmployee(createData, imageFile || undefined);
 
       await Swal.fire({
         icon: 'success',
@@ -154,39 +189,63 @@ export default function EmployeeForm({ onSuccess, onError }: EmployeeFormProps) 
 
       onSuccess?.('Empleado creado exitosamente');
       
+      // Limpiar formulario solo en modo create
       setFormData({
         name: '',
         email: '',
-        phone: '',
+        phone: 0,
         password: '',
         specialty: '',
-        imageUrl: '',
       });
       setImageFile(null);
       setImagePreview('');
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Error al crear empleado';
- 
-      Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: message,
+    } else {
+      // Modo edit
+      const updateData: UpdateEmployeeRequest = {
+        name: formData.name,
+        email: formData.email,
+        phone: Number(formData.phone),
+        specialty: formData.specialty,
+        isActive: true,
+      };
+      await EmployeeService.updateEmployee(formData.id!, updateData, imageFile || undefined);
+
+      await Swal.fire({
+        icon: 'success',
+        title: '¡Éxito!',
+        text: 'Empleado actualizado exitosamente',
         confirmButtonText: 'Aceptar',
-        confirmButtonColor: '#dc3545',
+        confirmButtonColor: '#198754',
       });
 
-      onError?.(message);
-    } finally {
-      setLoading(false);
+      onSuccess?.('Empleado actualizado exitosamente');
     }
-  };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 
+      mode === 'create' ? 'Error al crear empleado' : 'Error al actualizar empleado';
+
+    Swal.fire({
+      icon: 'error',
+      title: 'Error',
+      text: message,
+      confirmButtonText: 'Aceptar',
+      confirmButtonColor: '#dc3545',
+    });
+
+    onError?.(message);
+  } finally {
+    setLoading(false);
+  }
+};
   return (
     <div className="container mt-5">
       <div className="row justify-content-center">
         <div className="col-lg-6">
           <div className="card shadow-lg">
             <div className="card-header card-header-pink">
-              <h3 className="card-title mb-0">Crear Nuevo Empleado</h3>
+              <h3 className="card-title mb-0">
+                {mode === 'create' ? 'Crear Nuevo Empleado' : 'Editar Empleado'}
+              </h3>
             </div>
             <div className="card-body">
               <form onSubmit={handleSubmit} noValidate>
@@ -225,15 +284,15 @@ export default function EmployeeForm({ onSuccess, onError }: EmployeeFormProps) 
                     Teléfono
                   </label>
                   <input
-                    type="tel"
-                    className={`form-control ${formData.phone && !validatePhone(formData.phone) ? 'is-invalid' : formData.phone ? 'is-valid' : ''}`}
+                    type="number"
+                    className={`form-control ${formData.phone && !validatePhone(String(formData.phone)) ? 'is-invalid' : formData.phone ? 'is-valid' : ''}`}
                     id="phone"
                     name="phone"
-                    value={formData.phone}
+                    value={formData.phone || ''}
                     onChange={handleChange}
                     placeholder="Ej: 66573828"
                   />
-                  {formData.phone && !validatePhone(formData.phone) && (
+                  {formData.phone && !validatePhone(String(formData.phone)) && (
                     <div className="invalid-feedback d-block">
                       Por favor ingrese un teléfono válido (8 dígitos)
                     </div>
@@ -242,7 +301,8 @@ export default function EmployeeForm({ onSuccess, onError }: EmployeeFormProps) 
 
                 <div className="mb-3">
                   <label htmlFor="password" className="form-label">
-                    Contraseña <span className="text-danger">*</span>
+                    Contraseña {mode === 'create' && <span className="text-danger">*</span>}
+                    {mode === 'edit' && <small className="text-muted">(Dejar vacío para no cambiar)</small>}
                   </label>
                   <input
                     type="password"
@@ -251,7 +311,7 @@ export default function EmployeeForm({ onSuccess, onError }: EmployeeFormProps) 
                     name="password"
                     value={formData.password}
                     onChange={handleChange}
-                    placeholder="Ingrese la contraseña"
+                    placeholder={mode === 'create' ? 'Ingrese la contraseña' : 'Dejar vacío para no cambiar'}
                   />
                   {formData.password && !validatePassword(formData.password) && (
                     <div className="invalid-feedback d-block">
@@ -323,14 +383,14 @@ export default function EmployeeForm({ onSuccess, onError }: EmployeeFormProps) 
                           role="status"
                           aria-hidden="true"
                         ></span>
-                        Creando...
+                        {mode === 'create' ? 'Creando...' : 'Actualizando...'}
                       </>
                     ) : (
-                      'Crear Empleado'
+                      mode === 'create' ? 'Crear Empleado' : 'Actualizar Empleado'
                     )}
                   </button>
                   <button type="reset" className="btn btn-secondary">
-                    Limpiar
+                    {mode === 'create' ? 'Limpiar' : 'Cancelar'}
                   </button>
                 </div>
               </form>
