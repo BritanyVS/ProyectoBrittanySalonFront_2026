@@ -1,28 +1,47 @@
-import { Employee, CreateEmployeeRequest, UpdateEmployeeRequest, EmployeeResponse } from '@/models/Employee';
+import {
+  Employee,
+  CreateEmployeeRequest,
+  UpdateEmployeeRequest,
+  EmployeeResponse,
+} from '@/models/Employee';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5268/api';
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5268/api';
 
 export class EmployeeService {
+ static async getAllEmployees(): Promise<Employee[]> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/employees`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${localStorage.getItem('token')}`,
+      },
+    });
 
-  static async getAllEmployees(): Promise<Employee[]> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/employees`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
-        },
-      });
     if (!response.ok) {
-        throw new Error('Error al obtener empleados');
-      }
-      const data: EmployeeResponse = await response.json();
-      return Array.isArray(data.data) ? data.data : [];
-    } catch (error) {
-      console.error('Error en getAllEmployees:', error);
-      throw error;
+      throw new Error('Error al obtener empleados');
     }
+
+    const result = await response.json();
+
+    return Array.isArray(result) ? result.map((e: any) => ({
+      employeeId: e.id,
+      name: e.name,
+      email: e.email,
+      phone: e.phone,
+      specialty: e.specialty,
+      imageUrl: e.image,
+      isActive: e.isActive,
+      createdAt: e.createdAt,
+    })) : [];
+  } catch (error) {
+    console.error('Error en getAllEmployees:', error);
+    throw error;
   }
+}
+
+
   static async getEmployeeById(employeeId: number): Promise<Employee> {
     try {
       const response = await fetch(`${API_BASE_URL}/employees/${employeeId}`, {
@@ -37,22 +56,27 @@ export class EmployeeService {
         throw new Error('Error al obtener empleado');
       }
 
-      const data: EmployeeResponse = await response.json();
-      return data.data as Employee;
+      const result: EmployeeResponse = await response.json();
+      return result.data as Employee;
     } catch (error) {
       console.error('Error en getEmployeeById:', error);
       throw error;
     }
   }
 
-  static async createEmployee(employee: CreateEmployeeRequest, photoFile?: File): Promise<Employee> {
+  static async createEmployee(
+    employee: CreateEmployeeRequest,
+    photoFile?: File
+  ): Promise<Employee> {
     try {
       const formData = new FormData();
-      
-      Object.keys(employee).forEach(key => {
-        formData.append(key, (employee as any)[key]);
+
+      Object.entries(employee).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          formData.append(key, String(value));
+        }
       });
-      
+
       if (photoFile) {
         formData.append('photo', photoFile);
       }
@@ -70,42 +94,50 @@ export class EmployeeService {
         throw new Error(error.message || 'Error al crear empleado');
       }
 
-      const data: EmployeeResponse = await response.json();
-      return data.data as Employee;
+      const result: EmployeeResponse = await response.json();
+      return result.data as Employee;
     } catch (error) {
       console.error('Error en createEmployee:', error);
       throw error;
     }
   }
 
-
-  static async updateEmployee(employeeId: number, employee: UpdateEmployeeRequest,photoFile?: File): Promise<Employee> {
+  static async updateEmployee(
+    employeeId: number,
+    employee: UpdateEmployeeRequest,
+    photoFile?: File
+  ): Promise<Employee> {
     try {
       const formData = new FormData();
-      
-      Object.keys(employee).forEach(key => {
-        formData.append(key, (employee as any)[key]);
+
+      Object.entries(employee).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          formData.append(key, String(value));
+        }
       });
-      
+
       if (photoFile) {
         formData.append('photo', photoFile);
       }
 
-      const response = await fetch(`${API_BASE_URL}/employees/${employeeId}`, {
-        method: 'PUT',
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
-        },
-        body: formData,
-      });
+      const response = await fetch(
+        `${API_BASE_URL}/employees/${employeeId}`,
+        {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem('token')}`,
+          },
+          body: formData,
+        }
+      );
 
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.message || 'Error al actualizar empleado');
       }
 
-      const data: EmployeeResponse = await response.json();
-      return data.data as Employee;
+      const result: EmployeeResponse = await response.json();
+      return result.data as Employee;
     } catch (error) {
       console.error('Error en updateEmployee:', error);
       throw error;
@@ -117,7 +149,6 @@ export class EmployeeService {
       const response = await fetch(`${API_BASE_URL}/employees/${employeeId}`, {
         method: 'DELETE',
         headers: {
-          'Content-Type': 'application/json',
           Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
@@ -131,23 +162,25 @@ export class EmployeeService {
     }
   }
 
-  
   static async deactivateEmployee(employeeId: number): Promise<Employee> {
     try {
-      const response = await fetch(`${API_BASE_URL}/employees/${employeeId}/deactivate`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
-        },
-      });
+      const response = await fetch(
+        `${API_BASE_URL}/employees/${employeeId}/deactivate`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${localStorage.getItem('token')}`,
+          },
+        }
+      );
 
       if (!response.ok) {
         throw new Error('Error al desactivar empleado');
       }
 
-      const data: EmployeeResponse = await response.json();
-      return data.data as Employee;
+      const result: EmployeeResponse = await response.json();
+      return result.data as Employee;
     } catch (error) {
       console.error('Error en deactivateEmployee:', error);
       throw error;
