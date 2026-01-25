@@ -14,16 +14,17 @@ export interface CreateServiceRequest {
   serviceDescription?: string;
   price: number;
   durationMinutes: number;
-  imageUrl?: string;
+  image?: File;
   serviceType?: string;
 }
+
 
 export interface UpdateServiceRequest {
   serviceName: string;
   serviceDescription?: string;
   price: number;
   durationMinutes: number;
-  imageUrl?: string;
+  image?: File;
   serviceType?: string;
   isActive: boolean;
 }

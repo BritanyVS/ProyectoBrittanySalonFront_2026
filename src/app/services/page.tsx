@@ -1,23 +1,31 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { ServiceService } from '@/services/service.service';
 import { Service } from '@/models/Service';
+import { AlertService } from '@/components/common/AlertService';
+import { Navbar } from '@/components/layout/Navbar';
+import { Footer } from '@/components/layout/Footer';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
 export default function ServicesPage() {
+  const router = useRouter();
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [selectedService, setSelectedService] = useState<Service | null>(null);
+  const [showModal, setShowModal] = useState(false);
 
   useEffect(() => {
     loadServices();
+    require('bootstrap/dist/js/bootstrap.bundle.min.js');
   }, []);
 
   const loadServices = async () => {
     try {
       setLoading(true);
-      const data = await ServiceService.getAllServices();
+      const data = await ServiceService.getAllServices(true); //Solo los activos
       setServices(data);
     } catch (err) {
       setError('Error al cargar los servicios');
@@ -27,102 +35,353 @@ export default function ServicesPage() {
     }
   };
 
-  const handleDeactivate = async (serviceId: number) => {
-    if (!confirm('¿Estás seguro de desactivar este servicio?')) return;
+  const handleViewDetails = (service: Service) => {
+    setSelectedService(service);
+    setShowModal(true);
+  };
 
-    try {
-      await ServiceService.deactivateService(serviceId);
-      loadServices();
-    } catch (err) {
-      alert('Error al desactivar el servicio');
-      console.error(err);
+  const handleEdit = (serviceId: number) => {
+    router.push(`/services/update?id=${serviceId}`);
+  };
+
+  const handleDelete = async (service: Service) => {
+    const confirmed = await AlertService.confirm(
+      '¿Eliminar servicio?',
+      `¿Estás seguro de eliminar "${service.serviceName}"? Esta acción no se puede deshacer.`,
+      'Sí, eliminar',
+      'Cancelar'
+    );
+
+    if (confirmed) {
+      try {
+        await ServiceService.deactivateService(service.serviceId!);
+        await AlertService.success('¡Eliminado!', 'El servicio ha sido eliminado correctamente');
+        loadServices();
+      } catch (err) {
+        await AlertService.error('Error', 'No se pudo eliminar el servicio');
+        console.error(err);
+      }
     }
+  };
+
+  const closeModal = () => {
+    setShowModal(false);
+    setSelectedService(null);
   };
 
   if (loading) {
     return (
-      <div className="container mt-5 text-center">
-        <div className="spinner-border" role="status">
-          <span className="visually-hidden">Cargando...</span>
+      <>
+        <Navbar />
+        <div className="container mt-5 text-center">
+          <div className="spinner-border" role="status">
+            <span className="visually-hidden">Cargando...</span>
+          </div>
         </div>
-      </div>
+        <Footer />
+      </>
     );
   }
 
   return (
-    <main className="container py-5">
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h1>Servicios</h1>
-        <a href="/services/create" className="btn btn-primary">
-          Registrar Servicio
-        </a>
-      </div>
+    <>
+      <Navbar />
+      <main className="container py-5">
+        <div className="d-flex justify-content-between align-items-center mb-4">
+          <h1>Servicios Activos</h1>
+          <div className="d-flex gap-2">
+            <a href="/services/deactivated" className="btn btn-secondary">
+              <i className="bi bi-archive me-2"></i>
+              Desactivados
+            </a>
+            <a href="/services/create" className="btn btn-primary">
+              <i className="bi bi-plus-circle me-2"></i>
+              Nuevo Servicio
+            </a>
+          </div>
+        </div>
 
-      {error && (
-        <div className="alert alert-danger" role="alert">
-          {error}
+        {error && (
+          <div className="alert alert-danger" role="alert">
+            {error}
+          </div>
+        )}
+
+        <div className="card shadow">
+          <div className="card-body">
+            <div className="table-responsive">
+              <table className="table table-hover align-middle">
+                <thead className="table-light">
+                  <tr>
+                    <th style={{ width: '50px' }}>#</th>
+                    <th>Nombre</th>
+                    <th>Tipo</th>
+                    <th style={{ width: '100px' }}>Estado</th>
+                    <th style={{ width: '100px' }}>Imagen</th>
+                    <th style={{ width: '180px' }} className="text-center">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {services.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="text-center py-5">
+                        <div className="text-muted">
+                          <i className="bi bi-inbox" style={{ fontSize: '3rem' }}></i>
+                          <p className="mt-2">No hay servicios activos registrados</p>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    services.map((service, index) => (
+                      <tr key={service.serviceId}>
+                        <td className="fw-bold text-muted">{index + 1}</td>
+                        <td>
+                          <div className="fw-semibold">{service.serviceName}</div>
+                        </td>
+                        <td>
+                          <span className="badge bg-secondary">
+                            {service.serviceType || 'Sin tipo'}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`badge ${service.isActive ? 'bg-success' : 'bg-danger'}`}>
+                            <i className={`bi ${service.isActive ? 'bi-check-circle' : 'bi-x-circle'} me-1`}></i>
+                            {service.isActive ? 'Activo' : 'Inactivo'}
+                          </span>
+                        </td>
+                        <td>
+                          {service.imageUrl ? (
+                            <img
+                              src={service.imageUrl}
+                              alt={service.serviceName}
+                              className="img-thumbnail"
+                              style={{ width: '60px', height: '60px', objectFit: 'cover' }}
+                            />
+                          ) : (
+                            <div
+                              className="bg-light d-flex align-items-center justify-content-center"
+                              style={{ width: '60px', height: '60px', borderRadius: '4px' }}
+                            >
+                              <i className="bi bi-image text-muted"></i>
+                            </div>
+                          )}
+                        </td>
+                        <td>
+                          <div className="d-flex gap-2 justify-content-center">
+                            <button
+                              className="btn btn-sm btn-outline-info"
+                              onClick={() => handleViewDetails(service)}
+                              title="Ver detalles"
+                            >
+                              <i className="bi bi-eye"></i>
+                            </button>
+                            <button
+                              className="btn btn-sm btn-outline-warning"
+                              onClick={() => handleEdit(service.serviceId!)}
+                              title="Editar"
+                            >
+                              <i className="bi bi-pencil"></i>
+                            </button>
+                            <button
+                              className="btn btn-sm btn-outline-danger"
+                              onClick={() => handleDelete(service)}
+                              title="Eliminar"
+                            >
+                              <i className="bi bi-trash"></i>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      {/* Modal*/}
+      {showModal && selectedService && (
+        <div
+          className="modal fade show"
+          style={{ display: 'block', backgroundColor: 'rgba(0,0,0,0.5)' }}
+          onClick={closeModal}
+        >
+          <div
+            className="modal-dialog modal-dialog-centered modal-lg"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-content">
+              <div className="modal-header bg-info text-white">
+                <h5 className="modal-title">
+                  <i className="bi bi-info-circle me-2"></i>
+                  Detalles del Servicio
+                </h5>
+                <button
+                  type="button"
+                  className="btn-close btn-close-white"
+                  onClick={closeModal}
+                ></button>
+              </div>
+              <div className="modal-body">
+                <div className="row">
+                  <div className="col-md-5">
+                    {selectedService.imageUrl ? (
+                      <img
+                        src={selectedService.imageUrl}
+                        alt={selectedService.serviceName}
+                        className="img-fluid rounded shadow-sm"
+                        style={{ width: '100%', height: 'auto', maxHeight: '300px', objectFit: 'cover' }}
+                      />
+                    ) : (
+                      <div
+                        className="bg-light d-flex align-items-center justify-content-center rounded"
+                        style={{ height: '300px' }}
+                      >
+                        <i className="bi bi-image text-muted" style={{ fontSize: '4rem' }}></i>
+                      </div>
+                    )}
+                  </div>
+                  <div className="col-md-7">
+                    <h4 className="mb-3">{selectedService.serviceName}</h4>
+                    
+                    <div className="mb-3">
+                      <label className="text-muted small">DESCRIPCIÓN</label>
+                      <p className="mb-0">
+                        {selectedService.serviceDescription || 'Sin descripción'}
+                      </p>
+                    </div>
+
+                    <div className="row mb-3">
+                      <div className="col-6">
+                        <label className="text-muted small">PRECIO</label>
+                        <p className="mb-0 fw-bold text-success fs-5">
+                          ${selectedService.price.toFixed(2)}
+                        </p>
+                      </div>
+                      <div className="col-6">
+                        <label className="text-muted small">DURACIÓN</label>
+                        <p className="mb-0 fw-semibold">
+                          {selectedService.durationMinutes} minutos
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mb-3">
+                      <label className="text-muted small">TIPO DE SERVICIO</label>
+                      <p className="mb-0">
+                        <span className="badge bg-secondary fs-6">
+                          {selectedService.serviceType || 'Sin tipo'}
+                        </span>
+                      </p>
+                    </div>
+
+                    <div className="mb-3">
+                      <label className="text-muted small">ESTADO</label>
+                      <p className="mb-0">
+                        <span
+                          className={`badge ${
+                            selectedService.isActive ? 'bg-success' : 'bg-danger'
+                          } fs-6`}
+                        >
+                          <i className="bi bi-check-circle me-1"></i>
+                          {selectedService.isActive ? 'Activo' : 'Inactivo'}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn btn-secondary" onClick={closeModal}>
+                  Cerrar
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-warning text-white"
+                  onClick={() => {
+                    closeModal();
+                    handleEdit(selectedService.serviceId!);
+                  }}
+                >
+                  <i className="bi bi-pencil me-2"></i>
+                  Editar Servicio
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
-      <div className="table-responsive">
-        <table className="table table-striped table-hover">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Nombre</th>
-              <th>Descripción</th>
-              <th>Precio</th>
-              <th>Duración (min)</th>
-              <th>Tipo</th>
-              <th>Estado</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {services.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="text-center">
-                  No hay servicios registrados
-                </td>
-              </tr>
-            ) : (
-              services.map((service) => (
-                <tr key={service.serviceId}>
-                  <td>{service.serviceId}</td>
-                  <td>{service.serviceName}</td>
-                  <td>{service.serviceDescription || '-'}</td>
-                  <td>${service.price.toFixed(2)}</td>
-                  <td>{service.durationMinutes}</td>
-                  <td>{service.serviceType || '-'}</td>
-                  <td>
-                    <span
-                      className={`badge ${
-                        service.isActive ? 'bg-success' : 'bg-danger'
-                      }`}
-                    >
-                      {service.isActive ? 'Activo' : 'Inactivo'}
-                    </span>
-                  </td>
-                  <td>
-                    <div className="btn-group" role="group">
-                      <button className="btn btn-sm btn-info">Ver</button>
-                      <button className="btn btn-sm btn-warning">Editar</button>
-                      {service.isActive && (
-                        <button
-                          className="btn btn-sm btn-danger"
-                          onClick={() => handleDeactivate(service.serviceId!)}
-                        >
-                          Desactivar
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-    </main>
+      <Footer />
+      
+      <style jsx>{`
+        .btn-outline-info {
+          border-color: #0dcaf0 !important;
+          color: #0dcaf0 !important;
+          background: white !important;
+          transition: all 0.2s ease;
+          border-radius: 0.25rem;
+          border-width: 2px !important;
+          font-weight: 500;
+        }
+        
+        .btn-outline-info:hover,
+        .btn-outline-info:focus {
+          background: #0dcaf0 !important;
+          color: white !important;
+          border-color: #0dcaf0 !important;
+          transform: translateY(-1px);
+          box-shadow: 0 2px 8px rgba(13, 202, 240, 0.3);
+        }
+
+        .btn-outline-warning {
+          border-color: #ffc107 !important;
+          color: #ffc107 !important;
+          background: white !important;
+          transition: all 0.2s ease;
+          border-radius: 0.25rem;
+          border-width: 2px !important;
+          font-weight: 500;
+        }
+        
+        .btn-outline-warning:hover,
+        .btn-outline-warning:focus {
+          background: #ffc107 !important;
+          color: white !important;
+          border-color: #ffc107 !important;
+          transform: translateY(-1px);
+          box-shadow: 0 2px 8px rgba(255, 193, 7, 0.3);
+        }
+
+        .btn-outline-danger {
+          border-color: #dc3545 !important;
+          color: #dc3545 !important;
+          background: white !important;
+          transition: all 0.2s ease;
+          border-radius: 0.25rem;
+          border-width: 2px !important;
+          font-weight: 500;
+        }
+        
+        .btn-outline-danger:hover,
+        .btn-outline-danger:focus {
+          background: #dc3545 !important;
+          color: white !important;
+          border-color: #dc3545 !important;
+          transform: translateY(-1px);
+          box-shadow: 0 2px 8px rgba(220, 53, 69, 0.3);
+        }
+
+        .table-hover tbody tr:hover {
+          background-color: #f8f9fa;
+          transform: translateY(-1px);
+          transition: all 0.2s ease;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+      `}</style>
+    </>
   );
 }
+
