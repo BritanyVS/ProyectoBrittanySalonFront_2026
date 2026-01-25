@@ -16,7 +16,7 @@ export default function ServiceForm({ onSuccess, onError }: ServiceFormProps) {
     serviceDescription: '',
     price: 0,
     durationMinutes: 0,
-    imageUrl: '',
+    image: undefined,
     serviceType: '',
   });
 
@@ -36,6 +36,7 @@ export default function ServiceForm({ onSuccess, onError }: ServiceFormProps) {
     const file = e.target.files?.[0];
     if (file) {
       setImageFile(file);
+      setFormData((prev) => ({ ...prev, image: file }));
       const reader = new FileReader();
       reader.onloadend = () => {
         setImagePreview(reader.result as string);
@@ -53,21 +54,31 @@ export default function ServiceForm({ onSuccess, onError }: ServiceFormProps) {
       onSuccess?.('Servicio creado exitosamente');
       
       // Limpiar formulario
-      setFormData({
-        serviceName: '',
-        serviceDescription: '',
-        price: 0,
-        durationMinutes: 0,
-        imageUrl: '',
-        serviceType: '',
-      });
-      setImageFile(null);
-      setImagePreview('');
+      handleReset();
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Error al crear servicio';
       onError?.(message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleReset = () => {
+    setFormData({
+      serviceName: '',
+      serviceDescription: '',
+      price: 0,
+      durationMinutes: 0,
+      image: undefined,
+      serviceType: '',
+    });
+    setImageFile(null);
+    setImagePreview('');
+    
+    // Limpiar el input de archivo
+    const fileInput = document.getElementById('imageUrl') as HTMLInputElement;
+    if (fileInput) {
+      fileInput.value = '';
     }
   };
 
@@ -199,7 +210,7 @@ export default function ServiceForm({ onSuccess, onError }: ServiceFormProps) {
                 <div className="d-flex gap-2">
                   <button
                     type="submit"
-                    className="btn btn-primary flex-grow-1"
+                    className="btn btn-success flex-grow-1"
                     disabled={loading}
                   >
                     {loading ? (
@@ -212,10 +223,18 @@ export default function ServiceForm({ onSuccess, onError }: ServiceFormProps) {
                         Creando...
                       </>
                     ) : (
-                      'Crear Servicio'
+                      <>
+                        <i className="bi bi-check-circle me-2"></i>
+                        Crear Servicio
+                      </>
                     )}
                   </button>
-                  <button type="reset" className="btn btn-secondary">
+                  <button 
+                    type="button" 
+                    className="btn btn-secondary"
+                    onClick={handleReset}
+                  >
+                    <i className="bi bi-arrow-clockwise me-2"></i>
                     Limpiar
                   </button>
                 </div>

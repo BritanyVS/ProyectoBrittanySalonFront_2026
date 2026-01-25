@@ -33,21 +33,8 @@ export const Navbar: React.FC = () => {
 
         <div className="collapse navbar-collapse" id="navbarNav">
           <ul className="navbar-nav mx-auto">
-            <li className="nav-item dropdown">
-              <a 
-                className="nav-link px-3 dropdown-toggle" 
-                href="#" 
-                id="serviciosDropdown" 
-                role="button" 
-                data-bs-toggle="dropdown" 
-                aria-expanded="false"
-              >
-                Servicios
-              </a>
-              <ul className="dropdown-menu" aria-labelledby="serviciosDropdown">
-                <li><a className="dropdown-item" href="/services">Listar Servicios</a></li>
-                <li><a className="dropdown-item" href="/services/create">Registrar Servicio</a></li>
-              </ul>
+            <li className="nav-item">
+              <Link className="nav-link px-3" href="/services">Servicios</Link>
             </li>
             <li className="nav-item">
               <a className="nav-link px-3" href="/employees">Empleados</a>
