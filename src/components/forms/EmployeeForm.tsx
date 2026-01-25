@@ -48,13 +48,21 @@ export default function EmployeeForm({ mode = 'create', initialData, onSuccess, 
   };
 
   const validatePhone = (phone: string): boolean => {
-    const phoneRegex = /^\d{8}$/;
-    return phoneRegex.test(phone);
-  };
+  const phoneRegex = /^\d{8}$/;
+  const validStartDigits = ['2', '4', '5', '6', '7', '8'];
+
+  return phoneRegex.test(phone) && validStartDigits.includes(phone.charAt(0));
+};
+
 
   const validatePassword = (password: string): boolean => {
-    return password.length >= 6;
-  };
+  const minLength = password.length >= 8;
+  const hasUpperCase = /[A-Z]/.test(password);
+  const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password);
+
+  return minLength && hasUpperCase && hasSpecialChar;
+};
+
 
   const validateForm = (): boolean => {
     if (!formData.name.trim()) {
@@ -121,7 +129,7 @@ export default function EmployeeForm({ mode = 'create', initialData, onSuccess, 
       Swal.fire({
         icon: 'warning',
         title: 'Contraseña Débil',
-        text: 'La contraseña debe tener al menos 6 caracteres',
+        text: 'La contraseña debe tener al menos 8 caracteres, una letra mayúscula y un carácter especial',
         confirmButtonText: 'Aceptar',
       });
       return false;
@@ -131,7 +139,7 @@ export default function EmployeeForm({ mode = 'create', initialData, onSuccess, 
       Swal.fire({
         icon: 'warning',
         title: 'Contraseña Débil',
-        text: 'La contraseña debe tener al menos 6 caracteres',
+        text: 'La contraseña debe tener al menos 8 caracteres, una letra mayúscula y un carácter especial',
         confirmButtonText: 'Aceptar',
       });
       return false;
@@ -188,8 +196,7 @@ export default function EmployeeForm({ mode = 'create', initialData, onSuccess, 
       });
 
       onSuccess?.('Empleado creado exitosamente');
-      
-      // Limpiar formulario solo en modo create
+   
       setFormData({
         name: '',
         email: '',
@@ -200,7 +207,6 @@ export default function EmployeeForm({ mode = 'create', initialData, onSuccess, 
       setImageFile(null);
       setImagePreview('');
     } else {
-      // Modo edit
       const updateData: UpdateEmployeeRequest = {
         name: formData.name,
         email: formData.email,
@@ -294,7 +300,7 @@ export default function EmployeeForm({ mode = 'create', initialData, onSuccess, 
                   />
                   {formData.phone && !validatePhone(String(formData.phone)) && (
                     <div className="invalid-feedback d-block">
-                      Por favor ingrese un teléfono válido (8 dígitos)
+                      Por favor ingrese un teléfono válido (8 dígitos) y debe comenzar con 2, 4, 5, 6, 7 u 8.
                     </div>
                   )}
                 </div>
@@ -315,7 +321,7 @@ export default function EmployeeForm({ mode = 'create', initialData, onSuccess, 
                   />
                   {formData.password && !validatePassword(formData.password) && (
                     <div className="invalid-feedback d-block">
-                      La contraseña debe tener al menos 6 caracteres
+                      La contraseña debe tener al menos 8 caracteres, una letra mayúscula y un carácter especial
                     </div>
                   )}
                   {formData.password && validatePassword(formData.password) && (

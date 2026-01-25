@@ -56,8 +56,19 @@ export class EmployeeService {
         throw new Error('Error al obtener empleado');
       }
 
-      const result: EmployeeResponse = await response.json();
-      return result.data as Employee;
+     const result = await response.json();
+
+return {
+  employeeId: result.employeeId ?? result.id,
+  name: result.name,
+  email: result.email,
+  phone: result.phone ? Number(result.phone) : undefined,
+  specialty: result.specialty,
+  imageUrl: result.imageUrl ?? result.image,
+  isActive: result.isActive,
+  createdAt: result.createdAt,
+};
+
     } catch (error) {
       console.error('Error en getEmployeeById:', error);
       throw error;
@@ -101,48 +112,58 @@ export class EmployeeService {
       throw error;
     }
   }
+static async updateEmployee(
+  employeeId: number,
+  employee: UpdateEmployeeRequest,
+  photoFile?: File
+): Promise<Employee> {
+  try {
+    const formData = new FormData();
 
-  static async updateEmployee(
-    employeeId: number,
-    employee: UpdateEmployeeRequest,
-    photoFile?: File
-  ): Promise<Employee> {
-    try {
-      const formData = new FormData();
-
-      Object.entries(employee).forEach(([key, value]) => {
-        if (value !== undefined && value !== null) {
-          formData.append(key, String(value));
-        }
-      });
-
-      if (photoFile) {
-        formData.append('photo', photoFile);
+    Object.entries(employee).forEach(([key, value]) => {
+      if (value !== undefined && value !== null) {
+        formData.append(key, String(value));
       }
+    });
 
-      const response = await fetch(
-        `${API_BASE_URL}/employees/${employeeId}`,
-        {
-          method: 'PUT',
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem('token')}`,
-          },
-          body: formData,
-        }
-      );
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Error al actualizar empleado');
-      }
-
-      const result: EmployeeResponse = await response.json();
-      return result.data as Employee;
-    } catch (error) {
-      console.error('Error en updateEmployee:', error);
-      throw error;
+    if (photoFile) {
+      formData.append('photo', photoFile);
     }
+
+    const response = await fetch(
+      `${API_BASE_URL}/employees/${employeeId}`,
+      {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
+        body: formData,
+      }
+    );
+
+    if (!response.ok) {
+      const text = await response.text();
+      throw new Error(text || 'Error al actualizar empleado');
+    }
+
+    // 👇 CLAVE: manejar respuesta vacía
+    if (response.status === 204) {
+      return {} as Employee;
+    }
+
+    const text = await response.text();
+    if (!text) {
+      return {} as Employee;
+    }
+
+    const result: EmployeeResponse = JSON.parse(text);
+    return result.data ?? (result as any);
+
+  } catch (error) {
+    console.error('Error en updateEmployee:', error);
+    throw error;
   }
+}
 
   static async deleteEmployee(employeeId: number): Promise<void> {
     try {
