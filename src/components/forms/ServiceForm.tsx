@@ -1,28 +1,88 @@
 'use client';
 
-import { useState, FormEvent, ChangeEvent } from 'react';
-import { CreateServiceRequest } from '@/models/Service';
+import { useState, useEffect, FormEvent, ChangeEvent } from 'react';
+import { CreateServiceRequest, UpdateServiceRequest, Service } from '@/models/Service';
 import { ServiceService } from '@/services/service.service';
+import { AlertService } from '@/components/common/AlertService';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
 interface ServiceFormProps {
   onSuccess?: (message: string) => void;
   onError?: (error: string) => void;
+  onCancel?: () => void;
+  serviceId?: number;
+  initialData?: Service;
+  mode?: 'create' | 'edit';
 }
 
-export default function ServiceForm({ onSuccess, onError }: ServiceFormProps) {
-  const [formData, setFormData] = useState<CreateServiceRequest>({
+export default function ServiceForm({ 
+  onSuccess, 
+  onError, 
+  onCancel,
+  serviceId, 
+  initialData,
+  mode = 'create' 
+}: ServiceFormProps) {
+  const [formData, setFormData] = useState<CreateServiceRequest | UpdateServiceRequest>({
     serviceName: '',
     serviceDescription: '',
     price: 0,
     durationMinutes: 0,
     image: undefined,
     serviceType: '',
+    ...(mode === 'edit' && { isActive: true }),
+  });
+
+  const [initialFormData, setInitialFormData] = useState<CreateServiceRequest | UpdateServiceRequest>({
+    serviceName: '',
+    serviceDescription: '',
+    price: 0,
+    durationMinutes: 0,
+    image: undefined,
+    serviceType: '',
+    ...(mode === 'edit' && { isActive: true }),
   });
 
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string>('');
+  const [initialImagePreview, setInitialImagePreview] = useState<string>('');
   const [loading, setLoading] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+
+  // Cargar datos iniciales si es modo edición
+  useEffect(() => {
+    if (mode === 'edit' && initialData) {
+      const initData = {
+        serviceName: initialData.serviceName,
+        serviceDescription: initialData.serviceDescription || '',
+        price: initialData.price,
+        durationMinutes: initialData.durationMinutes,
+        image: undefined,
+        serviceType: initialData.serviceType || '',
+        isActive: initialData.isActive || true,
+      };
+      setFormData(initData);
+      setInitialFormData(initData);
+
+      if (initialData.imageUrl) {
+        setImagePreview(initialData.imageUrl);
+        setInitialImagePreview(initialData.imageUrl);
+      }
+    }
+  }, [mode, initialData]);
+
+  // Detectar cambios en el formulario
+  useEffect(() => {
+    const hasChanges = 
+      formData.serviceName !== initialFormData.serviceName ||
+      formData.serviceDescription !== initialFormData.serviceDescription ||
+      formData.price !== initialFormData.price ||
+      formData.durationMinutes !== initialFormData.durationMinutes ||
+      formData.serviceType !== initialFormData.serviceType ||
+      imagePreview !== initialImagePreview;
+    
+    setIsDirty(hasChanges);
+  }, [formData, imagePreview, initialFormData, initialImagePreview]);
 
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -50,13 +110,17 @@ export default function ServiceForm({ onSuccess, onError }: ServiceFormProps) {
 
     setLoading(true);
     try {
-      await ServiceService.createService(formData);
-      onSuccess?.('Servicio creado exitosamente');
-      
-      // Limpiar formulario
-      handleReset();
+      if (mode === 'edit' && serviceId) {
+        await ServiceService.updateService(serviceId, formData as UpdateServiceRequest);
+        onSuccess?.('Servicio actualizado exitosamente');
+      } else {
+        await ServiceService.createService(formData as CreateServiceRequest);
+        onSuccess?.('Servicio creado exitosamente');
+        // Solo limpiar en modo crear
+        handleReset();
+      }
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Error al crear servicio';
+      const message = error instanceof Error ? error.message : `Error al ${mode === 'edit' ? 'actualizar' : 'crear'} servicio`;
       onError?.(message);
     } finally {
       setLoading(false);
@@ -80,15 +144,50 @@ export default function ServiceForm({ onSuccess, onError }: ServiceFormProps) {
     if (fileInput) {
       fileInput.value = '';
     }
+    setIsDirty(false);
   };
 
+  const handleCancel = async () => {
+    if (isDirty) {
+      const result = await AlertService.confirm(
+        '¿Estás seguro?',
+        'Si cancelas, los cambios no guardados se perderán',
+        'Sí, cancelar',
+        'No, continuar editando'
+      );
+      
+      if (result) {
+        onCancel?.();
+      }
+    } else {
+      onCancel?.();
+    }
+  };
+
+  // Exponer función para verificar cambios (usado por el botón volver)
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      (window as any).__formHasChanges = () => isDirty;
+      (window as any).__confirmCancel = handleCancel;
+    }
+  }, [isDirty]);
+
   return (
-    <div className="container mt-5">
+    <div className="container">
       <div className="row justify-content-center">
-        <div className="col-lg-6">
+        <div className="col-lg-8">
           <div className="card shadow-lg">
-            <div className="card-header card-header-pink">
-              <h3 className="card-title mb-0">Crear Nuevo Servicio</h3>
+            <div className={`card-header ${mode === 'edit' ? 'bg-warning text-dark' : 'card-header-pink'}`}>
+              <h3 className="card-title mb-0">
+                {mode === 'edit' ? (
+                  <>
+                    <i className="bi bi-pencil me-2"></i>
+                    Editar Servicio
+                  </>
+                ) : (
+                  'Crear Nuevo Servicio'
+                )}
+              </h3>
             </div>
             <div className="card-body">
               <form onSubmit={handleSubmit} noValidate>
@@ -193,24 +292,50 @@ export default function ServiceForm({ onSuccess, onError }: ServiceFormProps) {
                     accept="image/*"
                     onChange={handleImageChange}
                   />
+                  {mode === 'edit' && (
+                    <small className="text-muted d-block mt-1">
+                      Dejar vacío para mantener la imagen actual
+                    </small>
+                  )}
                   
                   {imagePreview && (
                     <div className="mt-3">
-                      <small className="text-muted d-block mb-2">Vista previa:</small>
+                      <small className="text-muted d-block mb-2">
+                        {formData.image ? 'Nueva imagen:' : mode === 'edit' ? 'Imagen actual:' : 'Vista previa:'}
+                      </small>
                       <img
                         src={imagePreview}
                         alt="Vista previa"
                         className="img-thumbnail"
-                        style={{ maxWidth: '200px', maxHeight: '200px' }}
+                        style={{ maxWidth: '200px', maxHeight: '200px', objectFit: 'cover' }}
                       />
                     </div>
                   )}
                 </div>
 
-                <div className="d-flex gap-2">
+                <div className="d-flex gap-2 justify-content-end">
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={handleCancel}
+                  >
+                    <i className="bi bi-x-circle me-2"></i>
+                    Cancelar
+                  </button>
+                  {mode === 'create' && (
+                    <button 
+                      type="button" 
+                      className="btn btn-outline-secondary"
+                      onClick={handleReset}
+                      disabled={loading}
+                    >
+                      <i className="bi bi-arrow-clockwise me-2"></i>
+                      Limpiar
+                    </button>
+                  )}
                   <button
                     type="submit"
-                    className="btn btn-success flex-grow-1"
+                    className="btn btn-success"
                     disabled={loading}
                   >
                     {loading ? (
@@ -220,22 +345,14 @@ export default function ServiceForm({ onSuccess, onError }: ServiceFormProps) {
                           role="status"
                           aria-hidden="true"
                         ></span>
-                        Creando...
+                        {mode === 'edit' ? 'Actualizando...' : 'Creando...'}
                       </>
                     ) : (
                       <>
                         <i className="bi bi-check-circle me-2"></i>
-                        Crear Servicio
+                        {mode === 'edit' ? 'Guardar Cambios' : 'Crear Servicio'}
                       </>
                     )}
-                  </button>
-                  <button 
-                    type="button" 
-                    className="btn btn-secondary"
-                    onClick={handleReset}
-                  >
-                    <i className="bi bi-arrow-clockwise me-2"></i>
-                    Limpiar
                   </button>
                 </div>
               </form>

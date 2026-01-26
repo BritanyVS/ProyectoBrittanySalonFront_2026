@@ -25,19 +25,49 @@ export default function CreateServicePage() {
     await AlertService.error('Error al crear servicio', error);
   };
 
+  const handleCancel = () => {
+    router.push('/services');
+  };
+
+  const handleBackClick = async (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    
+    // Verificar si hay cambios sin guardar
+    const hasChanges = (window as any).__formHasChanges?.();
+    
+    if (hasChanges) {
+      const result = await AlertService.confirm(
+        '¿Estás seguro?',
+        'Si vuelves, los datos ingresados se perderán',
+        'Sí, volver',
+        'No, continuar creando'
+      );
+      
+      if (result) {
+        router.push('/services');
+      }
+    } else {
+      router.push('/services');
+    }
+  };
+
   return (
     <>
       <Navbar />
       
       <main className="py-5">
         <div className="container">
-          <Link href="/services" className="btn btn-secondary mb-4">
+          <a href="#" onClick={handleBackClick} className="btn btn-secondary mb-4">
             <i className="bi bi-arrow-left me-2"></i>
             Volver
-          </Link>
+          </a>
         </div>
-        
-        <ServiceForm onSuccess={handleSuccess} onError={handleError} />
+
+        <ServiceForm 
+          onSuccess={handleSuccess} 
+          onError={handleError}
+          onCancel={handleCancel}
+        />
       </main>
       
       <Footer />
