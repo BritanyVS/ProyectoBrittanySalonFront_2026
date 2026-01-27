@@ -16,6 +16,7 @@ export default function ServicesPage() {
   const [error, setError] = useState('');
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [showModal, setShowModal] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
     loadServices();
@@ -69,6 +70,14 @@ export default function ServicesPage() {
     setSelectedService(null);
   };
 
+  // Filtrar servicios 
+  const filteredServices = services.filter((service) => {
+    const searchLower = searchTerm.toLowerCase();
+    const matchesName = service.serviceName.toLowerCase().includes(searchLower);
+    const matchesType = service.serviceType?.toLowerCase().includes(searchLower) ?? false;
+    return matchesName || matchesType;
+  });
+
   if (loading) {
     return (
       <>
@@ -107,6 +116,43 @@ export default function ServicesPage() {
           </div>
         )}
 
+        {/* Filtro de búsqueda */}
+        <div className="card shadow mb-4">
+          <div className="card-body">
+            <div className="row">
+              <div className="col-12">
+                <label htmlFor="searchTerm" className="form-label">
+                  <i className="bi bi-search me-2"></i>
+                  Buscar servicio
+                </label>
+                <input
+                  type="text"
+                  className="form-control"
+                  id="searchTerm"
+                  placeholder="Buscar por nombre o tipo de servicio..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+            </div>
+            {searchTerm && (
+              <div className="mt-3">
+                <small className="text-muted">
+                  <i className="bi bi-info-circle me-1"></i>
+                  Mostrando {filteredServices.length} de {services.length} servicios
+                </small>
+                <button
+                  className="btn btn-sm btn-link text-decoration-none ms-3"
+                  onClick={() => setSearchTerm('')}
+                >
+                  <i className="bi bi-x-circle me-1"></i>
+                  Limpiar búsqueda
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
         <div className="card shadow">
           <div className="card-body">
             <div className="table-responsive">
@@ -122,17 +168,21 @@ export default function ServicesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {services.length === 0 ? (
+                  {filteredServices.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="text-center py-5">
                         <div className="text-muted">
                           <i className="bi bi-inbox" style={{ fontSize: '3rem' }}></i>
-                          <p className="mt-2">No hay servicios activos registrados</p>
+                          <p className="mt-2">
+                            {services.length === 0 
+                              ? 'No hay servicios activos registrados'
+                              : 'No se encontraron servicios con los filtros aplicados'}
+                          </p>
                         </div>
                       </td>
                     </tr>
                   ) : (
-                    services.map((service, index) => (
+                    filteredServices.map((service, index) => (
                       <tr key={service.serviceId}>
                         <td className="fw-bold text-muted">{index + 1}</td>
                         <td>
