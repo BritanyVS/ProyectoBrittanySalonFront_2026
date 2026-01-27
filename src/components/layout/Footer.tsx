@@ -55,8 +55,7 @@ export const Footer: React.FC = () => {
           <div className="col-lg-4">
             <h4 className="footer-title">Nuestra Ubicación</h4>
             <div className="map-placeholder">
-              <iframe
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3762.1!2d-99.1332!3d19.4326!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMTnCsDI1JzU3LjQiTiA5OcKwMDcnNTkuNSJX!5e0!3m2!1sen!2smx!4v1234567890"
+        <iframe src="https://www.google.com/maps/embed?pb=!1m10!1m8!1m3!1d270.9991745476027!2d-83.75601678910532!3d10.1862236823736!3m2!1i1024!2i768!4f13.1!5e1!3m2!1ses-419!2scr!4v1769455559766!5m2!1ses-419!2scr" 
                 width="100%"
                 height="250"
                 style={{ border: 0, borderRadius: '8px' }}

@@ -7,6 +7,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/layout/Navbar';
 import Link from 'next/link';
+import { AlertService } from '@/components/common/AlertService';
 
 export default function CreateEmployeePage() {
   const router = useRouter();
@@ -25,55 +26,42 @@ export default function CreateEmployeePage() {
     setErrorMessage(error);
     setSuccessMessage('');
   };
-  return (
-    <>
-      <Navbar />
+  
+  const handleBackClick = async (e: React.MouseEvent<HTMLAnchorElement>) => {
+      e.preventDefault();
       
-      <main className="py-5">
-        <div className="container">
-          <Link href="/dashboard" className="btn btn-back mb-4">
-            <svg 
-              xmlns="http://www.w3.org/2000/svg" 
-              width="20" 
-              height="20" 
-              fill="currentColor" 
-              viewBox="0 0 16 16"
-              style={{ marginRight: '8px' }}
-            >
-              <path fillRule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"/>
-            </svg>
-            Volver
-          </Link>
-        </div>
+      const hasChanges = (window as any).__formHasChanges?.();
+      
+      if (hasChanges) {
+        const result = await AlertService.confirm(
+          '¿Estás seguro?',
+          'Si vuelves, los datos ingresados se perderán',
+          'Sí, volver',
+          'No, continuar creando'
+        );
         
-        {successMessage && (
-          <div className="container mb-3">
-            <div className="alert alert-success alert-dismissible fade show" role="alert">
-              <strong>¡Éxito!</strong> {successMessage}
-              <button
-                type="button"
-                className="btn-close"
-                onClick={() => setSuccessMessage('')}
-              ></button>
-            </div>
-          </div>
-        )}
-        {errorMessage && (
-          <div className="container mb-3">
-            <div className="alert alert-danger alert-dismissible fade show" role="alert">
-              <strong>¡Error!</strong> {errorMessage}
-              <button
-                type="button"
-                className="btn-close"
-                onClick={() => setErrorMessage('')}
-              ></button>
-            </div>
-          </div>
-        )}
-        <EmployeeForm onSuccess={handleSuccess} onError={handleError} mode={'create'} />
-      </main>
-      
-      <Footer />
-    </>
+        if (result) {
+          router.push('/employees');
+        }
+      } else {
+        router.push('/employees');
+      }
+    };
+  return (
+       <>
+         <Navbar />
+         
+         <main className="py-5">
+           <div className="container">
+             <a href="#" onClick={handleBackClick} className="btn btn-secondary mb-4">
+               <i className="bi bi-arrow-left me-2"></i>
+               Volver
+             </a>
+           </div>
+            <EmployeeForm onSuccess={handleSuccess} onError={handleError} mode={'create'} />
+         </main>
+         
+         <Footer />
+       </>
   );
 }

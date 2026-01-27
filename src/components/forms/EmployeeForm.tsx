@@ -1,9 +1,13 @@
 'use client';
 
 import { useState, FormEvent, ChangeEvent, useEffect } from 'react';
-import { CreateEmployeeRequest, UpdateEmployeeRequest, Employee } from '@/models/Employee';
+import {
+  CreateEmployeeRequest,
+  UpdateEmployeeRequest,
+  Employee
+} from '@/models/Employee';
 import { EmployeeService } from '@/services/employee.service';
-import Swal from 'sweetalert2';
+import { AlertService } from '@/components/common/AlertService';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
 interface EmployeeFormProps {
@@ -13,17 +17,22 @@ interface EmployeeFormProps {
   onError?: (error: string) => void;
 }
 
-export default function EmployeeForm({ mode = 'create', initialData, onSuccess, onError }: EmployeeFormProps) {
+export default function EmployeeForm({
+  mode = 'create',
+  initialData,
+  onSuccess,
+  onError,
+}: EmployeeFormProps) {
   const [formData, setFormData] = useState<CreateEmployeeRequest & { id?: number }>({
     name: '',
     email: '',
-    phone: 0, 
+    phone: 0,
     password: '',
     specialty: '',
   });
 
   const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string>('');
+  const [imagePreview, setImagePreview] = useState('');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -36,312 +45,236 @@ export default function EmployeeForm({ mode = 'create', initialData, onSuccess, 
         password: '',
         specialty: initialData.specialty || '',
       });
+
       if (initialData.imageUrl) {
         setImagePreview(initialData.imageUrl);
       }
     }
   }, [mode, initialData]);
 
-  const validateEmail = (email: string): boolean => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
+  /* ================= VALIDACIONES ================= */
+
+  const validateEmail = (email: string) =>
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+  const validatePhone = (phone: string) => {
+    const phoneRegex = /^\d{8}$/;
+    const validStartDigits = ['2', '4', '5', '6', '7', '8'];
+    return phoneRegex.test(phone) && validStartDigits.includes(phone.charAt(0));
   };
 
-  const validatePhone = (phone: string): boolean => {
-  const phoneRegex = /^\d{8}$/;
-  const validStartDigits = ['2', '4', '5', '6', '7', '8'];
-
-  return phoneRegex.test(phone) && validStartDigits.includes(phone.charAt(0));
-};
-
-
-  const validatePassword = (password: string): boolean => {
-  const minLength = password.length >= 8;
-  const hasUpperCase = /[A-Z]/.test(password);
-  const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password);
-
-  return minLength && hasUpperCase && hasSpecialChar;
-};
-
+  const validatePassword = (password: string) => {
+    return (
+      password.length >= 8 &&
+      /[A-Z]/.test(password) &&
+      /[!@#$%^&*(),.?":{}|<>]/.test(password)
+    );
+  };
 
   const validateForm = (): boolean => {
     if (!formData.name.trim()) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Campo Requerido',
-        text: 'Por favor ingrese el nombre del empleado',
-        confirmButtonText: 'Aceptar',
-      });
+      AlertService.warning('Campo requerido', 'Ingrese el nombre del empleado');
       return false;
     }
 
     if (formData.name.trim().length < 3) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Nombre Inválido',
-        text: 'El nombre debe tener al menos 3 caracteres',
-        confirmButtonText: 'Aceptar',
-      });
+      AlertService.warning('Nombre inválido', 'Debe tener al menos 3 caracteres');
       return false;
     }
 
     if (!formData.email.trim()) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Campo Requerido',
-        text: 'Por favor ingrese el email',
-        confirmButtonText: 'Aceptar',
-      });
+      AlertService.warning('Campo requerido', 'Ingrese el email');
       return false;
     }
 
     if (!validateEmail(formData.email)) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Email Inválido',
-        text: 'Por favor ingrese un email válido',
-        confirmButtonText: 'Aceptar',
-      });
+      AlertService.warning('Email inválido', 'Ingrese un email válido');
       return false;
     }
 
     if (formData.phone && !validatePhone(String(formData.phone))) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Teléfono Inválido',
-        text: 'Por favor ingrese un teléfono válido (7-15 dígitos)',
-        confirmButtonText: 'Aceptar',
-      });
+      AlertService.warning(
+        'Teléfono inválido',
+        'Debe tener 8 dígitos y comenzar con 2, 4, 5, 6, 7 u 8'
+      );
       return false;
     }
 
     if (mode === 'create' && !formData.password) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Campo Requerido',
-        text: 'Por favor ingrese la contraseña',
-        confirmButtonText: 'Aceptar',
-      });
+      AlertService.warning('Campo requerido', 'Ingrese la contraseña');
       return false;
     }
 
-    if (mode === 'create' && !validatePassword(formData.password)) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Contraseña Débil',
-        text: 'La contraseña debe tener al menos 8 caracteres, una letra mayúscula y un carácter especial',
-        confirmButtonText: 'Aceptar',
-      });
-      return false;
-    }
-
-    if (mode === 'edit' && formData.password && !validatePassword(formData.password)) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Contraseña Débil',
-        text: 'La contraseña debe tener al menos 8 caracteres, una letra mayúscula y un carácter especial',
-        confirmButtonText: 'Aceptar',
-      });
+    if (
+      (mode === 'create' && !validatePassword(formData.password)) ||
+      (mode === 'edit' && formData.password && !validatePassword(formData.password))
+    ) {
+      AlertService.warning(
+        'Contraseña débil',
+        'Debe tener 8 caracteres, una mayúscula y un carácter especial'
+      );
       return false;
     }
 
     return true;
   };
 
+  /* ================= HANDLERS ================= */
+
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setFormData(prev => ({ ...prev, [name]: value }));
   };
 
   const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setImageFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+
+    setImageFile(file);
+    const reader = new FileReader();
+    reader.onloadend = () => setImagePreview(reader.result as string);
+    reader.readAsDataURL(file);
+  };
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    if (!validateForm()) return;
+
+    setLoading(true);
+
+    try {
+      if (mode === 'create') {
+        const createData: CreateEmployeeRequest = {
+          name: formData.name,
+          email: formData.email,
+          phone: Number(formData.phone),
+          password: formData.password,
+          specialty: formData.specialty,
+        };
+
+        await EmployeeService.createEmployee(createData, imageFile || undefined);
+
+        await AlertService.success('¡Éxito!', 'Empleado creado correctamente');
+        onSuccess?.('Empleado creado exitosamente');
+
+        setFormData({
+          name: '',
+          email: '',
+          phone: 0,
+          password: '',
+          specialty: '',
+        });
+        setImageFile(null);
+        setImagePreview('');
+      } else {
+        const updateData: UpdateEmployeeRequest = {
+          name: formData.name,
+          email: formData.email,
+          phone: Number(formData.phone),
+          specialty: formData.specialty,
+          isActive: true,
+        };
+
+        await EmployeeService.updateEmployee(
+          formData.id!,
+          updateData,
+          imageFile || undefined
+        );
+
+        await AlertService.success('¡Éxito!', 'Empleado actualizado correctamente');
+        onSuccess?.('Empleado actualizado exitosamente');
+      }
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : mode === 'create'
+          ? 'Error al crear empleado'
+          : 'Error al actualizar empleado';
+
+      AlertService.error('Error', message);
+      onError?.(message);
+    } finally {
+      setLoading(false);
     }
   };
 
- const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-  e.preventDefault();
+  /* ================= UI ================= */
 
-  if (!validateForm()) {
-    return;
-  }
-
-  setLoading(true);
-  try {
-    if (mode === 'create') {
-      const createData: CreateEmployeeRequest = {
-        name: formData.name,
-        email: formData.email,
-        phone: Number(formData.phone),
-        password: formData.password,
-        specialty: formData.specialty,
-      };
-      await EmployeeService.createEmployee(createData, imageFile || undefined);
-
-      await Swal.fire({
-        icon: 'success',
-        title: '¡Éxito!',
-        text: 'Empleado creado exitosamente',
-        confirmButtonText: 'Aceptar',
-        confirmButtonColor: '#198754',
-      });
-
-      onSuccess?.('Empleado creado exitosamente');
-   
-      setFormData({
-        name: '',
-        email: '',
-        phone: 0,
-        password: '',
-        specialty: '',
-      });
-      setImageFile(null);
-      setImagePreview('');
-    } else {
-      const updateData: UpdateEmployeeRequest = {
-        name: formData.name,
-        email: formData.email,
-        phone: Number(formData.phone),
-        specialty: formData.specialty,
-        isActive: true,
-      };
-      await EmployeeService.updateEmployee(formData.id!, updateData, imageFile || undefined);
-
-      await Swal.fire({
-        icon: 'success',
-        title: '¡Éxito!',
-        text: 'Empleado actualizado exitosamente',
-        confirmButtonText: 'Aceptar',
-        confirmButtonColor: '#198754',
-      });
-
-      onSuccess?.('Empleado actualizado exitosamente');
-    }
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 
-      mode === 'create' ? 'Error al crear empleado' : 'Error al actualizar empleado';
-
-    Swal.fire({
-      icon: 'error',
-      title: 'Error',
-      text: message,
-      confirmButtonText: 'Aceptar',
-      confirmButtonColor: '#dc3545',
-    });
-
-    onError?.(message);
-  } finally {
-    setLoading(false);
-  }
-};
   return (
     <div className="container mt-5">
       <div className="row justify-content-center">
         <div className="col-lg-6">
           <div className="card shadow-lg">
-            <div className="card-header card-header-pink">
-              <h3 className="card-title mb-0">
-                {mode === 'create' ? 'Crear Nuevo Empleado' : 'Editar Empleado'}
+            <div className="card-header">
+              <h3 className="mb-0">
+                {mode === 'create' ? 'Crear Empleado' : 'Editar Empleado'}
               </h3>
             </div>
+
             <div className="card-body">
               <form onSubmit={handleSubmit} noValidate>
+                {/* Nombre */}
                 <div className="mb-3">
-                  <label htmlFor="name" className="form-label">Nombre <span className="text-danger">*</span></label>
-                  <input type="text"  className={`form-control ${formData.name && formData.name.length < 3 ? 'is-invalid' : formData.name ? 'is-valid' : ''}`} id="name" name="name" value={formData.name} onChange={handleChange}
-                    placeholder="Ej: Tú nombre"/>
-                  {formData.name && formData.name.length < 3 && (
-                    <div className="invalid-feedback d-block">
-                      El nombre no puede estar vacio                 
-                         </div>
-                  )}
+                  <label className="form-label">Nombre *</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleChange}
+                  />
                 </div>
 
+                {/* Email */}
                 <div className="mb-3">
-                  <label htmlFor="email" className="form-label">Email 
-                    <span className="text-danger">*</span></label>
+                  <label className="form-label">Email *</label>
                   <input
                     type="email"
-                    className={`form-control ${formData.email && !validateEmail(formData.email) ? 'is-invalid' : formData.email ? 'is-valid' : ''}`}
-                    id="email"
+                    className="form-control"
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    placeholder="Ej: luisrivera@gmail.com"
                   />
-                  {formData.email && !validateEmail(formData.email) && (
-                    <div className="invalid-feedback d-block">
-                      Por favor ingrese un email válido
-                    </div>
-                  )}
                 </div>
 
+                {/* Teléfono */}
                 <div className="mb-3">
-                  <label htmlFor="phone" className="form-label">
-                    Teléfono
-                  </label>
+                  <label className="form-label">Teléfono</label>
                   <input
                     type="number"
-                    className={`form-control ${formData.phone && !validatePhone(String(formData.phone)) ? 'is-invalid' : formData.phone ? 'is-valid' : ''}`}
-                    id="phone"
+                    className="form-control"
                     name="phone"
                     value={formData.phone || ''}
                     onChange={handleChange}
-                    placeholder="Ej: 66573828"
                   />
-                  {formData.phone && !validatePhone(String(formData.phone)) && (
-                    <div className="invalid-feedback d-block">
-                      Por favor ingrese un teléfono válido (8 dígitos) y debe comenzar con 2, 4, 5, 6, 7 u 8.
-                    </div>
-                  )}
                 </div>
 
+                {/* Contraseña */}
                 <div className="mb-3">
-                  <label htmlFor="password" className="form-label">
-                    Contraseña {mode === 'create' && <span className="text-danger">*</span>}
-                    {mode === 'edit' && <small className="text-muted">(Dejar vacío para no cambiar)</small>}
+                  <label className="form-label">
+                    Contraseña {mode === 'create' && '*'}
                   </label>
                   <input
                     type="password"
-                    className={`form-control ${formData.password && !validatePassword(formData.password) ? 'is-invalid' : formData.password ? 'is-valid' : ''}`}
-                    id="password"
+                    className="form-control"
                     name="password"
                     value={formData.password}
                     onChange={handleChange}
-                    placeholder={mode === 'create' ? 'Ingrese la contraseña' : 'Dejar vacío para no cambiar'}
                   />
-                  {formData.password && !validatePassword(formData.password) && (
-                    <div className="invalid-feedback d-block">
-                      La contraseña debe tener al menos 8 caracteres, una letra mayúscula y un carácter especial
-                    </div>
-                  )}
-                  {formData.password && validatePassword(formData.password) && (
-                    <div className="valid-feedback d-block">
-                      Contraseña válida
-                    </div>
-                  )}
                 </div>
 
+                {/* Especialidad */}
                 <div className="mb-3">
-                  <label htmlFor="specialty" className="form-label">
-                    Especialidad
-                  </label>
+                  <label className="form-label">Especialidad</label>
                   <select
                     className="form-select"
-                    id="specialty"
                     name="specialty"
                     value={formData.specialty}
-                    onChange={handleChange}>
-                    <option value="">Seleccionar especialidad</option>
+                    onChange={handleChange}
+                  >
+                    <option value="">Seleccionar</option>
                     <option value="Peluquería">Peluquería</option>
                     <option value="Manicura">Manicura</option>
                     <option value="Pedicura">Pedicura</option>
@@ -350,55 +283,27 @@ export default function EmployeeForm({ mode = 'create', initialData, onSuccess, 
                   </select>
                 </div>
 
+                {/* Imagen */}
                 <div className="mb-3">
-                  <label htmlFor="imageUrl" className="form-label">
-                    Foto del Empleado
-                  </label>
-                  <input
-                    type="file"
-                    className="form-control"
-                    id="imageUrl"
-                    name="imageUrl"
-                    accept="image/*"
-                    onChange={handleImageChange}
-                  />
-                  
+                  <label className="form-label">Foto</label>
+                  <input type="file" className="form-control" onChange={handleImageChange} />
                   {imagePreview && (
-                    <div className="mt-3">
-                      <small className="text-muted d-block mb-2">Vista previa:</small>
-                      <img
-                        src={imagePreview}
-                        alt="Vista previa"
-                        className="img-thumbnail"
-                        style={{ maxWidth: '200px', maxHeight: '200px' }}
-                      />
-                    </div>
+                    <img
+                      src={imagePreview}
+                      className="img-thumbnail mt-3"
+                      style={{ maxWidth: 200 }}
+                    />
                   )}
                 </div>
 
-                <div className="d-flex gap-2">
-                  <button
-                    type="submit"
-                    className="btn btn-primary flex-grow-1"
-                    disabled={loading}
-                  >
-                    {loading ? (
-                      <>
-                        <span
-                          className="spinner-border spinner-border-sm me-2"
-                          role="status"
-                          aria-hidden="true"
-                        ></span>
-                        {mode === 'create' ? 'Creando...' : 'Actualizando...'}
-                      </>
-                    ) : (
-                      mode === 'create' ? 'Crear Empleado' : 'Actualizar Empleado'
-                    )}
-                  </button>
-                  <button type="reset" className="btn btn-secondary">
-                    {mode === 'create' ? 'Limpiar' : 'Cancelar'}
-                  </button>
-                </div>
+                {/* Botón */}
+                <button className="btn btn-primary w-100" disabled={loading}>
+                  {loading
+                    ? 'Procesando...'
+                    : mode === 'create'
+                    ? 'Crear Empleado'
+                    : 'Actualizar Empleado'}
+                </button>
               </form>
             </div>
           </div>

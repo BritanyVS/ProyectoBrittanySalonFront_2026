@@ -11,6 +11,9 @@ export default function EmployeesPage() {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
+  const [showModal, setShowModal] = useState(false);
 
   useEffect(() => {
     loadEmployees();
@@ -42,14 +45,26 @@ export default function EmployeesPage() {
     }
   };
 
+  const handleViewEmployee = (employee: Employee) => {
+    setSelectedEmployee(employee);
+    setShowModal(true);
+  };
+
+  const closeModal = () => {
+    setShowModal(false);
+    setSelectedEmployee(null);
+  };
+
+  const filteredEmployees = employees.filter((employee) =>
+    employee.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   if (loading) {
     return (
       <>
         <Navbar />
         <div className="container mt-5 text-center">
-          <div className="spinner-border" role="status">
-            <span className="visually-hidden">Cargando...</span>
-          </div>
+          <div className="spinner-border" role="status" />
         </div>
         <Footer />
       </>
@@ -64,107 +79,152 @@ export default function EmployeesPage() {
         <div className="d-flex justify-content-between align-items-center mb-4">
           <h1>Empleados</h1>
           <a href="/employees/create" className="btn btn-primary">
+            <i className="bi bi-plus-circle me-2"></i>
             Registrar Empleado
           </a>
         </div>
 
-        {error && (
-          <div className="alert alert-danger" role="alert">
-            {error}
+        {error && <div className="alert alert-danger">{error}</div>}
+
+        {/* Buscador */}
+        <div className="card shadow mb-4">
+          <div className="card-body">
+            <label className="form-label">
+              <i className="bi bi-search me-2"></i>
+              Buscar empleado
+            </label>
+            <input
+              type="text"
+              className="form-control"
+              placeholder="Buscar por nombre..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            {searchTerm && (
+              <small className="text-muted mt-2 d-block">
+                Mostrando {filteredEmployees.length} de {employees.length}
+              </small>
+            )}
           </div>
-        )}
+        </div>
 
-        <div className="table-responsive">
-          <table className="table table-striped table-hover align-middle">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Foto</th>
-                <th>Nombre</th>
-                <th>Email</th>
-                <th>Teléfono</th>
-                <th>Especialidad</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {employees.length === 0 ? (
+        {/* Tabla */}
+        <div className="card shadow">
+          <div className="card-body table-responsive">
+            <table className="table table-hover align-middle">
+              <thead className="table-light">
                 <tr>
-                  <td colSpan={8} className="text-center">
-                    No hay empleados registrados
-                  </td>
+                  <th>#</th>
+                  <th>Empleado</th>
+                  <th>Email</th>
+                  <th>Teléfono</th>
+                  <th>Especialidad</th>
+                  <th>Estado</th>
+                  <th className="text-center">Acciones</th>
                 </tr>
-              ) : (
-                employees.map((employee) => (
-                  <tr key={employee.employeeId}>
-                    <td>{employee.employeeId}</td>
-
-                    <td>
-                      {employee.imageUrl ? (
-                        <img
-                          src={employee.imageUrl}
-                          alt={employee.name}
-                          width={50}
-                          height={50}
-                          className="rounded-circle object-fit-cover"
-                        />
-                      ) : (
-                        <span className="text-muted">Sin foto</span>
-                      )}
-                    </td>
-
-                    <td>{employee.name}</td>
-                    <td>{employee.email}</td>
-                    <td>{employee.phone || '-'}</td>
-                    <td>{employee.specialty || '-'}</td>
-
-                    <td>
-                      <span
-                        className={`badge ${
-                          employee.isActive ? 'bg-success' : 'bg-danger'
-                        }`}
-                      >
-                        {employee.isActive ? 'Activo' : 'Inactivo'}
-                      </span>
-                    </td>
-
-                    <td>
-                      <div className="btn-group" role="group">
-                        <a
-                          href={`/employees/${employee.employeeId}`}
-                          className="btn btn-sm btn-info"
-                        >
-                          Ver
-                        </a>
-
-                        <a
-                          href={`/employees/update/${employee.employeeId}`}
-                          className="btn btn-sm btn-warning"
-                        >
-                          Editar
-                        </a>
-
-                        {employee.isActive && (
-                          <button
-                            className="btn btn-sm btn-danger"
-                            onClick={() =>
-                              handleDeactivate(employee.employeeId!)
-                            }
-                          >
-                            Eliminar
-                          </button>
-                        )}
-                      </div>
+              </thead>
+              <tbody>
+                {filteredEmployees.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="text-center py-5 text-muted">
+                      No se encontraron empleados
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  filteredEmployees.map((employee, index) => (
+                    <tr key={employee.employeeId}>
+                      <td className="fw-bold text-muted">{index + 1}</td>
+                      <td>
+                        <div className="d-flex align-items-center gap-3">
+                          {employee.imageUrl ? (
+                            <img
+                              src={employee.imageUrl}
+                              className="rounded-circle"
+                              style={{ width: 45, height: 45, objectFit: 'cover' }}
+                            />
+                          ) : (
+                            <div className="bg-light rounded-circle d-flex align-items-center justify-content-center"
+                              style={{ width: 45, height: 45 }}>
+                              <i className="bi bi-person text-muted"></i>
+                            </div>
+                          )}
+                          <strong>{employee.name}</strong>
+                        </div>
+                      </td>
+                      <td>{employee.email}</td>
+                      <td>{employee.phone || '-'}</td>
+                      <td>
+                        <span className="badge bg-secondary">
+                          {employee.specialty || 'Sin especialidad'}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`badge ${employee.isActive ? 'bg-success' : 'bg-danger'}`}>
+                          {employee.isActive ? 'Activo' : 'Inactivo'}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="d-flex justify-content-center gap-2">
+                          <button
+                            className="btn btn-sm btn-outline-info"
+                            onClick={() => handleViewEmployee(employee)}
+                          >
+                            <i className="bi bi-eye"></i>
+                          </button>
+                          <a
+                            href={`/employees/update/${employee.employeeId}`}
+                            className="btn btn-sm btn-outline-warning"
+                          >
+                            <i className="bi bi-pencil"></i>
+                          </a>
+                          {employee.isActive && (
+                            <button
+                              className="btn btn-sm btn-outline-danger"
+                              onClick={() => handleDeactivate(employee.employeeId!)}
+                            >
+                              <i className="bi bi-trash"></i>
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </main>
+
+      {/* Modal Ver Empleado */}
+      {showModal && selectedEmployee && (
+        <div
+          className="modal fade show"
+          style={{ display: 'block', backgroundColor: 'rgba(0,0,0,0.5)' }}
+          onClick={closeModal}
+        >
+          <div
+            className="modal-dialog modal-dialog-centered modal-lg"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-content">
+              <div className="modal-header bg-info text-white">
+                <h5 className="modal-title">Detalles del Empleado</h5>
+                <button className="btn-close btn-close-white" onClick={closeModal} />
+              </div>
+              <div className="modal-body">
+                <h4>{selectedEmployee.name}</h4>
+                <p><strong>Email:</strong> {selectedEmployee.email}</p>
+                <p><strong>Teléfono:</strong> {selectedEmployee.phone || '-'}</p>
+                <p><strong>Especialidad:</strong> {selectedEmployee.specialty || '-'}</p>
+              </div>
+              <div className="modal-footer">
+                <button className="btn btn-secondary" onClick={closeModal}>Cerrar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Footer />
     </>

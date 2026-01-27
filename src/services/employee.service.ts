@@ -145,17 +145,13 @@ static async updateEmployee(
       const text = await response.text();
       throw new Error(text || 'Error al actualizar empleado');
     }
-
-    // 👇 CLAVE: manejar respuesta vacía
     if (response.status === 204) {
       return {} as Employee;
     }
-
     const text = await response.text();
     if (!text) {
       return {} as Employee;
     }
-
     const result: EmployeeResponse = JSON.parse(text);
     return result.data ?? (result as any);
 
