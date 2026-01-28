@@ -86,7 +86,6 @@ export default function EmployeesPage() {
 
         {error && <div className="alert alert-danger">{error}</div>}
 
-        {/* Buscador */}
         <div className="card shadow mb-4">
           <div className="card-body">
             <label className="form-label">
@@ -108,7 +107,6 @@ export default function EmployeesPage() {
           </div>
         </div>
 
-        {/* Tabla */}
         <div className="card shadow">
           <div className="card-body table-responsive">
             <table className="table table-hover align-middle">
@@ -142,12 +140,16 @@ export default function EmployeesPage() {
                               className="rounded-circle"
                               style={{ width: 45, height: 45, objectFit: 'cover' }}
                             />
+
                           ) : (
-                            <div className="bg-light rounded-circle d-flex align-items-center justify-content-center"
-                              style={{ width: 45, height: 45 }}>
+                            <div
+                              className="bg-light rounded-circle d-flex align-items-center justify-content-center"
+                              style={{ width: 45, height: 45 }}
+                            >
                               <i className="bi bi-person text-muted"></i>
                             </div>
                           )}
+
                           <strong>{employee.name}</strong>
                         </div>
                       </td>
@@ -196,7 +198,6 @@ export default function EmployeesPage() {
         </div>
       </main>
 
-      {/* Modal Ver Empleado */}
       {showModal && selectedEmployee && (
         <div
           className="modal fade show"
@@ -217,6 +218,7 @@ export default function EmployeesPage() {
                 <p><strong>Email:</strong> {selectedEmployee.email}</p>
                 <p><strong>Teléfono:</strong> {selectedEmployee.phone || '-'}</p>
                 <p><strong>Especialidad:</strong> {selectedEmployee.specialty || '-'}</p>
+                
               </div>
               <div className="modal-footer">
                 <button className="btn btn-secondary" onClick={closeModal}>Cerrar</button>

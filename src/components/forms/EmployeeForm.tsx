@@ -52,8 +52,6 @@ export default function EmployeeForm({
     }
   }, [mode, initialData]);
 
-  /* ================= VALIDACIONES ================= */
-
   const validateEmail = (email: string) =>
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
@@ -118,8 +116,6 @@ export default function EmployeeForm({
 
     return true;
   };
-
-  /* ================= HANDLERS ================= */
 
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -199,8 +195,6 @@ export default function EmployeeForm({
       setLoading(false);
     }
   };
-
-  /* ================= UI ================= */
 
   return (
     <div className="container mt-5">
