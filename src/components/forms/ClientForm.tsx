@@ -1,0 +1,303 @@
+'use client';
+
+import { useState, FormEvent, ChangeEvent, useEffect } from 'react';
+import {
+    Client,
+    CreateClientRequest,
+    UpdateClientRequest,
+} from '@/models/Client';
+import { ClientService } from '@/services/client.service';
+import { AlertService } from '@/components/common/AlertService';
+import 'bootstrap/dist/css/bootstrap.min.css';
+
+interface ClientFormProps {
+    mode: 'create' | 'edit';
+    initialData?: Client;
+    onSuccess?: (message: string) => void;
+    onError?: (error: string) => void;
+}
+
+export default function ClientForm({
+    mode = 'create',
+    initialData,
+    onSuccess,
+    onError,
+}: ClientFormProps) {
+    const [formData, setFormData] = useState<
+        CreateClientRequest & { id?: number }
+    >({
+        name: '',
+        email: '',
+        phone: '',
+        password: '',
+    });
+
+    const [imageFile, setImageFile] = useState<File | null>(null);
+    const [imagePreview, setImagePreview] = useState('');
+    const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
+        if (mode === 'edit' && initialData) {
+            setFormData({
+                id: initialData.clientId,
+                name: initialData.name,
+                email: initialData.email,
+                phone: initialData.phone || '',
+                password: '',
+            });
+
+            if (initialData.imageUrl) {
+                setImagePreview(initialData.imageUrl);
+            }
+        }
+    }, [mode, initialData]);
+
+
+    const validateEmail = (email: string) =>
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+    const validatePhone = (phone: string) => {
+        if (!phone) return true;
+
+        const phoneRegex = /^\d{8}$/;
+        const validStartDigits = ['2', '4', '5', '6', '7', '8'];
+
+        return phoneRegex.test(phone) && validStartDigits.includes(phone.charAt(0));
+    };
+
+    const validatePassword = (password: string) => {
+        return (
+            password.length >= 8 &&
+            /[A-Z]/.test(password) &&
+            /[!@#$%^&*(),.?":{}|<>]/.test(password)
+        );
+    };
+
+    const validateForm = (): boolean => {
+        if (!formData.name.trim()) {
+            AlertService.warning('Campo requerido', 'Ingrese el nombre del cliente');
+            return false;
+        }
+
+        if (formData.name.trim().length < 3) {
+            AlertService.warning(
+                'Nombre inválido',
+                'Debe tener al menos 3 caracteres'
+            );
+            return false;
+        }
+
+        if (!formData.email.trim()) {
+            AlertService.warning('Campo requerido', 'Ingrese el email');
+            return false;
+        }
+
+        if (!validateEmail(formData.email)) {
+            AlertService.warning('Email inválido', 'Ingrese un email válido');
+            return false;
+        }
+
+        if (formData.phone && !validatePhone(formData.phone)) {
+            AlertService.warning(
+                'Teléfono inválido',
+                'Debe tener 8 dígitos y comenzar con 2, 4, 5, 6, 7 u 8'
+            );
+            return false;
+        }
+
+        if (mode === 'create' && !formData.password) {
+            AlertService.warning('Campo requerido', 'Ingrese la contraseña');
+            return false;
+        }
+
+        if (
+            (mode === 'create' && !validatePassword(formData.password)) ||
+            (mode === 'edit' && formData.password && !validatePassword(formData.password))
+        ) {
+            AlertService.warning(
+                'Contraseña débil',
+                'Debe tener 8 caracteres, una mayúscula y un carácter especial'
+            );
+            return false;
+        }
+
+        return true;
+    };
+
+    const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({ ...prev, [name]: value }));
+    };
+
+    const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        setImageFile(file);
+        const reader = new FileReader();
+        reader.onloadend = () => setImagePreview(reader.result as string);
+        reader.readAsDataURL(file);
+    };
+
+
+    const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+
+        if (!validateForm()) return;
+
+        setLoading(true);
+
+        try {
+            if (mode === 'create') {
+                const createData: CreateClientRequest = {
+                    name: formData.name,
+                    email: formData.email,
+                    phone: formData.phone,
+                    password: formData.password,
+                };
+
+                await ClientService.createClient(createData, imageFile || undefined);
+
+                await AlertService.success('¡Éxito!', 'Cliente creado correctamente');
+                onSuccess?.('Cliente creado exitosamente');
+
+                setFormData({
+                    name: '',
+                    email: '',
+                    phone: '',
+                    password: '',
+                });
+                setImageFile(null);
+                setImagePreview('');
+            } else {
+                const updateData: UpdateClientRequest = {
+                    name: formData.name,
+                    email: formData.email,
+                    phone: formData.phone,
+                    isActive: true,
+                };
+
+                await ClientService.updateClient(
+                    formData.id!,
+                    updateData,
+                    imageFile || undefined
+                );
+
+                await AlertService.success(
+                    '¡Éxito!',
+                    'Cliente actualizado correctamente'
+                );
+                onSuccess?.('Cliente actualizado exitosamente');
+            }
+        } catch (error) {
+            const message =
+                error instanceof Error
+                    ? error.message
+                    : mode === 'create'
+                        ? 'Error al crear cliente'
+                        : 'Error al actualizar cliente';
+
+            AlertService.error('Error', message);
+            onError?.(message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+
+    return (
+        <div className="container mt-5">
+            <div className="row justify-content-center">
+                <div className="col-lg-6">
+                    <div className="card shadow-lg">
+                        <div
+                            className={`card-header ${mode === 'edit'
+                                    ? 'bg-warning text-dark'
+                                    : 'card-header-pink'
+                                }`}
+                        >
+                            <h3 className="mb-0">
+                                {mode === 'edit' ? 'Editar Cliente' : 'Crear Cliente'}
+                            </h3>
+                        </div>
+
+
+                        <div className="card-body">
+                            <form onSubmit={handleSubmit} noValidate>
+                                <div className="mb-3">
+                                    <label className="form-label">Nombre *</label>
+                                    <input
+                                        type="text"
+                                        className="form-control"
+                                        name="name"
+                                        value={formData.name}
+                                        onChange={handleChange}
+                                    />
+                                </div>
+
+                                <div className="mb-3">
+                                    <label className="form-label">Email *</label>
+                                    <input
+                                        type="email"
+                                        className="form-control"
+                                        name="email"
+                                        value={formData.email}
+                                        onChange={handleChange}
+                                    />
+                                </div>
+
+                                <div className="mb-3">
+                                    <label className="form-label">Teléfono</label>
+                                    <input
+                                        type="text"
+                                        className="form-control"
+                                        name="phone"
+                                        value={formData.phone || ''}
+                                        onChange={handleChange}
+                                    />
+                                </div>
+
+                                <div className="mb-3">
+                                    <label className="form-label">
+                                        Contraseña {mode === 'create' && '*'}
+                                    </label>
+                                    <input
+                                        type="password"
+                                        className="form-control"
+                                        name="password"
+                                        value={formData.password}
+                                        onChange={handleChange}
+                                    />
+                                </div>
+
+                                <div className="mb-3">
+                                    <label className="form-label">Foto</label>
+                                    <input
+                                        type="file"
+                                        className="form-control"
+                                        onChange={handleImageChange}
+                                    />
+                                    {imagePreview && (
+                                        <img
+                                            src={imagePreview}
+                                            className="img-thumbnail mt-3"
+                                            style={{ maxWidth: 200 }}
+                                        />
+                                    )}
+                                </div>
+
+                                <button className="btn btn-primary w-100" disabled={loading}>
+                                    {loading
+                                        ? 'Procesando...'
+                                        : mode === 'create'
+                                            ? 'Crear Cliente'
+                                            : 'Actualizar Cliente'}
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}

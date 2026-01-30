@@ -186,8 +186,8 @@ export default function EmployeeForm({
         error instanceof Error
           ? error.message
           : mode === 'create'
-          ? 'Error al crear empleado'
-          : 'Error al actualizar empleado';
+            ? 'Error al crear empleado'
+            : 'Error al actualizar empleado';
 
       AlertService.error('Error', message);
       onError?.(message);
@@ -201,11 +201,17 @@ export default function EmployeeForm({
       <div className="row justify-content-center">
         <div className="col-lg-6">
           <div className="card shadow-lg">
-            <div className="card-header">
+            <div
+              className={`card-header ${mode === 'edit'
+                  ? 'bg-warning text-dark'
+                  : 'card-header-pink'
+                }`}
+            >
               <h3 className="mb-0">
-                {mode === 'create' ? 'Crear Empleado' : 'Editar Empleado'}
+                {mode === 'edit' ? 'Editar Cliente' : 'Crear Cliente'}
               </h3>
             </div>
+
 
             <div className="card-body">
               <form onSubmit={handleSubmit} noValidate>
@@ -295,8 +301,8 @@ export default function EmployeeForm({
                   {loading
                     ? 'Procesando...'
                     : mode === 'create'
-                    ? 'Crear Empleado'
-                    : 'Actualizar Empleado'}
+                      ? 'Crear Empleado'
+                      : 'Actualizar Empleado'}
                 </button>
               </form>
             </div>
