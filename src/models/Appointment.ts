@@ -40,6 +40,7 @@ export interface AppointmentCreateDto {
   clientId: number;
   services: AppointmentServiceCreateDto[];
   products: AppointmentProductCreateDto[];
+  hairLengthOption?: number | null;
 }
 
 export interface AppointmentFormData {

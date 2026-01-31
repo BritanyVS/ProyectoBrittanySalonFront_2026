@@ -28,6 +28,12 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
   const [currentServiceId, setCurrentServiceId] = useState<number | null>(null);
   const [hairLength, setHairLength] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const formatLocalDateTime = (d: Date) => {
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  };
+
+  
 
   useEffect(() => {
     loadServices();
@@ -152,20 +158,20 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     setLoading(true);
 
     try {
-      const appointmentDateTime = new Date(`${formData.date}T${formData.time}`);
-      
-      // Calcular hora de finalización
+      const appointmentDateTime = new Date(`${formData.date}T${formData.time}:00`);
+
       const totalDurationMinutes = getTotalDuration();
       const endDateTime = new Date(appointmentDateTime.getTime() + totalDurationMinutes * 60000);
 
       const dto: AppointmentCreateDto = {
         appointmentDate: formData.date,
-        startTime: appointmentDateTime.toISOString(),
-        endTime: endDateTime.toISOString(),
+        startTime: formatLocalDateTime(appointmentDateTime),
+        endTime: formatLocalDateTime(endDateTime),
         appointmentStatus: 'Pendiente',
         clientId: 1,
         services: selectedServices.map(s => ({ serviceId: s.serviceId! })),
-        products: []
+        products: [],
+        hairLengthOption: hasHairService() ? hairLength : null
       };
 
       const result = await AppointmentService.createAppointment(dto);
