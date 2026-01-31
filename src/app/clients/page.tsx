@@ -1,67 +1,241 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import 'bootstrap/dist/css/bootstrap.min.css';
-import { Footer } from '@/components/layout/Footer';
+import { useEffect, useState } from 'react';
+import { ClientService } from '@/services/client.service';
+import { Client } from '@/models/Client';
 import { Navbar } from '@/components/layout/Navbar';
-import Link from 'next/link';
-import { AlertService } from '@/components/common/AlertService';
-import ClientForm from '@/components/forms/ClientForm';
+import { Footer } from '@/components/layout/Footer';
+import 'bootstrap/dist/css/bootstrap.min.css';
+import { EmployeeService } from '@/services/employee.service';
 
-export default function CreateClientPage() {
-  const router = useRouter();
-  const [successMessage, setSuccessMessage] = useState('');
-  const [errorMessage, setErrorMessage] = useState('');
 
-  const handleSuccess = (message: string) => {
-    setSuccessMessage(message);
-    setErrorMessage('');
-  
-    setTimeout(() => {
-      router.push('/dashboard');
-    }, 2000);
+export default function ClientsPage() {
+  const [clients, setClients] = useState<Client[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+  const [showModal, setShowModal] = useState(false);
+
+  useEffect(() => {
+    loadClients();
+    require('bootstrap/dist/js/bootstrap.bundle.min.js');
+  }, []);
+
+  const loadClients = async () => {
+    try {
+      setLoading(true);
+      const data = await ClientService.getAllClients();
+      setClients(data);
+    } catch (err) {
+      setError('Error al cargar los clientes');
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   };
-  const handleError = (error: string) => {
-    setErrorMessage(error);
-    setSuccessMessage('');
+
+  const handleDeactivate = async (clientId: number) => {
+    if (!confirm('¿Estás seguro de desactivar este cliente?')) return;
+
+    try {
+      await ClientService.deactivateClient(clientId);
+      loadClients();
+    } catch (err) {
+      alert('Error al desactivar el cliente');
+      console.error(err);
+    }
   };
-  
-  const handleBackClick = async (e: React.MouseEvent<HTMLAnchorElement>) => {
-      e.preventDefault();
-      
-      const hasChanges = (window as any).__formHasChanges?.();
-      
-      if (hasChanges) {
-        const result = await AlertService.confirm(
-          '¿Estás seguro?',
-          'Si vuelves, los datos ingresados se perderán',
-          'Sí, volver',
-          'No, continuar creando'
-        );
-        
-        if (result) {
-          router.push('/dashboard');
-        }
-      } else {
-        router.push('/dashboard');
-      }
-    };
+
+  const handleViewClient = (client: Client) => {
+    setSelectedClient(client);
+    setShowModal(true);
+  };
+
+  const closeModal = () => {
+    setShowModal(false);
+    setSelectedClient(null);
+  };
+
+  const filteredClients = clients.filter((client) =>
+    client.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  if (loading) {
+    return (
+      <>
+        <Navbar />
+        <div className="container mt-5 text-center">
+          <div className="spinner-border" role="status" />
+        </div>
+        <Footer />
+      </>
+    );
+  }
+
   return (
-       <>
-         <Navbar />
-         
-         <main className="py-5">
-           <div className="container">
-             <a href="/dashboard" onClick={handleBackClick} className="btn btn-secondary mb-4">
-               <i className="bi bi-arrow-left me-2"></i>
-               Volver
-             </a>
-           </div>
-            <ClientForm onSuccess={handleSuccess} onError={handleError} mode={'create'} />
-         </main>
-         
-         <Footer />
-       </>
+    <>
+      <Navbar />
+
+       <main className="container py-5">
+        <div className="d-flex justify-content-between align-items-center mb-4">
+          <h1>Clientes Activos</h1>
+          <div className="d-flex gap-2">
+            <a href="/clients/deactivated" className="btn btn-secondary">
+              <i className="bi bi-archive me-2"></i>
+              Desactivados
+            </a>
+            <a href="/clients/create" className="btn btn-primary">
+              <i className="bi bi-plus-circle me-2"></i>
+              Nuevo Cliente
+            </a>
+          </div>
+        </div>
+
+        {error && <div className="alert alert-danger">{error}</div>}
+
+        <div className="card shadow mb-4">
+          <div className="card-body">
+            <label className="form-label">
+              <i className="bi bi-search me-2"></i>
+              Buscar cliente
+            </label>
+            <input
+              type="text"
+              className="form-control"
+              placeholder="Buscar por nombre..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            {searchTerm && (
+              <small className="text-muted mt-2 d-block">
+                Mostrando {filteredClients.length} de {clients.length}
+              </small>
+            )}
+          </div>
+        </div>
+
+        <div className="card shadow">
+          <div className="card-body table-responsive">
+            <table className="table table-hover align-middle">
+              <thead className="table-light">
+                <tr>
+                  <th>#</th>
+                  <th>Cliente</th>
+                  <th>Email</th>
+                  <th>Teléfono</th>
+                  <th>Saldo pendiente</th>
+                  <th>Estado</th>
+                  <th className="text-center">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredClients.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="text-center py-5 text-muted">
+                      No se encontraron clientes
+                    </td>
+                  </tr>
+                ) : (
+                  filteredClients.map((client, index) => (
+                    <tr key={client.clientId}>
+                      <td className="fw-bold text-muted">{index + 1}</td>
+                      <td>
+                        <div className="d-flex align-items-center gap-3">
+                          {client.imageUrl ? (
+                            <img
+                              src={client.imageUrl}
+                              className="rounded-circle"
+                              style={{ width: 45, height: 45, objectFit: 'cover' }}
+                            />
+
+                          ) : (
+                            <div
+                              className="bg-light rounded-circle d-flex align-items-center justify-content-center"
+                              style={{ width: 45, height: 45 }}
+                            >
+                              <i className="bi bi-person text-muted"></i>
+                            </div>
+                          )}
+
+                          <strong>{client.name}</strong>
+                        </div>
+                      </td>
+                      <td>{client.email}</td>
+                      <td>{client.phone || '-'}</td>
+                      <td>
+                        <span className="badge bg-secondary">
+                          {client.pendingBalance || 'Sin saldo pendiente'}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`badge ${client.isActive ? 'bg-success' : 'bg-danger'}`}>
+                          {client.isActive ? 'Activo' : 'Inactivo'}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="d-flex justify-content-center gap-2">
+                          <button
+                            className="btn btn-sm btn-outline-info"
+                            onClick={() => handleViewClient(client)}
+                          >
+                            <i className="bi bi-eye"></i>
+                          </button>
+                          <a
+                            href={`/clients/update/${client.clientId}`}
+                            className="btn btn-sm btn-outline-warning"
+                          >
+                            <i className="bi bi-pencil"></i>
+                          </a>
+                          {client.isActive && (
+                            <button
+                              className="btn btn-sm btn-outline-danger"
+                              onClick={() => handleDeactivate(client.clientId!)}
+                            >
+                              <i className="bi bi-trash"></i>
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+
+      {showModal && selectedClient && (
+        <div
+          className="modal fade show"
+          style={{ display: 'block', backgroundColor: 'rgba(0,0,0,0.5)' }}
+          onClick={closeModal}
+        >
+          <div
+            className="modal-dialog modal-dialog-centered modal-lg"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-content">
+              <div className="modal-header bg-info text-white">
+                <h5 className="modal-title">Detalles del Empleado</h5>
+                <button className="btn-close btn-close-white" onClick={closeModal} />
+              </div>
+              <div className="modal-body">
+                <h4>{selectedClient.name}</h4>
+                <p><strong>Email:</strong> {selectedClient.email}</p>
+                <p><strong>Teléfono:</strong> {selectedClient.phone || '-'}</p>
+                <p><strong>Saldo pendiente:</strong> ${selectedClient.pendingBalance || 0}</p>
+                
+              </div>
+              <div className="modal-footer">
+                <button className="btn btn-secondary" onClick={closeModal}>Cerrar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      <Footer />
+    </>
   );
 }
