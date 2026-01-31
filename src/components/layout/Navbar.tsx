@@ -54,7 +54,7 @@ export const Navbar: React.FC = () => {
           </ul>
           
           <div className="d-flex align-items-center gap-2">
-            <button className="btn btn-agenda-cita">Agenda tu Cita</button>
+            <Link href="/appointment/create" className="btn btn-agenda-cita">Agenda tu Cita</Link>
             <Link href="/login" className="user-icon-button">
               <svg 
                 xmlns="http://www.w3.org/2000/svg" 
