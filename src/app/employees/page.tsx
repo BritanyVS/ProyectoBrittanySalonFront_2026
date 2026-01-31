@@ -6,6 +6,8 @@ import { Employee } from '@/models/Employee';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import 'bootstrap/dist/css/bootstrap.min.css';
+import { AlertService } from '@/components/common/AlertService';
+import { Hanalei } from 'next/font/google';
 
 export default function EmployeesPage() {
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -33,17 +35,25 @@ export default function EmployeesPage() {
     }
   };
 
-  const handleDeactivate = async (employeeId: number) => {
-    if (!confirm('¿Estás seguro de eliminar este empleado?')) return;
-
-    try {
-      await EmployeeService.deleteEmployee(employeeId);
-      loadEmployees();
-    } catch (err) {
-      alert('Error al eliminar el empleado');
-      console.error(err);
-    }
-  };
+  const handleDelete = async (employee: Employee) => {
+      const confirmed = await AlertService.confirm(
+        '¿Eliminar empleado?',
+        `¿Estás seguro de eliminar "${employee.name}"? Esta acción no se puede deshacer.`,
+        'Sí, eliminar',
+        'Cancelar'
+      );
+  
+      if (confirmed) {
+        try {
+          await EmployeeService.deactivateEmployee(employee.employeeId!);
+          await AlertService.success('¡Eliminado!', 'El empleado ha sido eliminado correctamente');
+          loadEmployees();
+        } catch (err) {
+          await AlertService.error('Error', 'No se pudo eliminar el empleado');
+          console.error(err);
+        }
+      }
+    };
 
   const handleViewEmployee = (employee: Employee) => {
     setSelectedEmployee(employee);
@@ -182,7 +192,7 @@ export default function EmployeesPage() {
                           {employee.isActive && (
                             <button
                               className="btn btn-sm btn-outline-danger"
-                              onClick={() => handleDeactivate(employee.employeeId!)}
+                              onClick={() => handleDelete(employee)}
                             >
                               <i className="bi bi-trash"></i>
                             </button>

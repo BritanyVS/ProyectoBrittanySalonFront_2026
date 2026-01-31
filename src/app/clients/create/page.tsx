@@ -19,7 +19,7 @@ export default function CreateClientPage() {
     setErrorMessage('');
   
     setTimeout(() => {
-      router.push('/dashboard');
+      router.push('/clients');
     }, 2000);
   };
   const handleError = (error: string) => {
@@ -41,10 +41,10 @@ export default function CreateClientPage() {
         );
         
         if (result) {
-          router.push('/dashboard');
+          router.push('/clients');
         }
       } else {
-        router.push('/dashboard');
+        router.push('/clients');
       }
     };
   return (
@@ -53,7 +53,7 @@ export default function CreateClientPage() {
          
          <main className="py-5">
            <div className="container">
-             <a href="/dashboard" onClick={handleBackClick} className="btn btn-secondary mb-4">
+             <a href="/clients" onClick={handleBackClick} className="btn btn-secondary mb-4">
                <i className="bi bi-arrow-left me-2"></i>
                Volver
              </a>

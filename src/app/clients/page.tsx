@@ -6,8 +6,7 @@ import { Client } from '@/models/Client';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import 'bootstrap/dist/css/bootstrap.min.css';
-import { EmployeeService } from '@/services/employee.service';
-
+import { AlertService } from '@/components/common/AlertService';
 
 export default function ClientsPage() {
   const [clients, setClients] = useState<Client[]>([]);
@@ -35,17 +34,25 @@ export default function ClientsPage() {
     }
   };
 
-  const handleDeactivate = async (clientId: number) => {
-    if (!confirm('¿Estás seguro de desactivar este cliente?')) return;
-
-    try {
-      await ClientService.deactivateClient(clientId);
-      loadClients();
-    } catch (err) {
-      alert('Error al desactivar el cliente');
-      console.error(err);
-    }
-  };
+ const handleDelete = async (client: Client) => {
+     const confirmed = await AlertService.confirm(
+       'Desactivar cliente?',
+       `¿Estás seguro de desactivar "${client.name}"? Esta acción no se puede deshacer.`,
+       'Sí, desactivar',
+       'Cancelar'
+     );
+ 
+     if (confirmed) {
+       try {
+         await ClientService.deactivateClient(client.clientId!);
+         await AlertService.success('¡Desactivado!', 'El cliente ha sido desactivado correctamente');
+         loadClients();
+       } catch (err) {
+         await AlertService.error('Error', 'No se pudo desactivar el cliente');
+         console.error(err);
+       }
+     }
+   };
 
   const handleViewClient = (client: Client) => {
     setSelectedClient(client);
@@ -57,9 +64,11 @@ export default function ClientsPage() {
     setSelectedClient(null);
   };
 
-  const filteredClients = clients.filter((client) =>
-    client.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredClients = clients
+    .filter(client => client.isActive)
+    .filter(client =>
+      client.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
 
   if (loading) {
     return (
@@ -77,7 +86,7 @@ export default function ClientsPage() {
     <>
       <Navbar />
 
-       <main className="container py-5">
+      <main className="container py-5">
         <div className="d-flex justify-content-between align-items-center mb-4">
           <h1>Clientes Activos</h1>
           <div className="d-flex gap-2">
@@ -109,7 +118,7 @@ export default function ClientsPage() {
             />
             {searchTerm && (
               <small className="text-muted mt-2 d-block">
-                Mostrando {filteredClients.length} de {clients.length}
+                Mostrando {filteredClients.length} clientes activos
               </small>
             )}
           </div>
@@ -133,7 +142,7 @@ export default function ClientsPage() {
                 {filteredClients.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="text-center py-5 text-muted">
-                      No se encontraron clientes
+                      No se encontraron clientes activos
                     </td>
                   </tr>
                 ) : (
@@ -148,7 +157,6 @@ export default function ClientsPage() {
                               className="rounded-circle"
                               style={{ width: 45, height: 45, objectFit: 'cover' }}
                             />
-
                           ) : (
                             <div
                               className="bg-light rounded-circle d-flex align-items-center justify-content-center"
@@ -157,7 +165,6 @@ export default function ClientsPage() {
                               <i className="bi bi-person text-muted"></i>
                             </div>
                           )}
-
                           <strong>{client.name}</strong>
                         </div>
                       </td>
@@ -165,13 +172,11 @@ export default function ClientsPage() {
                       <td>{client.phone || '-'}</td>
                       <td>
                         <span className="badge bg-secondary">
-                          {client.pendingBalance || 'Sin saldo pendiente'}
+                          {client.pendingBalance ?? 'Sin saldo'}
                         </span>
                       </td>
                       <td>
-                        <span className={`badge ${client.isActive ? 'bg-success' : 'bg-danger'}`}>
-                          {client.isActive ? 'Activo' : 'Inactivo'}
-                        </span>
+                        <span className="badge bg-success">Activo</span>
                       </td>
                       <td>
                         <div className="d-flex justify-content-center gap-2">
@@ -187,14 +192,12 @@ export default function ClientsPage() {
                           >
                             <i className="bi bi-pencil"></i>
                           </a>
-                          {client.isActive && (
-                            <button
-                              className="btn btn-sm btn-outline-danger"
-                              onClick={() => handleDeactivate(client.clientId!)}
-                            >
-                              <i className="bi bi-trash"></i>
-                            </button>
-                          )}
+                          <button
+                            className="btn btn-sm btn-outline-danger"
+                            onClick={() => handleDelete(client)}
+                          >
+                            <i className="bi bi-trash"></i>
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -218,23 +221,25 @@ export default function ClientsPage() {
           >
             <div className="modal-content">
               <div className="modal-header bg-info text-white">
-                <h5 className="modal-title">Detalles del Empleado</h5>
+                <h5 className="modal-title">Detalles del Cliente</h5>
                 <button className="btn-close btn-close-white" onClick={closeModal} />
               </div>
               <div className="modal-body">
                 <h4>{selectedClient.name}</h4>
                 <p><strong>Email:</strong> {selectedClient.email}</p>
                 <p><strong>Teléfono:</strong> {selectedClient.phone || '-'}</p>
-                <p><strong>Saldo pendiente:</strong> ${selectedClient.pendingBalance || 0}</p>
-                
+                <p><strong>Saldo pendiente:</strong> ${selectedClient.pendingBalance ?? 0}</p>
               </div>
               <div className="modal-footer">
-                <button className="btn btn-secondary" onClick={closeModal}>Cerrar</button>
+                <button className="btn btn-secondary" onClick={closeModal}>
+                  Cerrar
+                </button>
               </div>
             </div>
           </div>
         </div>
       )}
+
       <Footer />
     </>
   );
