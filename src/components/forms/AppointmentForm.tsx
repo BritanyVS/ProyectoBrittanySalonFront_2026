@@ -154,7 +154,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     try {
       const appointmentDateTime = new Date(`${formData.date}T${formData.time}`);
       
-      // Calcular hora de finalización: Hora inicio + duración total (servicios base + tiempo extra por largo)
+      // Calcular hora de finalización
       const totalDurationMinutes = getTotalDuration();
       const endDateTime = new Date(appointmentDateTime.getTime() + totalDurationMinutes * 60000);
 
@@ -614,7 +614,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                     Selecciona el Largo de tu Pelo <span style={{ color: '#dc3545' }}>*</span>
                   </label>
                   <div className="d-flex gap-3 align-items-start">
-                    {/* Imagen del lado izquierdo */}
+                    
                     <div style={{ flex: '0 0 200px' }}>
                       <img 
                         src="/largoPelo.png" 
@@ -628,7 +628,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                       />
                     </div>
                     
-                    {/* Opciones del lado derecho */}
+                    {/* Opciones del largo del pelo*/}
                     <div style={{ flex: '1', maxHeight: '500px', overflowY: 'auto' }}>
                       {[
                         { value: 1, label: 'Corto', cost: 5000 },

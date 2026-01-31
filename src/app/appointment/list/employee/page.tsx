@@ -85,7 +85,6 @@ export default function AppointmentsCalendarPage() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    // Días vacíos al inicio
     for (let i = 0; i < startingDayOfWeek; i++) {
       days.push(
         <div key={`empty-${i}`} className="border p-2" style={{ 
@@ -96,7 +95,6 @@ export default function AppointmentsCalendarPage() {
       );
     }
 
-    // Días del mes
     for (let day = 1; day <= daysInMonth; day++) {
       const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
       date.setHours(0, 0, 0, 0);
@@ -209,11 +207,10 @@ export default function AppointmentsCalendarPage() {
         </div>
 
         <div className="row g-4">
-          {/* Calendario */}
+  
           <div className="col-lg-8">
             <div className="card shadow-sm" style={{ borderRadius: '15px', border: 'none' }}>
               <div className="card-body p-4">
-                {/* Controles del calendario */}
                 <div className="d-flex justify-content-between align-items-center mb-3 pb-3" style={{ borderBottom: '2px solid #e8d5c4' }}>
                   <button
                     onClick={() => changeMonth(-1)}
@@ -277,7 +274,6 @@ export default function AppointmentsCalendarPage() {
                   </div>
                 </div>
 
-                {/* Días de la semana */}
                 <div className="row g-0 mb-2 text-center" style={{ 
                   fontWeight: '700', 
                   color: '#6b4423',
@@ -295,7 +291,6 @@ export default function AppointmentsCalendarPage() {
                   <div className="col">Sábado</div>
                 </div>
 
-                {/* Grid del calendario */}
                 <div style={{ 
                   display: 'grid', 
                   gridTemplateColumns: 'repeat(7, 1fr)',
@@ -304,7 +299,6 @@ export default function AppointmentsCalendarPage() {
                   {renderCalendarDays()}
                 </div>
 
-                {/* Leyenda */}
                 <div className="mt-4 pt-3" style={{ borderTop: '2px solid #e8d5c4' }}>
                   <small style={{ color: '#6b4423', fontWeight: '600' }}>Leyenda de Estados:</small>
                   <div className="d-flex gap-3 mt-2 flex-wrap">
@@ -330,7 +324,6 @@ export default function AppointmentsCalendarPage() {
             </div>
           </div>
 
-          {/* Panel lateral - Citas del día seleccionado */}
           <div className="col-lg-4">
             <div className="card shadow-sm sticky-top" style={{ borderRadius: '15px', border: 'none', top: '20px' }}>
               <div className="card-body p-4">

@@ -22,7 +22,6 @@ export default function AppointmentsPage() {
   const loadAppointments = async () => {
     setLoading(true);
     try {
-      // TODO: En producción, obtener el clientId del usuario autenticado
       const data = await AppointmentService.getAllAppointments();
       setAppointments(data);
     } catch (error) {
@@ -176,7 +175,6 @@ export default function AppointmentsPage() {
             {filteredAppointments.map((appointment) => (
               <div key={appointment.appointmentId} className="col-lg-6">
                 <div className="card shadow-sm h-100" style={{ borderRadius: '15px', border: 'none', overflow: 'hidden' }}>
-                  {/* Header del card con status */}
                   <div 
                     className="card-header d-flex justify-content-between align-items-center"
                     style={{ 
@@ -195,7 +193,6 @@ export default function AppointmentsPage() {
                   </div>
 
                   <div className="card-body p-4">
-                    {/* Fecha y hora */}
                     <div className="mb-3">
                       <div className="d-flex align-items-center gap-2 mb-2">
                         <i className="bi bi-calendar3" style={{ color: '#6b4423', fontSize: '1.2rem' }}></i>
@@ -218,7 +215,6 @@ export default function AppointmentsPage() {
                       </div>
                     </div>
 
-                    {/* Servicios */}
                     {appointment.services && appointment.services.length > 0 && (
                       <div className="mb-3">
                         <strong style={{ color: '#2c1810', fontSize: '0.95rem' }}>
@@ -235,7 +231,6 @@ export default function AppointmentsPage() {
                       </div>
                     )}
 
-                    {/* Costo total */}
                     <div className="mt-3 pt-3" style={{ borderTop: '2px solid #e8d5c4' }}>
                       <div className="d-flex justify-content-between align-items-center">
                         <strong style={{ color: '#2c1810', fontSize: '1.1rem' }}>
@@ -248,7 +243,6 @@ export default function AppointmentsPage() {
                     </div>
                   </div>
 
-                  {/* Footer con acciones */}
                   <div className="card-footer bg-transparent border-0 p-3">
                     <div className="d-flex gap-2 justify-content-end">
                       <button 
