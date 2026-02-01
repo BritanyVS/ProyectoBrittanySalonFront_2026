@@ -1,3 +1,102 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { AuthService } from '@/services/auth.service';
+import { useAuth } from '@/context/AuthContext';
+import 'bootstrap/dist/css/bootstrap.min.css';
+
 export default function LoginPage() {
-  return <div></div>;
+  const router = useRouter();
+  const { login } = useAuth();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+
+    try {
+      if (!email || !password) {
+        throw new Error('Complete todos los campos');
+      }
+
+     const response = await AuthService.login({
+  email,
+  password,
+});
+
+login(response);
+
+router.push(
+  response.role === 'EMPLOYEE' ? '/dashboard' : '/appointment/create'
+);
+
+    } catch (err: any) {
+      setError(err.message || 'Error al iniciar sesión');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="login-bg">
+      <div className="login-glass-card">
+        <div className="text-center mb-4">
+          <h1 className="login-title">Brittany Salon</h1>
+          <p className="login-subtitle">
+            Bienvenido, por favor ingresa tus credenciales
+          </p>
+        </div>
+
+        {error && (
+          <div className="alert alert-danger py-2 text-center">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit}>
+          <div className="mb-3">
+            <input
+              type="email"
+              className="form-control login-input"
+              placeholder="Correo electrónico"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={loading}
+            />
+          </div>
+
+          <div className="mb-4">
+            <input
+              type="password"
+              className="form-control login-input"
+              placeholder="Contraseña"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              disabled={loading}
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="btn btn-login-modern w-100"
+            disabled={loading}
+          >
+            {loading ? 'Ingresando...' : 'Ingresar'}
+          </button>
+        </form>
+
+        <div className="text-center mt-4">
+          <small className="text-muted">
+            © {new Date().getFullYear()} Brittany Salon
+          </small>
+        </div>
+      </div>
+    </div>
+  );
 }
