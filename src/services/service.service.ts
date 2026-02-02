@@ -5,6 +5,35 @@ const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'htt
 
 export class ServiceService {
 
+  static async getFeaturedServices(): Promise<Service[]> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/services/featured`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error('Error al obtener servicios destacados');
+      }
+      
+      const data = await response.json();
+      
+      let services: Service[] = Array.isArray(data) ? data : (Array.isArray(data.data) ? data.data : []);
+      
+      services = services.map(service => ({
+        ...service,
+        imageUrl: service.imageUrl ? `${BACKEND_URL}${service.imageUrl}` : undefined
+      }));
+      
+      return services;
+    } catch (error) {
+      console.error('Error en getFeaturedServices:', error);
+      throw error;
+    }
+  }
+
   static async getAllServices(onlyActive: boolean = true): Promise<Service[]> {
     try {
       const response = await fetch(`${API_BASE_URL}/services?onlyActive=${onlyActive}`, {

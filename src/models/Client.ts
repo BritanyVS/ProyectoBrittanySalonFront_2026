@@ -21,6 +21,7 @@ export interface UpdateClientRequest {
   email: string;
   phone?: string;
   isActive?: boolean;
+  pendingBalance?: number;
 }
 
 

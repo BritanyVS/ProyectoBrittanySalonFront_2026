@@ -7,6 +7,7 @@ export interface Appointment {
   totalCost: number;
   clientId: number;
   isActive: boolean;
+  hairLengthOption?: number | null;
   client?: {
     clientId: number;
     fullName: string;
@@ -30,6 +31,7 @@ export interface AppointmentServiceCreateDto {
 
 export interface AppointmentProductCreateDto {
   productId: number;
+  quantity: number;
 }
 
 export interface AppointmentCreateDto {
@@ -51,4 +53,15 @@ export interface AppointmentFormData {
   time: string;
   serviceId: number | null;
   notes: string;
+}
+export interface AppointmentReadDto {
+  appointmentId: number;
+  appointmentDate: string;
+  startTime: string;
+  endTime: string;
+  appointmentStatus: string;
+  totalCost: number;
+  isActive: boolean;
+  clientId: number;
+  clientName: string;
 }

@@ -32,9 +32,7 @@ export default function LoginPage() {
 
 login(response);
 
-router.push(
-  response.role === 'EMPLOYEE' ? '/dashboard' : '/appointment/create'
-);
+router.push('/dashboard');
 
     } catch (err: any) {
       setError(err.message || 'Error al iniciar sesión');

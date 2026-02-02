@@ -1,15 +1,56 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
+import { ServiceService } from '@/services/service.service';
+import { Service } from '@/models/Service';
 
 export default function DashboardPage() {
+  const [featuredServices, setFeaturedServices] = useState<Service[]>([]);
+  const [currentSlide, setCurrentSlide] = useState(0);
+
   useEffect(() => {
     require('bootstrap/dist/js/bootstrap.bundle.min.js');
+    loadFeaturedServices();
   }, []);
 
+  const loadFeaturedServices = async () => {
+    try {
+      const services = await ServiceService.getFeaturedServices();
+      setFeaturedServices(services);
+    } catch (error) {
+      console.error('Error al cargar servicios destacados:', error);
+    }
+  };
 
+  useEffect(() => {
+    if (featuredServices.length > 0) {
+      const interval = setInterval(() => {
+        setCurrentSlide((prev) => (prev + 1) % featuredServices.length);
+      }, 6000);
+
+      return () => clearInterval(interval);
+    }
+  }, [featuredServices]);
+
+  const goToSlide = (index: number) => {
+    setCurrentSlide(index);
+  };
+
+  const nextSlide = () => {
+    setCurrentSlide((prev) => (prev + 1) % featuredServices.length);
+  };
+
+  const prevSlide = () => {
+    setCurrentSlide((prev) => (prev - 1 + featuredServices.length) % featuredServices.length);
+  };
+
+  const handleReserveService = (serviceId: number) => {
+    // Guardar el servicio en localStorage para pre-seleccionarlo
+    localStorage.setItem('preselectedService', serviceId.toString());
+    window.location.href = '/appointment/create';
+  };
 
   return (
     <>
@@ -87,16 +128,204 @@ export default function DashboardPage() {
       <section id="servicios" className="servicios-section py-5">
         <div className="container">
           <div className="text-center mb-5">
-            <div className="section-label">NUESTROS SERVICIOS</div>
-            <h2 className="section-title">Servicios de Belleza</h2>
+            <div className="section-label">SERVICIOS DESTACADOS</div>
+            <h2 className="section-title">Nuestros Servicios Más Populares</h2>
             <p className="section-description mx-auto">
-              Descubre nuestra amplia gama de servicios diseñados para realzar tu belleza natural
+              Descubre los servicios favoritos de nuestros clientes
             </p>
           </div>
           
-          <div className="row g-4">
-            {/*Lista de los servicios*/}
+          {/* Carrusel de servicios destacados */}
+          {featuredServices.length > 0 && (
+            <div className="position-relative" style={{ maxWidth: '900px', margin: '0 auto' }}>
+              {/* Botón anterior */}
+              {featuredServices.length > 1 && (
+                <button
+                  onClick={prevSlide}
+                  style={{
+                    position: 'absolute',
+                    left: '-60px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    width: '50px',
+                    height: '50px',
+                    borderRadius: '50%',
+                    backgroundColor: '#6b4423',
+                    color: 'white',
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontSize: '1.5rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 10,
+                  boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+                  transition: 'all 0.3s ease'
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#8b5a3c'}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#6b4423'}
+              >
+                <i className="bi bi-chevron-left"></i>
+              </button>
+            )}
+
+            {/* Botón siguiente */}
+            {featuredServices.length > 1 && (
+              <button
+                onClick={nextSlide}
+                style={{
+                  position: 'absolute',
+                  right: '-60px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  width: '50px',
+                  height: '50px',
+                  borderRadius: '50%',
+                  backgroundColor: '#6b4423',
+                  color: 'white',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontSize: '1.5rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  zIndex: 10,
+                  boxShadow: '0 4px 10px rgba(0,0,0,0.2)',
+                  transition: 'all 0.3s ease'
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#8b5a3c'}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#6b4423'}
+              >
+                <i className="bi bi-chevron-right"></i>
+              </button>
+            )}
+
+            <div style={{ 
+              overflow: 'hidden', 
+              borderRadius: '20px',
+              boxShadow: '0 10px 30px rgba(0,0,0,0.15)'
+            }}>
+              <div 
+                style={{ 
+                  display: 'flex',
+                  transition: 'transform 0.5s ease-in-out',
+                  transform: `translateX(-${currentSlide * 100}%)`
+                }}
+              >
+                {featuredServices.map((service) => (
+                  <div 
+                    key={service.serviceId}
+                    style={{ 
+                      minWidth: '100%',
+                      padding: '0'
+                    }}
+                  >
+                    <div className="card border-0" style={{ 
+                      background: 'linear-gradient(135deg, #fff8f0 0%, #f5ebe0 100%)',
+                      overflow: 'hidden'
+                    }}>
+                      <div className="row g-0">
+                        <div className="col-md-6">
+                          <img 
+                            src={service.imageUrl || '/placeholder-service.jpg'}
+                            alt={service.serviceName}
+                            style={{
+                              width: '100%',
+                              height: '400px',
+                              objectFit: 'cover'
+                            }}
+                          />
+                        </div>
+                        <div className="col-md-6 d-flex align-items-center">
+                          <div className="card-body p-5">
+                            <span 
+                              className="badge mb-3" 
+                              style={{ 
+                                backgroundColor: '#6b4423',
+                                fontSize: '0.85rem',
+                                padding: '8px 16px'
+                              }}
+                            >
+                              {service.serviceType || 'Servicio Premium'}
+                            </span>
+                            <h3 
+                              className="card-title mb-3" 
+                              style={{ 
+                                color: '#2c1810',
+                                fontWeight: '700',
+                                fontSize: '2rem'
+                              }}
+                            >
+                              {service.serviceName}
+                            </h3>
+                            <p 
+                              className="card-text mb-4" 
+                              style={{ 
+                                color: '#6b4423',
+                                fontSize: '1.1rem',
+                                lineHeight: '1.6'
+                              }}
+                            >
+                              {service.serviceDescription}
+                            </p>
+                            <div className="d-flex align-items-center justify-content-between mb-4">
+                              <div>
+                                <div className="d-flex align-items-center gap-2 mb-2">
+                                  <i className="bi bi-cash-coin" style={{ color: '#6b4423', fontSize: '1.5rem' }}></i>
+                                  <span style={{ 
+                                    color: '#6b4423',
+                                    fontSize: '1.8rem',
+                                    fontWeight: '700'
+                                  }}>
+                                    ₡{service.price?.toLocaleString()}
+                                  </span>
+                                </div>
+                              </div>
+                              <div>
+                                <div className="d-flex align-items-center gap-2">
+                                  <i className="bi bi-clock" style={{ color: '#6b4423', fontSize: '1.2rem' }}></i>
+                                  <span style={{ 
+                                    color: '#6b4423',
+                                    fontSize: '1.1rem',
+                                    fontWeight: '600'
+                                  }}>
+                                    {service.durationMinutes} min
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Indicadores del carrusel */}
+            {featuredServices.length > 1 && (
+              <div className="d-flex justify-content-center gap-2 mt-4">
+                {featuredServices.map((_, index) => (
+                  <button
+                    key={index}
+                    onClick={() => goToSlide(index)}
+                    style={{
+                      width: currentSlide === index ? '40px' : '12px',
+                      height: '12px',
+                      borderRadius: '6px',
+                      border: 'none',
+                      backgroundColor: currentSlide === index ? '#6b4423' : '#d4b5a0',
+                      transition: 'all 0.3s ease',
+                      cursor: 'pointer'
+                    }}
+                    aria-label={`Ir a servicio ${index + 1}`}
+                  />
+                ))}
+              </div>
+            )}
           </div>
+          )}
         </div>
       </section>
 

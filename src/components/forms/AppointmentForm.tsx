@@ -1,11 +1,13 @@
 'use client';
 
 import { useState, useEffect, FormEvent, ChangeEvent } from "react";
-import { AppointmentFormData, AppointmentCreateDto } from "@/models/Appointment";
+import { AppointmentFormData, AppointmentCreateDto, AppointmentProductCreateDto } from "@/models/Appointment";
 import { Service } from "@/models/Service";
+import { Product } from "@/models/Product";
 import { AppointmentService } from "@/services/appointment.service";
 import { ServiceService } from "@/services/service.service";
 import { AlertService } from '@/components/common/AlertService';
+import { useSearchParams, useRouter } from 'next/navigation';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
 interface AppointmentFormProps {
@@ -13,6 +15,12 @@ interface AppointmentFormProps {
 }
 
 export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const editId = searchParams?.get('edit');
+  const isEditMode = !!editId;
+  const [loggedUserId, setLoggedUserId] = useState<number | null>(null);
+
   const [formData, setFormData] = useState<AppointmentFormData>({
     fullName: '',
     phone: '',
@@ -28,25 +36,263 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
   const [currentServiceId, setCurrentServiceId] = useState<number | null>(null);
   const [hairLength, setHairLength] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadingData, setLoadingData] = useState(isEditMode);
+  
+  // Estado para productos
+  const [products, setProducts] = useState<Product[]>([]);
+  const [selectedProducts, setSelectedProducts] = useState<{ productId: number; quantity: number }[]>([]);
+  
+  // Estados para validación
+  const [errors, setErrors] = useState({
+    fullName: '',
+    phone: '',
+    email: ''
+  });
+  
   const pad = (n: number) => String(n).padStart(2, '0');
   const formatLocalDateTime = (d: Date) => {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  };
+
+  // Generar horarios disponibles en períodos de 30 minutos
+  const generateTimeSlots = (startHour: number, endHour: number) => {
+    const slots: string[] = [];
+    for (let hour = startHour; hour <= endHour; hour++) {
+      for (let minute = 0; minute < 60; minute += 30) {
+        if (hour === endHour && minute > 0) break;
+        const timeString = `${pad(hour)}:${pad(minute)}`;
+        slots.push(timeString);
+      }
+    }
+    return slots;
+  };
+
+  // Obtener horarios disponibles según el día seleccionado
+  const getAvailableTimeSlots = () => {
+    if (!formData.date) return [];
+    const selectedDate = new Date(formData.date + 'T00:00:00');
+    const dayOfWeek = selectedDate.getDay();
+    
+    // Sábado (6) = 8AM a 5PM
+    if (dayOfWeek === 6) {
+      return generateTimeSlots(8, 17); // 17 = 5PM
+    }
+    // Lunes a Viernes = 8AM a 6PM
+    return generateTimeSlots(8, 18); // 18 = 6PM
+  };
+
+  // Obtener hora límite según el día
+  const getClosingTime = (date: string) => {
+    const selectedDate = new Date(date + 'T00:00:00');
+    const dayOfWeek = selectedDate.getDay();
+    return dayOfWeek === 6 ? 17 : 18; // Sábado: 5PM (17), Otros: 6PM (18)
+  };
+
+  // Validar que la cita no exceda el horario de cierre
+  const validateAppointmentTime = () => {
+    if (!formData.date || !formData.time) return { valid: false, message: 'Fecha y hora son requeridos' };
+    
+    const [hours, minutes] = formData.time.split(':').map(Number);
+    const totalDuration = getTotalDuration();
+    const endTimeMinutes = hours * 60 + minutes + totalDuration;
+    const closingHour = getClosingTime(formData.date);
+    const closingTimeMinutes = closingHour * 60;
+    
+    if (endTimeMinutes > closingTimeMinutes) {
+      const closingTimeStr = closingHour === 17 ? '5:00 PM' : '6:00 PM';
+      return {
+        valid: false,
+        message: `La cita terminaría después del horario de cierre (${closingTimeStr}). Por favor selecciona un horario más temprano o reduce los servicios.`
+      };
+    }
+    
+    return { valid: true, message: '' };
   };
 
   
 
   useEffect(() => {
     loadServices();
+    loadProducts();
+    
+    // Cargar datos del usuario logueado
+    const userStr = localStorage.getItem('user');
+    if (userStr) {
+      const user = JSON.parse(userStr);
+      setLoggedUserId(user.id);
+      
+      // Pre-llenar los datos del cliente solo en modo creación
+      if (!isEditMode) {
+        setFormData(prev => ({
+          ...prev,
+          fullName: user.name || '',
+          email: user.email || '',
+          phone: user.phone || ''
+        }));
+      }
+    }
+    
+    if (isEditMode && editId) {
+      loadAppointmentData(parseInt(editId));
+    }
   }, []);
+
+  // Nuevo useEffect para cargar servicio preseleccionado
+  useEffect(() => {
+    if (!isEditMode && services.length > 0) {
+      const preselectedServiceId = localStorage.getItem('preselectedService');
+      if (preselectedServiceId) {
+        const serviceId = parseInt(preselectedServiceId);
+        const service = services.find(s => s.serviceId === serviceId);
+        if (service && !selectedServices.some(s => s.serviceId === serviceId)) {
+          setSelectedServices([service]);
+          setCurrentServiceId(null);
+        }
+        // Limpiar el localStorage después de usarlo
+        localStorage.removeItem('preselectedService');
+      }
+    }
+  }, [services, isEditMode]);
+
+  const loadAppointmentData = async (appointmentId: number) => {
+    try {
+      setLoadingData(true);
+      const appointment = await AppointmentService.getAppointmentById(appointmentId);
+      console.log('Datos de cita cargados:', appointment);
+
+      // Cargar información del cliente (solo para mostrar, no editable)
+      if (appointment.client) {
+        setFormData(prev => ({
+          ...prev,
+          fullName: appointment.client?.fullName || '',
+          phone: appointment.client?.phone || '',
+          email: appointment.client?.email || ''
+        }));
+      }
+
+      // Cargar fecha y hora
+      const appointmentDate = new Date(appointment.appointmentDate);
+      const formattedDate = appointmentDate.toISOString().split('T')[0];
+      
+      const startTime = new Date(appointment.startTime);
+      const formattedTime = `${pad(startTime.getHours())}:${pad(startTime.getMinutes())}`;
+
+      setFormData(prev => ({
+        ...prev,
+        date: formattedDate,
+        time: formattedTime
+      }));
+
+      // Cargar servicios seleccionados
+      if (appointment.services && appointment.services.length > 0) {
+        // Esperar a que los servicios estén cargados
+        await loadServices();
+        // Los servicios se cargarán después de que services esté poblado
+      }
+
+      // Cargar productos seleccionados
+      if (appointment.products && appointment.products.length > 0) {
+        setSelectedProducts(appointment.products.map(p => ({ productId: p.productId, quantity: 1 })));
+      }
+
+      // Cargar largo de cabello si existe
+      if (appointment.hairLengthOption) {
+        setHairLength(appointment.hairLengthOption);
+      }
+
+      setLoadingData(false);
+    } catch (error) {
+      console.error('Error al cargar datos de la cita:', error);
+      AlertService.error('Error al cargar los datos de la cita');
+      setLoadingData(false);
+    }
+  };
 
   const loadServices = async () => {
     try {
       const data = await ServiceService.getAllServices(true);
       setServices(data);
+      return data;
     } catch (error) {
       AlertService.error('Error al cargar los servicios');
       console.error(error);
+      return [];
     }
+  };
+
+  // useEffect para cargar servicios seleccionados después de que services esté poblado
+  useEffect(() => {
+    if (isEditMode && editId && services.length > 0 && selectedServices.length === 0) {
+      loadSelectedServicesForEdit(parseInt(editId));
+    }
+  }, [services, isEditMode, editId]);
+
+  const loadSelectedServicesForEdit = async (appointmentId: number) => {
+    try {
+      const appointment = await AppointmentService.getAppointmentById(appointmentId);
+      if (appointment.services && appointment.services.length > 0) {
+        const servicesWithDetails = appointment.services.map(appointmentService => {
+          const serviceDetail = services.find(s => s.serviceId === appointmentService.serviceId);
+          return {
+            ...serviceDetail,
+            serviceId: appointmentService.serviceId,
+            serviceName: appointmentService.serviceName,
+            price: appointmentService.servicePrice
+          } as Service;
+        }).filter(s => s);
+
+        setSelectedServices(servicesWithDetails);
+      }
+    } catch (error) {
+      console.error('Error al cargar servicios de la cita:', error);
+    }
+  };
+
+  const loadProducts = () => {
+    // Productos de prueba
+    const mockProducts: Product[] = [
+      {
+        productId: 1,
+        productName: 'Shampoo profesional con keratina y argán para cabello dañado.',
+        productDescription: 'Shampoo especial para cabello seco y maltratado con ingredientes naturales',
+        price: 12000,
+        imageUrl: 'https://images.unsplash.com/photo-1571781926291-c477ebfd024b?w=400',
+        isActive: true
+      },
+      {
+        productId: 2,
+        productName: 'Tratamiento intensivo que hidrata y devuelve el brillo natural.',
+        productDescription: 'Acondicionador que devuelve la vida a tu cabello',
+        price: 15000,
+        imageUrl: 'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=400',
+        isActive: true
+      },
+      {
+        productId: 3,
+        productName: 'Esmalte en gel de larga duración con acabado brillante.',
+        productDescription: 'Tratamiento intensivo para nutrición profunda',
+        price: 9000,
+        imageUrl: 'https://images.unsplash.com/photo-1556228578-0d85b1a4d571?w=400',
+        isActive: true
+      },
+      {
+        productId: 4,
+        productName: 'Crema facial con ácido salicílico para piel grasa.',
+        productDescription: 'Sérum concentrado para reparación de puntas',
+        price: 8000,
+        imageUrl: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=400',
+        isActive: true
+      },
+      {
+        productId: 5,
+        productName: 'Aceite nutritivo con vitamina E para uñas saludables.',
+        productDescription: 'Protección contra el calor de secadores y planchas',
+        price: 5000,
+        imageUrl: 'https://images.unsplash.com/photo-1535585209827-a15fcdbc4c2d?w=400',
+        isActive: true
+      }
+    ];
+    setProducts(mockProducts);
   };
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -74,7 +320,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
 
   const removeService = (serviceId: number) => {
     setSelectedServices(selectedServices.filter(s => s.serviceId !== serviceId));
-    // Si no quedan servicios de cabello, limpiar selección de largo
+
     const remainingServices = selectedServices.filter(s => s.serviceId !== serviceId);
     const hasHairService = remainingServices.some(s => s.serviceType?.toLowerCase() === 'cabello');
     if (!hasHairService) {
@@ -109,9 +355,16 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     return getHairLengthDurationPerService() * getHairServiceCount();
   };
 
+  const getProductsCost = () => {
+    return selectedProducts.reduce((total, item) => {
+      const product = products.find(p => p.productId === item.productId);
+      return total + (product?.price || 0) * item.quantity;
+    }, 0);
+  };
+
   const getTotalCost = () => {
     const servicesCost = selectedServices.reduce((total, service) => total + (service.price || 0), 0);
-    return servicesCost + getHairLengthCost();
+    return servicesCost + getHairLengthCost() + getProductsCost();
   };
 
   const getTotalDuration = () => {
@@ -135,13 +388,60 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     }
   };
 
+  const toggleProductSelection = (productId: number) => {
+    const existingProduct = selectedProducts.find(p => p.productId === productId);
+    if (existingProduct) {
+      setSelectedProducts(selectedProducts.filter(p => p.productId !== productId));
+    } else {
+      setSelectedProducts([...selectedProducts, { productId, quantity: 1 }]);
+    }
+  };
+
+  const updateProductQuantity = (productId: number, quantity: number) => {
+    if (quantity < 1) return;
+    setSelectedProducts(selectedProducts.map(p => 
+      p.productId === productId ? { ...p, quantity } : p
+    ));
+  };
+
+  // Validaciones
+  const validateFullName = (name: string) => {
+    if (!name.trim()) {
+      return 'El nombre es requerido';
+    }
+    if (name.trim().length < 3) {
+      return 'El nombre debe tener al menos 3 caracteres';
+    }
+    return '';
+  };
+
+  const validatePhone = (phone: string) => {
+    if (!phone) {
+      return 'El teléfono es requerido';
+    }
+    const phoneNumbers = phone.replace(/\D/g, '');
+    if (phoneNumbers.length !== 8) {
+      return 'El teléfono debe tener 8 dígitos';
+    }
+    return '';
+  };
+
+  const validateEmail = (email: string) => {
+    if (!email) {
+      return 'El correo es requerido';
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return 'El formato del correo es incorrecto';
+    }
+    return '';
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     
-    // Validaciones
-    if (!formData.fullName || !formData.phone || !formData.email || 
-        !formData.date || !formData.time) {
-      AlertService.error('Por favor complete todos los campos obligatorios');
+    if (!formData.date || !formData.time) {
+      AlertService.error('Por favor selecciona fecha y hora');
       return;
     }
 
@@ -155,6 +455,12 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
       return;
     }
 
+    const timeValidation = validateAppointmentTime();
+    if (!timeValidation.valid) {
+      AlertService.error(timeValidation.message);
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -163,39 +469,75 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
       const totalDurationMinutes = getTotalDuration();
       const endDateTime = new Date(appointmentDateTime.getTime() + totalDurationMinutes * 60000);
 
-      const dto: AppointmentCreateDto = {
+      // Convertir productos a formato con cantidad (como espera el backend)
+      console.log('selectedProducts:', selectedProducts);
+      
+      const productsForBackend: any[] = selectedProducts.map(item => ({
+        ProductId: item.productId,
+        Quantity: item.quantity
+      }));
+
+      console.log('Productos a enviar con cantidad:', productsForBackend);
+      console.log('JSON de productos:', JSON.stringify(productsForBackend));
+
+      const dto: any = {
         appointmentDate: formData.date,
         startTime: formatLocalDateTime(appointmentDateTime),
         endTime: formatLocalDateTime(endDateTime),
         appointmentStatus: 'Pendiente',
-        clientId: 1,
-        services: selectedServices.map(s => ({ serviceId: s.serviceId! })),
-        products: [],
+        clientId: loggedUserId || 1,
+        services: selectedServices.map(s => ({ ServiceId: s.serviceId! })),
+        products: productsForBackend,
         hairLengthOption: hasHairService() ? hairLength : null
       };
 
-      const result = await AppointmentService.createAppointment(dto);
-      
-      AlertService.success(`¡Cita creada exitosamente!`);
-      
-      setFormData({
-        fullName: '',
-        phone: '',
-        email: '',
-        date: '',
-        time: '',
-        serviceId: null,
-        notes: ''
-      });
-      setSelectedServices([]);
-      setCurrentServiceId(null);
-      setHairLength(null);
+      console.log('DTO completo a enviar:', JSON.stringify(dto, null, 2));
 
-      if (onSuccess) {
-        onSuccess();
+      // Convertir todo el DTO a PascalCase para C
+      const dtoPascalCase: any = {
+        AppointmentDate: dto.appointmentDate,
+        StartTime: dto.startTime,
+        EndTime: dto.endTime,
+        AppointmentStatus: dto.appointmentStatus,
+        ClientId: dto.clientId,
+        Services: dto.services,
+        Products: productsForBackend,
+        HairLengthOption: dto.hairLengthOption
+      };
+
+      console.log('DTO con PascalCase completo:', JSON.stringify(dtoPascalCase, null, 2));
+
+      if (isEditMode && editId) {
+        await AppointmentService.updateAppointment(parseInt(editId), dtoPascalCase);
+        AlertService.success('¡Cita actualizada exitosamente!');
+        
+        // Redirigir según el rol del usuario
+        const userStr = localStorage.getItem('user');
+        const user = userStr ? JSON.parse(userStr) : null;
+        const userRole = user?.role || 'CLIENT';
+        
+        if (userRole === 'EMPLOYEE') {
+          router.push('/appointment/list/employee');
+        } else {
+          router.push('/appointment/list/client');
+        }
+      } else {
+        await AppointmentService.createAppointment(dtoPascalCase);
+        AlertService.success('¡Cita creada exitosamente!');
+        
+        // Redirigir según el rol del usuario
+        const userStr = localStorage.getItem('user');
+        const user = userStr ? JSON.parse(userStr) : null;
+        const userRole = user?.role || 'CLIENT';
+        
+        if (userRole === 'EMPLOYEE') {
+          router.push('/appointment/list/employee');
+        } else {
+          router.push('/appointment/list/client');
+        }
       }
     } catch (error: any) {
-      AlertService.error(error.message || 'Error al crear la cita');
+      AlertService.error(error.message || `Error al ${isEditMode ? 'actualizar' : 'crear'} la cita`);
       console.error(error);
     } finally {
       setLoading(false);
@@ -203,10 +545,18 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
   };
 
   return (
-    <div className="container-fluid p-0" style={{ backgroundColor: '#f5ebe0', minHeight: '100vh' }}>
-      <div className="row g-0">
-        <div className="col-lg-4 d-flex align-items-center justify-content-center p-4">
-          <div className="text-start" style={{ maxWidth: '400px' }}>
+    <div className="container-fluid p-0" style={{ backgroundColor: '#f5ebe0', minHeight: '100vh', paddingTop: '80px' }}>
+      {loadingData ? (
+        <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '60vh' }}>
+          <div className="spinner-border" style={{ color: '#6b4423' }} role="status">
+            <span className="visually-hidden">Cargando...</span>
+          </div>
+        </div>
+      ) : (
+      <div className="row g-0" style={{ alignItems: 'flex-start' }}>
+      
+        <div className="col-lg-3 p-4">
+          <div className="sticky-top text-start" style={{ maxWidth: '400px', top: '100px', zIndex: 10 }}>
             <div className="mb-3">
               <span 
                 style={{ 
@@ -218,7 +568,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                   fontWeight: '500'
                 }}
               >
-                RESERVA AHORA
+                {isEditMode ? 'EDITAR CITA' : 'RESERVA AHORA'}
               </span>
             </div>
             
@@ -228,7 +578,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
               color: '#2c1810',
               lineHeight: '1.2'
             }}>
-              Agenda tu Cita
+              {isEditMode ? 'Editar tu Cita' : 'Agenda tu Cita'}
             </h1>
             
             <p className="mb-4" style={{ 
@@ -236,8 +586,9 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
               color: '#6b4423',
               lineHeight: '1.6'
             }}>
-              Reserva tu cita y déjanos transformar tu imagen. Nuestro equipo 
-              de profesionales está listo para ofrecerte la mejor experiencia en belleza.
+              {isEditMode 
+                ? 'Modifica los detalles de tu cita. Puedes cambiar los servicios, productos, fecha y hora.'
+                : 'Reserva tu cita y déjanos transformar tu imagen. Nuestro equipo de profesionales está listo para ofrecerte la mejor experiencia en belleza.'}
             </p>
 
             <div className="mb-3 d-flex align-items-start">
@@ -268,7 +619,193 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
           </div>
         </div>
 
-        <div className="col-lg-8 d-flex align-items-center justify-content-center p-4">
+        <div className="col-lg-3 p-3" style={{ backgroundColor: '#e8d5c4' }}>
+          <div className="sticky-top" style={{ top: '100px', zIndex: 10 }}>
+            <div className="text-center mb-3">
+              <h5 style={{ 
+                color: '#2c1810', 
+                fontWeight: '600',
+                fontSize: '1.2rem',
+                marginBottom: '10px'
+              }}>
+                <i className="bi bi-bag-heart me-2"></i>
+                Catálogo de Productos
+              </h5>
+              <p style={{ 
+                fontSize: '0.85rem', 
+                color: '#6b4423',
+                lineHeight: '1.4',
+                marginBottom: '0'
+              }}>
+                Si deseas, puedes apartar productos y estos estarán listos el día de tu cita
+              </p>
+            </div>
+
+            <div style={{ 
+              maxHeight: 'calc(100vh - 280px)', 
+              overflowY: 'auto',
+              paddingRight: '5px'
+            }}>
+              {products.map(product => {
+                const selectedProduct = selectedProducts.find(p => p.productId === product.productId);
+                const isSelected = !!selectedProduct;
+                return (
+                  <div 
+                    key={product.productId}
+                    className="card mb-3 shadow-sm"
+                    style={{
+                      borderRadius: '12px',
+                      border: isSelected ? '2px solid #6b4423' : '1px solid #d4b5a0',
+                      backgroundColor: isSelected ? '#fff8f0' : 'white',
+                      transition: 'all 0.3s ease'
+                    }}
+                  >
+                    <div className="card-body p-2">
+                      <div className="d-flex gap-2">
+                        <img 
+                          src={product.imageUrl} 
+                          alt={product.productName}
+                          style={{
+                            width: '70px',
+                            height: '70px',
+                            objectFit: 'cover',
+                            borderRadius: '8px'
+                          }}
+                        />
+                        <div className="flex-grow-1 d-flex flex-column justify-content-between">
+                          <div>
+                            <h6 className="mb-1" style={{ 
+                              fontSize: '0.85rem', 
+                              fontWeight: '600',
+                              color: '#2c1810',
+                              lineHeight: '1.2'
+                            }}>
+                              {product.productName}
+                            </h6>
+                            <p className="mb-1" style={{ 
+                              fontSize: '0.75rem', 
+                              color: '#6b4423',
+                              margin: 0,
+                              display: '-webkit-box',
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: 'vertical',
+                              overflow: 'hidden'
+                            }}>
+                              {product.productDescription}
+                            </p>
+                            <p className="mb-0" style={{ 
+                              fontSize: '0.9rem', 
+                              fontWeight: '700',
+                              color: '#6b4423'
+                            }}>
+                              ₡{product.price.toLocaleString()}
+                            </p>
+                          </div>
+                          
+                          {isSelected ? (
+                            <div className="d-flex align-items-center gap-2 mt-1">
+                              <div className="d-flex align-items-center border rounded" style={{ backgroundColor: 'white' }}>
+                                <button
+                                  type="button"
+                                  onClick={() => updateProductQuantity(product.productId, selectedProduct.quantity - 1)}
+                                  className="btn btn-sm px-2 py-0"
+                                  style={{ 
+                                    color: '#6b4423',
+                                    border: 'none',
+                                    fontSize: '1.2rem'
+                                  }}
+                                >
+                                  -
+                                </button>
+                                <input
+                                  type="number"
+                                  value={selectedProduct.quantity}
+                                  onChange={(e) => {
+                                    const val = parseInt(e.target.value);
+                                    if (val >= 1) updateProductQuantity(product.productId, val);
+                                  }}
+                                  style={{
+                                    width: '45px',
+                                    textAlign: 'center',
+                                    border: 'none',
+                                    fontSize: '0.9rem',
+                                    fontWeight: '600'
+                                  }}
+                                  min="1"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => updateProductQuantity(product.productId, selectedProduct.quantity + 1)}
+                                  className="btn btn-sm px-2 py-0"
+                                  style={{ 
+                                    color: '#6b4423',
+                                    border: 'none',
+                                    fontSize: '1.2rem'
+                                  }}
+                                >
+                                  +
+                                </button>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => toggleProductSelection(product.productId)}
+                                className="btn btn-sm flex-grow-1"
+                                style={{
+                                  backgroundColor: '#dc3545',
+                                  color: 'white',
+                                  fontWeight: '600',
+                                  fontSize: '0.75rem',
+                                  padding: '4px 0',
+                                  borderRadius: '6px',
+                                  border: 'none'
+                                }}
+                              >
+                                Quitar
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => toggleProductSelection(product.productId)}
+                              className="btn btn-sm w-100 mt-1"
+                              style={{
+                              backgroundColor: '#6b4423',
+                              color: 'white',
+                              fontSize: '0.75rem',
+                              padding: '4px 8px',
+                              borderRadius: '6px',
+                              border: 'none',
+                              fontWeight: '500'
+                            }}
+                          >
+                            <i className="bi bi-check-circle me-1"></i>
+                            Seleccionar
+                          </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {selectedProducts.length > 0 && (
+              <div className="mt-3 p-2 text-center" style={{ 
+                backgroundColor: '#6b4423', 
+                borderRadius: '8px',
+                color: 'white'
+              }}>
+                <small style={{ fontWeight: '600', fontSize: '0.85rem' }}>
+                  <i className="bi bi-cart-check me-1"></i>
+                  {selectedProducts.length} producto{selectedProducts.length > 1 ? 's' : ''} seleccionado{selectedProducts.length > 1 ? 's' : ''}
+                </small>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="col-lg-6 p-4">
           <div 
             className="p-4 shadow-lg" 
             style={{ 
@@ -281,23 +818,24 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
             <form onSubmit={handleSubmit}>
               <div className="mb-4">
                 <label className="form-label d-flex align-items-center" style={{ color: '#2c1810', fontWeight: '500' }}>
-                  <i className="bi bi-person me-2"></i>
+                  <i className="bi bi-person-fill me-2"></i>
                   Nombre Completo
+                  <span className="ms-2 badge bg-secondary" style={{ fontSize: '0.7rem' }}>No editable</span>
                 </label>
                 <input
                   type="text"
                   className="form-control"
                   name="fullName"
                   value={formData.fullName}
-                  onChange={handleInputChange}
+                  disabled
                   placeholder="Tu nombre"
                   style={{ 
                     padding: '12px',
                     borderRadius: '8px',
                     border: '1px solid #e0e0e0',
-                    backgroundColor: '#f8f9fa'
+                    backgroundColor: '#e9ecef',
+                    cursor: 'not-allowed'
                   }}
-                  required
                 />
               </div>
 
@@ -306,42 +844,46 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                   <label className="form-label d-flex align-items-center" style={{ color: '#2c1810', fontWeight: '500' }}>
                     <i className="bi bi-telephone me-2"></i>
                     Teléfono
+                    <span className="ms-2 badge bg-secondary" style={{ fontSize: '0.7rem' }}>No editable</span>
                   </label>
                   <input
                     type="tel"
                     className="form-control"
                     name="phone"
                     value={formData.phone}
-                    onChange={handleInputChange}
-                    placeholder="(+506) 72039421"
+                    disabled
+                    placeholder="8888-8888"
+                    maxLength={9}
                     style={{ 
                       padding: '12px',
                       borderRadius: '8px',
                       border: '1px solid #e0e0e0',
-                      backgroundColor: '#f8f9fa'
+                      backgroundColor: '#e9ecef',
+                      cursor: 'not-allowed'
                     }}
-                    required
                   />
+                  <small className="text-muted">Formato: 8888-8888</small>
                 </div>
                 <div className="col-md-6">
                   <label className="form-label d-flex align-items-center" style={{ color: '#2c1810', fontWeight: '500' }}>
                     <i className="bi bi-envelope me-2"></i>
                     Email
+                    <span className="ms-2 badge bg-secondary" style={{ fontSize: '0.7rem' }}>No editable</span>
                   </label>
                   <input
                     type="email"
                     className="form-control"
                     name="email"
                     value={formData.email}
-                    onChange={handleInputChange}
+                    disabled
                     placeholder="tu@gmail.com"
                     style={{ 
                       padding: '12px',
                       borderRadius: '8px',
                       border: '1px solid #e0e0e0',
-                      backgroundColor: '#f8f9fa'
+                      backgroundColor: '#e9ecef',
+                      cursor: 'not-allowed'
                     }}
-                    required
                   />
                 </div>
               </div>
@@ -357,13 +899,25 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                     className="form-control"
                     name="date"
                     value={formData.date}
-                    onChange={handleInputChange}
+                    min={new Date().toISOString().split('T')[0]}
+                    onChange={(e) => {
+                      const selectedDate = new Date(e.target.value + 'T00:00:00');
+                      if (selectedDate.getDay() === 0) {
+                        AlertService.error('Los domingos no trabajamos. Por favor selecciona otro día.');
+                        e.target.value = '';
+                        return;
+                      }
+                      handleInputChange(e);
+                      // Limpiar hora seleccionada al cambiar fecha
+                      setFormData(prev => ({ ...prev, time: '' }));
+                    }}
                     style={{ 
                       padding: '12px',
                       borderRadius: '8px',
                       border: '1px solid #e0e0e0',
                       backgroundColor: '#f8f9fa'
                     }}
+                    onFocus={(e) => e.target.showPicker?.()}
                     required
                   />
                 </div>
@@ -372,12 +926,12 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                     <i className="bi bi-clock me-2"></i>
                     Hora
                   </label>
-                  <input
-                    type="time"
-                    className="form-control"
+                  <select
+                    className="form-select"
                     name="time"
                     value={formData.time}
                     onChange={handleInputChange}
+                    disabled={!formData.date}
                     style={{ 
                       padding: '12px',
                       borderRadius: '8px',
@@ -385,7 +939,34 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                       backgroundColor: '#f8f9fa'
                     }}
                     required
-                  />
+                  >
+                    <option value="">Selecciona una hora</option>
+                    {getAvailableTimeSlots().map(time => {
+                      const [hour, minute] = time.split(':');
+                      const hourNum = parseInt(hour);
+                      const ampm = hourNum >= 12 ? 'PM' : 'AM';
+                      const displayHour = hourNum > 12 ? hourNum - 12 : (hourNum === 0 ? 12 : hourNum);
+                      return (
+                        <option key={time} value={time}>
+                          {displayHour}:{minute} {ampm}
+                        </option>
+                      );
+                    })}
+                  </select>
+                  {formData.date && formData.time && getTotalDuration() > 0 && (
+                    <small className="text-muted d-block mt-1">
+                      Duración total: {getTotalDuration()} min
+                      {(() => {
+                        const [hours, minutes] = formData.time.split(':').map(Number);
+                        const totalMinutes = hours * 60 + minutes + getTotalDuration();
+                        const endHour = Math.floor(totalMinutes / 60);
+                        const endMinute = totalMinutes % 60;
+                        const ampm = endHour >= 12 ? 'PM' : 'AM';
+                        const displayHour = endHour > 12 ? endHour - 12 : (endHour === 0 ? 12 : endHour);
+                        return ` | Termina: ${displayHour}:${pad(endMinute)} ${ampm}`;
+                      })()}
+                    </small>
+                  )}
                 </div>
               </div>
 
@@ -592,6 +1173,33 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                         </div>
                       )}
 
+                      {/* Desglose de productos */}
+                      {selectedProducts.length > 0 && (
+                        <div className="mb-3">
+                          <p className="mb-2" style={{ color: '#6b4423', fontWeight: '600', fontSize: '0.9rem' }}>Productos Seleccionados:</p>
+                          {selectedProducts.map((item) => {
+                            const product = products.find(p => p.productId === item.productId);
+                            if (!product) return null;
+                            return (
+                              <div key={`product-desglose-${item.productId}`} className="d-flex justify-content-between mb-1" style={{ fontSize: '0.85rem' }}>
+                                <span style={{ color: '#2c1810' }}>
+                                  {product.productName} x{item.quantity}
+                                </span>
+                                <span style={{ color: '#6b4423' }}>
+                                  ₡{(product.price * item.quantity).toLocaleString()}
+                                </span>
+                              </div>
+                            );
+                          })}
+                          <div className="d-flex justify-content-between mt-2 pt-2" style={{ borderTop: '1px solid #6b4423', fontWeight: '600', fontSize: '0.9rem' }}>
+                            <span style={{ color: '#2c1810' }}>Subtotal Productos:</span>
+                            <span style={{ color: '#6b4423' }}>
+                              ₡{getProductsCost().toLocaleString()}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+
                       {/* Total final */}
                       <div className="mt-3 pt-3" style={{ borderTop: '3px solid #6b4423' }}>
                         <div className="d-flex justify-content-between align-items-center">
@@ -730,16 +1338,17 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                 {loading ? (
                   <>
                     <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                    Procesando...
+                    {isEditMode ? 'Actualizando...' : 'Procesando...'}
                   </>
                 ) : (
-                  'Confirmar Cita'
+                  isEditMode ? 'Actualizar Cita' : 'Confirmar Cita'
                 )}
               </button>
             </form>
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

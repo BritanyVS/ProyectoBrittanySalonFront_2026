@@ -189,5 +189,29 @@ export class ClientService {
             throw error;
         }
     }
+
+    static async updateClientBalance(clientId: number, pendingBalance: number): Promise<void> {
+        try {
+            const response = await fetch(
+                `${API_BASE_URL}/clients/${clientId}/balance`,
+                {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${localStorage.getItem('token')}`,
+                    },
+                    body: JSON.stringify(pendingBalance),
+                }
+            );
+
+            if (!response.ok) {
+                const text = await response.text();
+                throw new Error(text || 'Error al actualizar el saldo del cliente');
+            }
+        } catch (error) {
+            console.error('Error en updateClientBalance:', error);
+            throw error;
+        }
+    }
 }
 
