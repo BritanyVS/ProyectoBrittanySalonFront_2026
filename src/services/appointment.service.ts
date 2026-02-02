@@ -51,4 +51,92 @@ export class AppointmentService {
       throw error;
     }
   }
+
+  static async getAppointmentById(appointmentId: number): Promise<Appointment> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/appointments/${appointmentId}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Error al obtener los detalles de la cita');
+      }
+
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      console.error('Error en getAppointmentById:', error);
+      throw error;
+    }
+  }
+
+  static async updateAppointment(appointmentId: number, dto: AppointmentCreateDto): Promise<void> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/appointments/${appointmentId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(dto),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.message || 'Error al actualizar la cita');
+      }
+    } catch (error) {
+      console.error('Error en updateAppointment:', error);
+      throw error;
+    }
+  }
+
+  static async updateAppointmentStatus(appointmentId: number, status: string): Promise<void> {
+    try {
+      console.log('Actualizando cita', appointmentId, 'a estado:', status);
+      
+      if (status === 'Completada' || status === 'Completed') {
+        const response = await fetch(`${API_BASE_URL}/appointments/${appointmentId}/complete`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error('Error response:', errorText);
+          throw new Error('Error al completar la cita');
+        }
+        
+        console.log('Cita completada exitosamente');
+        return;
+      }
+      
+      throw new Error('Operación no soportada para este estado');
+    } catch (error) {
+      console.error('Error en updateAppointmentStatus:', error);
+      throw error;
+    }
+  }
+
+  static async cancelAppointment(appointmentId: number): Promise<void> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/appointments/${appointmentId}/cancel`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Error al cancelar la cita');
+      }
+    } catch (error) {
+      console.error('Error en cancelAppointment:', error);
+      throw error;
+    }
+  }
 }

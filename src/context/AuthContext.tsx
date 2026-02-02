@@ -17,11 +17,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
 
   const login = (data: LoginResponse) => {
+    console.log('=== LOGIN EN AUTHCONTEXT ===');
+    console.log('Data recibida:', data);
+    console.log('Token en data:', data.token);
+    
     const userData: AuthUser = {
       id: data.userId,
       name: data.name,
       email: data.email,
+      phone: data.phone,
       role: data.role,
+      specialty: data.specialty,
+      pendingBalance: data.pendingBalance,
+      imageUrl: data.imageUrl,
+      isActive: data.isActive,
+      createdAt: data.createdAt
     };
 
     setUser(userData);
@@ -29,6 +39,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     localStorage.setItem('token', data.token);
     localStorage.setItem('user', JSON.stringify(userData));
+    
+    console.log('Token guardado en localStorage:', localStorage.getItem('token'));
+    console.log('User guardado en localStorage:', localStorage.getItem('user'));
   };
 
   const logout = () => {

@@ -7,7 +7,13 @@ export interface AuthUser {
   id: number;
   name: string;
   email: string;
+  phone: string;
   role: 'EMPLOYEE' | 'CLIENT';
+  specialty?: string;
+  pendingBalance?: number | null;
+  imageUrl?: string | null;
+  isActive: boolean;
+  createdAt: string;
 }
 
 export interface LoginResponse {
@@ -15,5 +21,11 @@ export interface LoginResponse {
   userId: number;
   name: string;
   email: string;
+  phone: string;
   role: 'EMPLOYEE' | 'CLIENT';
+  specialty?: string;
+  pendingBalance?: number | null;
+  imageUrl?: string | null;
+  isActive: boolean;
+  createdAt: string;
 }

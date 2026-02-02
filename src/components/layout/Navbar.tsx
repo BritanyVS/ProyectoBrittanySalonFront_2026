@@ -1,8 +1,32 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 
 export const Navbar: React.FC = () => {
+  const [userRole, setUserRole] = useState<string>('');
+
+  useEffect(() => {
+    const userStr = localStorage.getItem('user');
+    if (userStr) {
+      try {
+        const user = JSON.parse(userStr);
+        setUserRole(user.role || '');
+      } catch (error) {
+        console.error('Error al parsear usuario:', error);
+      }
+    }
+  }, []);
+
+  const getAppointmentsLink = () => {
+    if (userRole === 'EMPLOYEE') {
+      return '/appointment/list/employee';
+    } else if (userRole === 'CLIENT') {
+      return '/appointment/list/client';
+    }
+    return '/appointment/list/employee'; // Default
+  };
+
   return (
     <nav className="navbar navbar-expand-lg navbar-light bg-white shadow-sm sticky-top">
       <div className="container">
@@ -33,29 +57,43 @@ export const Navbar: React.FC = () => {
 
         <div className="collapse navbar-collapse" id="navbarNav">
           <ul className="navbar-nav mx-auto">
-            <li className="nav-item">
-              <Link className="nav-link px-3" href="/services">Servicios</Link>
-            </li>
-            <li className="nav-item">
-              <a className="nav-link px-3" href="/employees">Empleados</a>
-            </li>
-            <li className="nav-item">
-              <a className="nav-link px-3" href="/clients">Clientes</a>
-            </li>
-            <li className="nav-item">
-              <a className="nav-link px-3" href="#pagos">Pagos</a>
-            </li>
-            <li className="nav-item">
-              <a className="nav-link px-3" href="#inventario">Inventario</a>
-            </li>
-            <li className="nav-item">
-              <a className="nav-link px-3" href="#contacto">Contacto</a>
-            </li>
+            {userRole === 'CLIENT' ? (
+              // Opciones para clientes
+              <>
+                <li className="nav-item">
+                  <Link className="nav-link px-3" href={getAppointmentsLink()}>Citas</Link>
+                </li>
+                <li className="nav-item">
+                  <a className="nav-link px-3" href="#pagos">Pagos</a>
+                </li>
+              </>
+            ) : (
+              // Opciones para empleados
+              <>
+                <li className="nav-item">
+                  <Link className="nav-link px-3" href={getAppointmentsLink()}>Citas</Link>
+                </li>
+                <li className="nav-item">
+                  <Link className="nav-link px-3" href="/clients">Clientes</Link>
+                </li>
+                <li className="nav-item">
+                  <Link className="nav-link px-3" href="/services">Servicios</Link>
+                </li>
+                <li className="nav-item">
+                  <Link className="nav-link px-3" href="/employees">Empleados</Link>
+                </li>
+                <li className="nav-item">
+                  <a className="nav-link px-3" href="#pagos">Pagos</a>
+                </li>
+              </>
+            )}
           </ul>
           
           <div className="d-flex align-items-center gap-2">
-            <Link href="/appointment/create" className="btn btn-agenda-cita">Agenda tu Cita</Link>
-            <Link href="/login" className="user-icon-button">
+            {userRole === 'CLIENT' && (
+              <Link href="/appointment/create" className="btn btn-agenda-cita">Agenda tu Cita</Link>
+            )}
+            <Link href="/profile" className="user-icon-button">
               <svg 
                 xmlns="http://www.w3.org/2000/svg" 
                 width="32" 
