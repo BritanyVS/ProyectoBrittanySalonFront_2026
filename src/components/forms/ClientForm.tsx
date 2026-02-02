@@ -259,7 +259,9 @@ export default function ClientForm({
 
                                 <div className="mb-3">
                                     <label className="form-label">
-                                        Contraseña {mode === 'create' && '*'}
+                                        {mode === 'edit'
+                                            ? 'Nueva contraseña (opcional)'
+                                            : 'Contraseña *'}
                                     </label>
                                     <input
                                         type="password"
@@ -267,6 +269,7 @@ export default function ClientForm({
                                         name="password"
                                         value={formData.password}
                                         onChange={handleChange}
+                                        placeholder={mode === 'edit' ? 'Dejar en blanco para no cambiar' : ''}
                                     />
                                 </div>
 
