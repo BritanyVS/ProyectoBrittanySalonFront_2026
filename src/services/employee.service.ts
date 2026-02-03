@@ -130,7 +130,7 @@ export class EmployeeService {
       const formData = new FormData();
 
       Object.entries(employee).forEach(([key, value]) => {
-        if (value !== undefined && value !== null) {
+        if (value !== undefined && value !== null && value !== '') {
           formData.append(key, String(value));
         }
       });

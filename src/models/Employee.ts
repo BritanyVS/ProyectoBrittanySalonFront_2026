@@ -24,6 +24,8 @@ export interface UpdateEmployeeRequest {
   phone?: number;
   specialty?: string;
   isActive: boolean;
+  currentPassword?: string;
+  newPassword?: string;
 }
 
 export interface EmployeeResponse {

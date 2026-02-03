@@ -5,7 +5,11 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { useRouter } from 'next/navigation';
 import { AlertService } from '@/components/common/AlertService';
+import { ClientService } from '@/services/client.service';
+import { EmployeeService } from '@/services/employee.service';
 import 'bootstrap/dist/css/bootstrap.min.css';
+
+const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:5268';
 
 interface UserProfile {
   id: number;
@@ -26,6 +30,9 @@ export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [editedName, setEditedName] = useState('');
   const [editedEmail, setEditedEmail] = useState('');
+  const [editedPhone, setEditedPhone] = useState('');
+  const [editedImage, setEditedImage] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string>('');
   const [saving, setSaving] = useState(false);
   const router = useRouter();
 
@@ -36,6 +43,14 @@ export default function ProfilePage() {
     
     return () => clearTimeout(timer);
   }, []);
+
+  const getFullImageUrl = (imageUrl?: string | null): string => {
+    if (!imageUrl) return '';
+    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+      return imageUrl;
+    }
+    return `${BACKEND_URL}${imageUrl}`;
+  };
 
   const loadUserProfile = () => {
     try {
@@ -68,6 +83,8 @@ export default function ProfilePage() {
       setUser(userData);
       setEditedName(userData.name);
       setEditedEmail(userData.email);
+      setEditedPhone(userData.phone || '');
+      setPreviewUrl(getFullImageUrl(userData.imageUrl));
     } catch (error) {
       console.error('Error al cargar perfil:', error);
       router.push('/login');
@@ -84,27 +101,98 @@ export default function ProfilePage() {
     if (user) {
       setEditedName(user.name);
       setEditedEmail(user.email);
+      setEditedPhone(user.phone || '');
+      setPreviewUrl(user.imageUrl || '');
+      setEditedImage(null);
     }
     setIsEditing(false);
   };
 
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setEditedImage(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPreviewUrl(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleSave = async () => {
-    if (!editedName.trim() || !editedEmail.trim()) {
-      AlertService.error('El nombre y correo son obligatorios');
+    if (!editedName.trim() || !editedEmail.trim() || !editedPhone.trim()) {
+      AlertService.error('El nombre, correo y teléfono son obligatorios');
+      return;
+    }
+
+    if (!user) {
+      AlertService.error('Error: Usuario no disponible');
       return;
     }
 
     setSaving(true);
     try {
-      const updatedUser = {
-        ...user,
-        name: editedName,
-        email: editedEmail
-      };
-      
-      localStorage.setItem('user', JSON.stringify(updatedUser));
-      setUser(updatedUser as UserProfile);
+      if (user.role === 'EMPLOYEE') {
+        await EmployeeService.updateEmployee(
+          user.id,
+          {
+            name: editedName,
+            email: editedEmail,
+            phone: parseInt(editedPhone),
+            specialty: user.specialty,
+            isActive: user.isActive
+          },
+          editedImage || undefined
+        );
+
+        const updatedEmployee = await EmployeeService.getEmployeeById(user.id);
+        const freshUser: UserProfile = {
+          id: updatedEmployee.employeeId || user.id,
+          name: updatedEmployee.name,
+          email: updatedEmployee.email,
+          phone: String(updatedEmployee.phone || ''),
+          role: user.role,
+          specialty: updatedEmployee.specialty,
+          isActive: updatedEmployee.isActive || true,
+          createdAt: updatedEmployee.createdAt ? new Date(updatedEmployee.createdAt).toISOString() : user.createdAt,
+          imageUrl: updatedEmployee.imageUrl,
+          pendingBalance: user.pendingBalance
+        };
+        localStorage.setItem('user', JSON.stringify(freshUser));
+        setUser(freshUser);
+        setPreviewUrl(getFullImageUrl(freshUser.imageUrl));
+      } else {
+        await ClientService.updateClient(
+          user.id,
+          {
+            name: editedName,
+            email: editedEmail,
+            phone: editedPhone,
+            isActive: user.isActive,
+            pendingBalance: user.pendingBalance || undefined
+          },
+          editedImage || undefined
+        );
+        const updatedClient = await ClientService.getClientById(user.id);
+        const freshUser: UserProfile = {
+          id: updatedClient.clientId || user.id,
+          name: updatedClient.name,
+          email: updatedClient.email,
+          phone: updatedClient.phone || '',
+          role: user.role,
+          isActive: updatedClient.isActive || true,
+          createdAt: updatedClient.createdAt ? new Date(updatedClient.createdAt).toISOString() : user.createdAt,
+          imageUrl: updatedClient.imageUrl,
+          pendingBalance: updatedClient.pendingBalance
+        };
+        localStorage.setItem('user', JSON.stringify(freshUser));
+        setUser(freshUser);
+        setPreviewUrl(getFullImageUrl(freshUser.imageUrl));
+      }
+
       setIsEditing(false);
+      setEditedImage(null);
       AlertService.success('Perfil actualizado exitosamente');
     } catch (error) {
       AlertService.error('Error al actualizar el perfil');
@@ -200,18 +288,55 @@ export default function ProfilePage() {
                     alignItems: 'center',
                     justifyContent: 'center',
                     boxShadow: '0 8px 20px rgba(0,0,0,0.3)',
-                    border: '5px solid rgba(255,255,255,0.3)'
+                    border: '5px solid rgba(255,255,255,0.3)',
+                    overflow: 'hidden',
+                    position: 'relative',
+                    cursor: isEditing ? 'pointer' : 'default'
                   }}>
-                    <svg 
-                      xmlns="http://www.w3.org/2000/svg" 
-                      width="80" 
-                      height="80" 
-                      fill="#6b4423" 
-                      viewBox="0 0 16 16"
-                    >
-                      <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>
-                      <path fillRule="evenodd" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8zm8-7a7 7 0 0 0-5.468 11.37C3.242 11.226 4.805 10 8 10s4.757 1.225 5.468 2.37A7 7 0 0 0 8 1z"/>
-                    </svg>
+                    {previewUrl ? (
+                      <img 
+                        src={previewUrl} 
+                        alt="Perfil" 
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover'
+                        }}
+                      />
+                    ) : (
+                      <svg 
+                        xmlns="http://www.w3.org/2000/svg" 
+                        width="80" 
+                        height="80" 
+                        fill="#6b4423" 
+                        viewBox="0 0 16 16"
+                      >
+                        <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>
+                        <path fillRule="evenodd" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8zm8-7a7 7 0 0 0-5.468 11.37C3.242 11.226 4.805 10 8 10s4.757 1.225 5.468 2.37A7 7 0 0 0 8 1z"/>
+                      </svg>
+                    )}
+                    {isEditing && (
+                      <label style={{
+                        position: 'absolute',
+                        width: '100%',
+                        height: '100%',
+                        backgroundColor: 'rgba(0,0,0,0.5)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        top: 0,
+                        left: 0
+                      }}>
+                        <i className="bi bi-camera-fill" style={{ color: 'white', fontSize: '2rem' }}></i>
+                        <input 
+                          type="file" 
+                          accept="image/*" 
+                          onChange={handleImageChange}
+                          style={{ display: 'none' }}
+                        />
+                      </label>
+                    )}
                   </div>
                   <h2 className="mb-2 fw-bold">{user.name}</h2>
                   <p className="mb-0" style={{ 
@@ -318,19 +443,37 @@ export default function ProfilePage() {
                   <div className="mb-4 p-3" style={{ 
                     backgroundColor: '#f8f9fa',
                     borderRadius: '12px',
-                    border: '2px solid #e8d5c4'
+                    border: isEditing ? '2px solid #6b4423' : '2px solid #e8d5c4',
+                    transition: 'all 0.3s'
                   }}>
                     <label className="form-label mb-2 fw-bold" style={{ color: '#6b4423', fontSize: '0.85rem' }}>
                       <i className="bi bi-telephone-fill me-2"></i>
                       Teléfono
                     </label>
-                    <p className="mb-0" style={{ 
-                      fontSize: '1.1rem',
-                      color: '#2c1810',
-                      fontWeight: '500'
-                    }}>
-                      {user.phone}
-                    </p>
+                    {isEditing ? (
+                      <input
+                        type="tel"
+                        className="form-control"
+                        value={editedPhone}
+                        onChange={(e) => setEditedPhone(e.target.value)}
+                        style={{
+                          border: 'none',
+                          backgroundColor: 'white',
+                          fontSize: '1.1rem',
+                          fontWeight: '500',
+                          color: '#2c1810',
+                          padding: '10px'
+                        }}
+                      />
+                    ) : (
+                      <p className="mb-0" style={{ 
+                        fontSize: '1.1rem',
+                        color: '#2c1810',
+                        fontWeight: '500'
+                      }}>
+                        {user.phone}
+                      </p>
+                    )}
                   </div>
 
                   {user.role === 'EMPLOYEE' && user.specialty && (

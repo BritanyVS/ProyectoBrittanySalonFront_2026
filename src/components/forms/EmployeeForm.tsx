@@ -23,12 +23,14 @@ export default function EmployeeForm({
   onSuccess,
   onError,
 }: EmployeeFormProps) {
-  const [formData, setFormData] = useState<CreateEmployeeRequest & { id?: number }>({
+  const [formData, setFormData] = useState<CreateEmployeeRequest & { id?: number; currentPassword?: string; newPassword?: string }>({
     name: '',
     email: '',
     phone: 0,
     password: '',
     specialty: '',
+    currentPassword: '',
+    newPassword: '',
   });
 
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -44,6 +46,8 @@ export default function EmployeeForm({
         phone: initialData.phone || 0,
         password: '',
         specialty: initialData.specialty || '',
+        currentPassword: '',
+        newPassword: '',
       });
 
       if (initialData.imageUrl) {
@@ -105,12 +109,17 @@ export default function EmployeeForm({
 
     if (
       (mode === 'create' && !validatePassword(formData.password)) ||
-      (mode === 'edit' && formData.password && !validatePassword(formData.password))
+      (mode === 'edit' && formData.newPassword && !validatePassword(formData.newPassword))
     ) {
       AlertService.warning(
         'Contraseña débil',
         'Debe tener 8 caracteres, una mayúscula y un carácter especial'
       );
+      return false;
+    }
+
+    if (mode === 'edit' && formData.newPassword && !formData.currentPassword) {
+      AlertService.warning('Campo requerido', 'Ingrese su contraseña actual para cambiar la contraseña');
       return false;
     }
 
@@ -171,6 +180,11 @@ export default function EmployeeForm({
           specialty: formData.specialty,
           isActive: true,
         };
+
+        if (formData.newPassword) {
+          updateData.newPassword = formData.newPassword;
+          updateData.currentPassword = formData.currentPassword;
+        }
 
         await EmployeeService.updateEmployee(
           formData.id!,
@@ -261,12 +275,27 @@ export default function EmployeeForm({
                   <input
                     type="password"
                     className="form-control"
-                    name="password"
-                    value={formData.password}
+                    name={mode === 'edit' ? 'newPassword' : 'password'}
+                    value={mode === 'edit' ? (formData.newPassword || '') : formData.password}
                     onChange={handleChange}
                     placeholder={mode === 'edit' ? 'Dejar en blanco para no cambiar' : ''}
                   />
                 </div>
+
+                {/* Contraseña Actual (solo en edición) */}
+                {mode === 'edit' && formData.newPassword && (
+                  <div className="mb-3">
+                    <label className="form-label">Contraseña Actual *</label>
+                    <input
+                      type="password"
+                      className="form-control"
+                      name="currentPassword"
+                      value={formData.currentPassword || ''}
+                      onChange={handleChange}
+                      placeholder="Ingrese su contraseña actual para cambiar la contraseña"
+                    />
+                  </div>
+                )}
 
                 {/* Especialidad */}
                 <div className="mb-3">

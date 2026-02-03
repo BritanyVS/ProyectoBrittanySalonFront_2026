@@ -22,6 +22,8 @@ export interface UpdateClientRequest {
   phone?: string;
   isActive?: boolean;
   pendingBalance?: number;
+  currentPassword?: string;
+  newPassword?: string;
 }
 
 

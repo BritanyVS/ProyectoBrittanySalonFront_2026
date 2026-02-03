@@ -3,8 +3,11 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
+const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:5268';
+
 export const Navbar: React.FC = () => {
   const [userRole, setUserRole] = useState<string>('');
+  const [userImage, setUserImage] = useState<string>('');
 
   useEffect(() => {
     const userStr = localStorage.getItem('user');
@@ -12,6 +15,14 @@ export const Navbar: React.FC = () => {
       try {
         const user = JSON.parse(userStr);
         setUserRole(user.role || '');
+        
+        if (user.imageUrl) {
+          if (user.imageUrl.startsWith('http://') || user.imageUrl.startsWith('https://')) {
+            setUserImage(user.imageUrl);
+          } else {
+            setUserImage(`${BACKEND_URL}${user.imageUrl}`);
+          }
+        }
       } catch (error) {
         console.error('Error al parsear usuario:', error);
       }
@@ -24,7 +35,7 @@ export const Navbar: React.FC = () => {
     } else if (userRole === 'CLIENT') {
       return '/appointment/list/client';
     }
-    return '/appointment/list/employee'; // Default
+    return '/appointment/list/employee'; 
   };
 
   return (
@@ -58,7 +69,7 @@ export const Navbar: React.FC = () => {
         <div className="collapse navbar-collapse" id="navbarNav">
           <ul className="navbar-nav mx-auto">
             {userRole === 'CLIENT' ? (
-              // Opciones para clientes
+            
               <>
                 <li className="nav-item">
                   <Link className="nav-link px-3" href={getAppointmentsLink()}>Citas</Link>
@@ -68,7 +79,7 @@ export const Navbar: React.FC = () => {
                 </li>
               </>
             ) : (
-              // Opciones para empleados
+              
               <>
                 <li className="nav-item">
                   <Link className="nav-link px-3" href={getAppointmentsLink()}>Citas</Link>
@@ -93,17 +104,38 @@ export const Navbar: React.FC = () => {
             {userRole === 'CLIENT' && (
               <Link href="/appointment/create" className="btn btn-agenda-cita">Agenda tu Cita</Link>
             )}
-            <Link href="/profile" className="user-icon-button">
-              <svg 
-                xmlns="http://www.w3.org/2000/svg" 
-                width="32" 
-                height="32" 
-                fill="currentColor" 
-                viewBox="0 0 16 16"
-              >
-                <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>
-                <path fillRule="evenodd" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8zm8-7a7 7 0 0 0-5.468 11.37C3.242 11.226 4.805 10 8 10s4.757 1.225 5.468 2.37A7 7 0 0 0 8 1z"/>
-              </svg>
+            <Link href="/profile" className="user-icon-button" style={{
+              width: '40px',
+              height: '40px',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              overflow: 'hidden',
+              border: '2px solid #6b4423'
+            }}>
+              {userImage ? (
+                <img 
+                  src={userImage} 
+                  alt="Perfil" 
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover'
+                  }}
+                />
+              ) : (
+                <svg 
+                  xmlns="http://www.w3.org/2000/svg" 
+                  width="32" 
+                  height="32" 
+                  fill="currentColor" 
+                  viewBox="0 0 16 16"
+                >
+                  <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>
+                  <path fillRule="evenodd" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8zm8-7a7 7 0 0 0-5.468 11.37C3.242 11.226 4.805 10 8 10s4.757 1.225 5.468 2.37A7 7 0 0 0 8 1z"/>
+                </svg>
+              )}
             </Link>
           </div>
         </div>
