@@ -1,0 +1,102 @@
+import { Payment, PaymentCreateDto, PaymentUpdateDto } from '../models/Payment';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5268/api';
+
+export class PaymentService {
+  static async getAllPayments(): Promise<Payment[]> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/payments`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
+      });
+      if (!response.ok) {
+        throw new Error('Error al obtener pagos');
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Error en obtener pagos:', error);
+      throw error;
+    }
+  }
+
+  static async getPaymentById(paymentId: number): Promise<Payment> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/payments/${paymentId}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
+      });
+      if (!response.ok) {
+        throw new Error('Error al obtener pago');
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Error en obtener pago:', error);
+      throw error;
+    }
+  }
+
+  static async createPayment(payment: PaymentCreateDto): Promise<Payment> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/payments`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
+        body: JSON.stringify(payment),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Error al crear pago');
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Error en crear pago:', error);
+      throw error;
+    }
+  }
+
+  static async updatePayment(paymentId: number, payment: PaymentUpdateDto): Promise<Payment> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/payments/${paymentId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
+        body: JSON.stringify(payment),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Error al actualizar pago');
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Error en actualizar pago:', error);
+      throw error;
+    }
+  }
+
+  static async deletePayment(paymentId: number): Promise<void> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/payments/${paymentId}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
+      });
+      if (!response.ok) {
+        throw new Error('Error al eliminar pago');
+      }
+    } catch (error) {
+      console.error('Error en eliminar pago:', error);
+      throw error;
+    }
+  }
+}

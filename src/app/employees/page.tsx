@@ -65,9 +65,11 @@ export default function EmployeesPage() {
     setSelectedEmployee(null);
   };
 
-  const filteredEmployees = employees.filter((employee) =>
-    employee.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredEmployees = employees
+    .filter((employee) => employee.isActive)
+    .filter((employee) =>
+      employee.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
 
   if (loading) {
     return (
@@ -88,10 +90,16 @@ export default function EmployeesPage() {
       <main className="container py-5">
         <div className="d-flex justify-content-between align-items-center mb-4">
           <h1>Empleados</h1>
-          <a href="/employees/create" className="btn btn-primary">
-            <i className="bi bi-plus-circle me-2"></i>
-            Registrar Empleado
-          </a>
+          <div className="d-flex gap-2">
+            <a href="/employees/deactivated" className="btn btn-secondary">
+              <i className="bi bi-archive me-2"></i>
+              Desactivados
+            </a>
+            <a href="/employees/create" className="btn btn-primary">
+              <i className="bi bi-plus-circle me-2"></i>
+              Registrar Empleado
+            </a>
+          </div>
         </div>
 
         {error && <div className="alert alert-danger">{error}</div>}

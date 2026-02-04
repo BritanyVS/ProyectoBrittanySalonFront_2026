@@ -11,7 +11,7 @@ export interface Appointment {
   client?: {
     clientId: number;
     fullName: string;
-    email: string;
+    email: string; 
     phone: string;
   };
   services?: {

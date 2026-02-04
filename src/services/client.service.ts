@@ -8,7 +8,7 @@ export class ClientService {
         try {
             const response = await fetch(`${API_BASE_URL}/clients`, {
                 method: 'GET',
-                headers: {
+                headers: { 
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${localStorage.getItem('token')}`,
                 },
@@ -211,7 +211,15 @@ export class ClientService {
                 throw new Error('Error al desactivar cliente');
             }
 
-            const result: ClientResponse = await response.json();
+            // Si la respuesta es 204 No Content o el cuerpo está vacío, retorna un objeto vacío
+            if (response.status === 204) {
+                return {} as Client;
+            }
+            const text = await response.text();
+            if (!text) {
+                return {} as Client;
+            }
+            const result: ClientResponse = JSON.parse(text);
             return result.data as Client;
         } catch (error) {
             console.error('Error en deactivateClient:', error);

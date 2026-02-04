@@ -207,7 +207,15 @@ export class EmployeeService {
         throw new Error('Error al desactivar empleado');
       }
 
-      const result: EmployeeResponse = await response.json();
+      // Si la respuesta es 204 No Content o el cuerpo está vacío, retorna un objeto vacío
+      if (response.status === 204) {
+        return {} as Employee;
+      }
+      const text = await response.text();
+      if (!text) {
+        return {} as Employee;
+      }
+      const result: EmployeeResponse = JSON.parse(text);
       return result.data as Employee;
     } catch (error) {
       console.error('Error en deactivateEmployee:', error);
