@@ -8,7 +8,7 @@ export class ClientService {
         try {
             const response = await fetch(`${API_BASE_URL}/clients`, {
                 method: 'GET',
-                headers: { 
+                headers: {
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${localStorage.getItem('token')}`,
                 },
@@ -106,40 +106,11 @@ export class ClientService {
         try {
             const formData = new FormData();
 
-            console.log('=== UPDATE CLIENT ===');
-            console.log('Input client object:', client);
-            console.log('Client keys:', Object.keys(client));
-
-            // Agregar solo los campos específicos que sabemos que existen
-            if (client.name !== undefined && client.name !== null && client.name !== '') {
-                formData.append('name', String(client.name));
-            }
-            if (client.email !== undefined && client.email !== null && client.email !== '') {
-                formData.append('email', String(client.email));
-            }
-            if (client.phone !== undefined && client.phone !== null && client.phone !== '') {
-                formData.append('phone', String(client.phone));
-            }
-            if (client.isActive !== undefined && client.isActive !== null) {
-                formData.append('isActive', String(client.isActive));
-            }
-            if (client.pendingBalance !== undefined && client.pendingBalance !== null) {
-                formData.append('pendingBalance', String(client.pendingBalance));
-            }
-            if (client.newPassword && client.newPassword !== '') {
-                console.log('Adding newPassword');
-                formData.append('newPassword', String(client.newPassword));
-            }
-
-            if (client.currentPassword && client.currentPassword !== '') {
-                console.log('Adding currentPassword');
-                formData.append('currentPassword', String(client.currentPassword));
-            }
-
-            console.log('FormData entries:');
-            for (let pair of formData.entries()) {
-                console.log(`  ${pair[0]}: ${pair[1]}`);
-            }
+            Object.entries(client).forEach(([key, value]) => {
+                if (value !== undefined && value !== null) {
+                    formData.append(key, String(value));
+                }
+            });
 
             if (photoFile) {
                 formData.append('image', photoFile);
@@ -211,14 +182,13 @@ export class ClientService {
                 throw new Error('Error al desactivar cliente');
             }
 
-            // Si la respuesta es 204 No Content o el cuerpo está vacío, retorna un objeto vacío
-            if (response.status === 204) {
-                return {} as Client;
-            }
+            // Verificar si hay contenido antes de parsear JSON
             const text = await response.text();
             if (!text) {
-                return {} as Client;
+                // Si no hay respuesta, retornar objeto básico
+                return { clientId, isActive: false } as unknown as Client;
             }
+
             const result: ClientResponse = JSON.parse(text);
             return result.data as Client;
         } catch (error) {

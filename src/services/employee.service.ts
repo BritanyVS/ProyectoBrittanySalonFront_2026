@@ -207,6 +207,7 @@ export class EmployeeService {
         throw new Error('Error al desactivar empleado');
       }
 
+<<<<<<< HEAD
       // Si la respuesta es 204 No Content o el cuerpo está vacío, retorna un objeto vacío
       if (response.status === 204) {
         return {} as Employee;
@@ -215,6 +216,15 @@ export class EmployeeService {
       if (!text) {
         return {} as Employee;
       }
+=======
+      // Verificar si hay contenido antes de parsear JSON
+      const text = await response.text();
+      if (!text) {
+        // Si no hay respuesta, retornar null o un objeto básico
+        return { employeeId, isActive: false } as unknown as Employee;
+      }
+
+>>>>>>> Bri
       const result: EmployeeResponse = JSON.parse(text);
       return result.data as Employee;
     } catch (error) {
