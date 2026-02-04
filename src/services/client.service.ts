@@ -182,7 +182,14 @@ export class ClientService {
                 throw new Error('Error al desactivar cliente');
             }
 
-            const result: ClientResponse = await response.json();
+            // Verificar si hay contenido antes de parsear JSON
+            const text = await response.text();
+            if (!text) {
+                // Si no hay respuesta, retornar objeto básico
+                return { clientId, isActive: false } as unknown as Client;
+            }
+
+            const result: ClientResponse = JSON.parse(text);
             return result.data as Client;
         } catch (error) {
             console.error('Error en deactivateClient:', error);
