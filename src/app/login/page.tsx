@@ -69,7 +69,8 @@ router.push('/dashboard');
             />
           </div>
 
-          <div className="mb-4">
+
+          <div className="mb-2">
             <input
               type="password"
               className="form-control login-input"
@@ -78,6 +79,11 @@ router.push('/dashboard');
               onChange={(e) => setPassword(e.target.value)}
               disabled={loading}
             />
+          </div>
+          <div className="mb-4 text-end">
+            <a href="/forgot-password" className="text-decoration-none text-primary" style={{ fontSize: '0.95em' }}>
+              ¿Olvidaste tu contraseña?
+            </a>
           </div>
 
           <button

@@ -142,6 +142,21 @@ export default function ClientForm({
         const file = e.target.files?.[0];
         if (!file) return;
 
+        // Validar tipo de archivo
+        const allowedTypes = [
+            'image/jpeg',
+            'image/png',
+            'image/gif',
+            'image/webp',
+        ];
+        if (!allowedTypes.includes(file.type)) {
+            AlertService.warning('Formato no permitido', 'Solo se permiten imágenes JPEG, PNG, GIF o WebP.');
+            e.target.value = '';
+            setImageFile(null);
+            setImagePreview('');
+            return;
+        }
+
         setImageFile(file);
         const reader = new FileReader();
         reader.onloadend = () => setImagePreview(reader.result as string);
@@ -311,6 +326,7 @@ export default function ClientForm({
                                     <input
                                         type="file"
                                         className="form-control"
+                                        accept="image/jpeg,image/png,image/gif,image/webp"
                                         onChange={handleImageChange}
                                     />
                                     {imagePreview && (
@@ -337,3 +353,4 @@ export default function ClientForm({
         </div>
     );
 }
+ 

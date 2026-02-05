@@ -135,12 +135,26 @@ export default function EmployeeForm({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    // Validar tipo de archivo
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/gif',
+      'image/webp',
+    ];
+    if (!allowedTypes.includes(file.type)) {
+      AlertService.warning('Formato no permitido', 'Solo se permiten imágenes JPEG, PNG, GIF o WebP.');
+      e.target.value = '';
+      setImageFile(null);
+      setImagePreview('');
+      return;
+    }
+
     setImageFile(file);
     const reader = new FileReader();
     reader.onloadend = () => setImagePreview(reader.result as string);
     reader.readAsDataURL(file);
   };
-
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -305,7 +319,7 @@ export default function EmployeeForm({
                     name="specialty"
                     value={formData.specialty}
                     onChange={handleChange}
-                  >
+                  > 
                     <option value="">Seleccionar</option>
                     <option value="Peluquería">Peluquería</option>
                     <option value="Manicura">Manicura</option>
@@ -318,7 +332,12 @@ export default function EmployeeForm({
                 {/* Imagen */}
                 <div className="mb-3">
                   <label className="form-label">Foto</label>
-                  <input type="file" className="form-control" onChange={handleImageChange} />
+                  <input
+                    type="file"
+                    className="form-control"
+                    accept="image/jpeg,image/png,image/gif,image/webp"
+                    onChange={handleImageChange}
+                  />
                   {imagePreview && (
                     <img
                       src={imagePreview}
