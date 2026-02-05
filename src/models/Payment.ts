@@ -6,7 +6,7 @@ export interface Payment {
   paymentMethod?: string;
   isActive: boolean;
   appointmentId: number;
-}
+} 
 
 export interface PaymentCreateDto {
   amount: number;
