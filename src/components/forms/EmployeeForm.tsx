@@ -236,7 +236,7 @@ export default function EmployeeForm({
                 }`}
             >
               <h3 className="mb-0">
-                {mode === 'edit' ? 'Editar Cliente' : 'Crear Cliente'}
+                {mode === 'edit' ? 'Editar Empleado' : 'Crear Empleado'}
               </h3>
             </div>
 
