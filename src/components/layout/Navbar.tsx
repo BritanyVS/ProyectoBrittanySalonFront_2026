@@ -91,6 +91,12 @@ export const Navbar: React.FC = () => {
                   <Link className="nav-link px-3" href="/services">Servicios</Link>
                 </li>
                 <li className="nav-item">
+                  <Link className="nav-link px-3" href="/products">Productos</Link>
+                </li>
+                <li className="nav-item">
+                  <Link className="nav-link px-3" href="/inventory">Inventario</Link>
+                </li>
+                <li className="nav-item">
                   <Link className="nav-link px-3" href="/employees">Empleados</Link>
                 </li>
                 <li className="nav-item">
