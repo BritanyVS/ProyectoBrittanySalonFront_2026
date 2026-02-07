@@ -100,7 +100,7 @@ export const Navbar: React.FC = () => {
                   <Link className="nav-link px-3" href="/employees">Empleados</Link>
                 </li>
                 <li className="nav-item">
-                  <a className="nav-link px-3" href="/payment/create">Pagos</a>
+                  <a className="nav-link px-3" href="/payment">Pagos</a>
                 </li>
               </>
             )}

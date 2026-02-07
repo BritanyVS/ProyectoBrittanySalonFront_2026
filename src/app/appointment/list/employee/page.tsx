@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { AppointmentService } from '@/services/appointment.service';
@@ -9,7 +10,7 @@ import { AppointmentReadDto } from '@/models/Appointment';
 import { AlertService } from '@/components/common/AlertService';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
-export default function CalendarPage() {
+export default function EmployeeAppointmentPage() {
   const [appointments, setAppointments] = useState<AppointmentReadDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -19,9 +20,9 @@ export default function CalendarPage() {
   const [paymentType, setPaymentType] = useState<'complete' | 'partial'>('complete');
   const [partialAmount, setPartialAmount] = useState('');
   const [processingPayment, setProcessingPayment] = useState(false);
-  
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterDate, setFilterDate] = useState<string>('');
+  const router = useRouter();
 
   useEffect(() => {
     loadAppointments();
@@ -149,10 +150,8 @@ export default function CalendarPage() {
   };
 
   const handleFinishAppointment = (appointment: AppointmentReadDto) => {
-    setSelectedAppointment(appointment);
-    setShowPaymentModal(true);
-    setPaymentType('complete');
-    setPartialAmount('');
+    // Redirigir a la página de crear pago con el appointmentId
+    router.push(`/payment/create?appointmentId=${appointment.appointmentId}`);
   };
 
   const handleProcessPayment = async () => {
@@ -943,7 +942,8 @@ export default function CalendarPage() {
         </div>
       )}
 
-      <Footer />
-    </>
-  );
-}
+        <Footer />
+      </>
+    );
+  }
+
