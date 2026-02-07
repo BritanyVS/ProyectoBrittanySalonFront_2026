@@ -7,6 +7,7 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import { AlertService } from '@/components/common/AlertService';
+import { useRouter } from "next/navigation";
 
 export default function ClientsPage() {
   const [clients, setClients] = useState<Client[]>([]);
@@ -15,10 +16,23 @@ export default function ClientsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [showModal, setShowModal] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     loadClients();
     require('bootstrap/dist/js/bootstrap.bundle.min.js');
+  }, []);
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        loadClients();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, []);
 
   const loadClients = async () => {
@@ -54,14 +68,31 @@ export default function ClientsPage() {
      }
    };
 
-  const handleViewClient = (client: Client) => {
-    setSelectedClient(client);
-    setShowModal(true);
+  const handleViewClient = async (client: Client) => {
+    try {
+      const refreshedClient = await ClientService.getClientById(client.clientId!);
+      setSelectedClient(refreshedClient);
+      setShowModal(true);
+    } catch (error) {
+      setSelectedClient(client);
+      setShowModal(true);
+    }
   };
 
   const closeModal = () => {
     setShowModal(false);
     setSelectedClient(null);
+  };
+
+  const handleUpdatePendingBalance = async (clientId: number, newBalance: number) => {
+    try {
+      await ClientService.updateClientBalance(clientId, newBalance);
+      await AlertService.success('Saldo actualizado', 'El saldo pendiente se actualizó correctamente');
+      loadClients(); 
+    } catch (error) {
+      await AlertService.error('Error', 'No se pudo actualizar el saldo pendiente');
+      console.error(error);
+    }
   };
 
   const filteredClients = clients
@@ -197,6 +228,12 @@ export default function ClientsPage() {
                             onClick={() => handleDelete(client)}
                           >
                             <i className="bi bi-trash"></i>
+                          </button>
+                          <button
+                            className="btn btn-sm btn-outline-primary"
+                            onClick={() => handleUpdatePendingBalance(client.clientId!, client.pendingBalance! || 0)}
+                          >
+                            <i className="bi bi-plus-circle"></i>
                           </button>
                         </div>
                       </td>

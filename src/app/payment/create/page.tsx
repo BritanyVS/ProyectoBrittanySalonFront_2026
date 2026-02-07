@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import PaymentForm from "@/components/forms/PaymentForm";
 import { PaymentService } from "@/services/payment.service";
@@ -7,6 +7,8 @@ import { PaymentCreateDto } from "@/models/Payment";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import { AlertService } from "@/components/common/AlertService";
+import { AppointmentService } from "@/services/appointment.service";
+import { ClientService } from "@/services/client.service";
 
 export default function CreatePaymentPage() {
  const router = useRouter();
@@ -14,9 +16,25 @@ export default function CreatePaymentPage() {
  const [loading, setLoading] = useState(false);
  const [error, setError] = useState<string | null>(null);
  const [success, setSuccess] = useState(false);
+ const [pendingBalance, setPendingBalance] = useState<number | null>(null);
+ const [clientName, setClientName] = useState<string>("");
+ const [appointmentTotal, setAppointmentTotal] = useState<number | null>(null);
 
  const appointmentIdParam = searchParams?.get("appointmentId");
  const initialAppointmentId = appointmentIdParam ? Number(appointmentIdParam) : undefined;
+
+ useEffect(() => {
+  async function fetchClientBalance() {
+    if (initialAppointmentId) {
+      const appointment = await AppointmentService.getAppointmentById(initialAppointmentId);
+      setAppointmentTotal(appointment.totalCost);
+      const client = await ClientService.getClientById(appointment.clientId);
+      setPendingBalance(client.pendingBalance || 0);
+      setClientName(client.name);
+    }
+  }
+  fetchClientBalance();
+ }, [initialAppointmentId]);
 
  const handleSubmit = async (data: PaymentCreateDto) => {
    setLoading(true);
@@ -24,6 +42,22 @@ export default function CreatePaymentPage() {
    setSuccess(false);
    try {
      await PaymentService.createPayment(data);
+     let appointmentClientId = initialAppointmentId;
+     let appointmentTotal = 0;
+     if (data.appointmentId) {
+       const appointment = await AppointmentService.getAppointmentById(data.appointmentId);
+       appointmentClientId = appointment.clientId;
+       appointmentTotal = appointment.totalCost;
+     }
+     if (appointmentClientId && appointmentTotal > 0 && data.amount < appointmentTotal) {
+       const abono = appointmentTotal - data.amount;
+       const client = await ClientService.getClientById(appointmentClientId);
+       const nuevoSaldo = (client.pendingBalance || 0) + abono;
+       await ClientService.updateClientBalance(appointmentClientId, nuevoSaldo);
+     }
+     if (data.appointmentId) {
+       await AppointmentService.updateAppointmentStatus(data.appointmentId, "Completada");
+     }
      setSuccess(true);
      setTimeout(() => {
        router.push("/payment");
@@ -63,6 +97,15 @@ export default function CreatePaymentPage() {
                    <i className="bi bi-arrow-left me-2"></i>
                    Volver
                  </a>
+                 {initialAppointmentId && (
+                   <div className="mb-4">
+                     <div className="card p-3 shadow-sm" style={{ maxWidth: 480, margin: "0 auto" }}>
+                       <h5 className="mb-2">Cliente: {clientName}</h5>
+                       <p><strong>Saldo pendiente actual:</strong> ${pendingBalance?.toFixed(2) ?? "0.00"}</p>
+                       <p><strong>Total de la cita:</strong> ${appointmentTotal?.toFixed(2) ?? "0.00"}</p>
+                     </div>
+                   </div>
+                 )}
                </div>
                 <PaymentForm 
                   onSubmit={handleSubmit} 
@@ -77,4 +120,3 @@ export default function CreatePaymentPage() {
            </>
       );
 }
- 

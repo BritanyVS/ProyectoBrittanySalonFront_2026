@@ -9,6 +9,8 @@ import { ClientService } from '@/services/client.service';
 import { AppointmentReadDto } from '@/models/Appointment';
 import { AlertService } from '@/components/common/AlertService';
 import 'bootstrap/dist/css/bootstrap.min.css';
+import { PaymentService } from '@/services/payment.service';
+import { Payment } from '@/models/Payment';
 
 export default function EmployeeAppointmentPage() {
   const [appointments, setAppointments] = useState<AppointmentReadDto[]>([]);
@@ -23,9 +25,11 @@ export default function EmployeeAppointmentPage() {
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterDate, setFilterDate] = useState<string>('');
   const router = useRouter();
+  const [payments, setPayments] = useState<Payment[]>([]);
 
   useEffect(() => {
     loadAppointments();
+    loadPayments();
   }, []);
 
   const loadAppointments = async () => {
@@ -63,6 +67,15 @@ export default function EmployeeAppointmentPage() {
       console.error(error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadPayments = async () => {
+    try {
+      const data = await PaymentService.getAllPayments();
+      setPayments(data);
+    } catch (error) {
+      console.error('Error al cargar pagos:', error);
     }
   };
 
@@ -150,80 +163,47 @@ export default function EmployeeAppointmentPage() {
   };
 
   const handleFinishAppointment = (appointment: AppointmentReadDto) => {
-    // Redirigir a la página de crear pago con el appointmentId
     router.push(`/payment/create?appointmentId=${appointment.appointmentId}`);
   };
 
   const handleProcessPayment = async () => {
     if (!selectedAppointment) return;
-
-    console.log('=== INICIANDO PROCESO DE PAGO ===');
-    console.log('Cita seleccionada:', selectedAppointment);
-    console.log('Tipo de pago:', paymentType);
-    console.log('Monto parcial:', partialAmount);
-
-    if (paymentType === 'partial') {
-      const amount = parseFloat(partialAmount);
-      if (!amount || amount <= 0 || amount > selectedAppointment.totalCost) {
-        AlertService.error('El monto del abono debe ser mayor a 0 y menor o igual al total');
-        return;
-      }
-    }
-
     setProcessingPayment(true);
-
     try {
-      console.log('1. Obteniendo información del cliente:', selectedAppointment.clientId);
-      const client = await ClientService.getClientById(selectedAppointment.clientId);
-      console.log('Cliente obtenido:', client);
-      
-      const currentBalance = Number(client.pendingBalance || 0);
-      let newPendingBalance = currentBalance;
-      console.log('Saldo pendiente actual del cliente:', currentBalance);
-      
-      if (paymentType === 'complete') {
-        console.log('Pago completo - no se agrega saldo');
-      } else {
-        const partialAmountNum = parseFloat(partialAmount);
-        const remainingAmount = selectedAppointment.totalCost - partialAmountNum;
-        newPendingBalance = currentBalance + remainingAmount;
-        console.log('Pago parcial:', {
-          totalCita: selectedAppointment.totalCost,
-          abono: partialAmountNum,
-          restanteCita: remainingAmount,
-          saldoAnterior: currentBalance,
-          nuevoSaldo: newPendingBalance
-        });
-      }
-
-      const previousBalance = Number(client.pendingBalance || 0);
-      if (newPendingBalance !== previousBalance) {
-        console.log('2. Actualizando saldo del cliente:', {
-          clientId: selectedAppointment.clientId,
-          saldoAnterior: previousBalance,
-          nuevoSaldo: newPendingBalance
-        });
-        
-        try {
-          await ClientService.updateClientBalance(selectedAppointment.clientId, newPendingBalance);
-          console.log('Saldo del cliente actualizado correctamente');
-        } catch (clientError) {
-          console.error('Error al actualizar saldo del cliente:', clientError);
-          throw new Error('No se pudo actualizar el saldo del cliente');
+      let paymentAmount = selectedAppointment.totalCost;
+      let paymentStatus = 'Pagado';
+      if (paymentType === 'partial') {
+        paymentAmount = parseFloat(partialAmount);
+        if (!paymentAmount || paymentAmount <= 0 || paymentAmount > selectedAppointment.totalCost) {
+          AlertService.error('El monto del abono debe ser mayor a 0 y menor o igual al total');
+          setProcessingPayment(false);
+          return;
         }
-      } else {
-        console.log('No hay cambios en el saldo del cliente');
+        paymentStatus = 'Abono';
       }
-
-      console.log('3. Actualizando cita', selectedAppointment.appointmentId, 'a Completada');
-      await AppointmentService.updateAppointmentStatus(selectedAppointment.appointmentId, 'Completada');
-      console.log('Cita actualizada exitosamente');
-
-      await new Promise(resolve => setTimeout(resolve, 1000));
-
-      console.log('4. Recargando citas...');
+      // Registrar pago
+      await PaymentService.createPayment({
+        amount: paymentAmount,
+        paymentStatus,
+        paymentDate: new Date().toISOString().slice(0, 10),
+        paymentMethod: 'Efectivo',
+        appointmentId: selectedAppointment.appointmentId
+      });
+      // Actualizar cita: estado
+      await AppointmentService.updateAppointment(
+        selectedAppointment.appointmentId,
+        {
+          appointmentDate: selectedAppointment.appointmentDate,
+          startTime: selectedAppointment.startTime,
+          endTime: selectedAppointment.endTime,
+          appointmentStatus: 'Completada',
+          clientId: selectedAppointment.clientId,
+          services: [], 
+          products: [], 
+          hairLengthOption: null
+        }
+      );
       await loadAppointments();
-
       AlertService.success('Cita finalizada exitosamente');
       setShowPaymentModal(false);
       setSelectedAppointment(null);
@@ -761,181 +741,39 @@ export default function EmployeeAppointmentPage() {
 
       {showPaymentModal && selectedAppointment && (
         <div 
-          className="modal show d-block" 
-          style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
-          onClick={() => !processingPayment && setShowPaymentModal(false)}
+          className="modal fade show" 
+          style={{ display: "block", backgroundColor: "rgba(0,0,0,0.5)" }}
         >
           <div 
-            className="modal-dialog modal-dialog-centered"
-            onClick={(e) => e.stopPropagation()}
+            className="modal-dialog modal-dialog-centered modal-lg" 
+            onClick={e => e.stopPropagation()}
           >
-            <div className="modal-content" style={{ borderRadius: '20px', border: 'none' }}>
-              <div 
-                className="modal-header" 
-                style={{ 
-                  backgroundColor: '#6b4423',
-                  color: 'white',
-                  borderRadius: '20px 20px 0 0'
-                }}
-              >
-                <h5 className="modal-title fw-bold">
-                  <i className="bi bi-cash-coin me-2"></i>
-                  Finalizar Cita
-                </h5>
-                <button 
-                  type="button" 
-                  className="btn-close btn-close-white" 
-                  onClick={() => setShowPaymentModal(false)}
-                  disabled={processingPayment}
-                ></button>
+            <div className="modal-content">
+              <div className="modal-header">
+                <h5 className="modal-title">Registrar Pago</h5>
+                <button type="button" className="btn-close" onClick={() => { setShowPaymentModal(false); setSelectedAppointment(null); }}></button>
               </div>
-              <div className="modal-body p-4">
-                <div className="mb-4">
-                  <h6 className="fw-bold" style={{ color: '#2c1810' }}>
-                    Cliente: {selectedAppointment.clientName}
-                  </h6>
-                  <p className="mb-1" style={{ color: '#6b4423' }}>
-                    <strong>Total de la cita:</strong> ₡{selectedAppointment.totalCost.toLocaleString()}
-                  </p>
+              <div className="modal-body">
+                <p><strong>Total de la cita:</strong> ${selectedAppointment.totalCost.toFixed(2)}</p>
+                <p><strong>Pagado:</strong> {payments && payments.length > 0 ? payments.filter(p => p.appointmentId === selectedAppointment.appointmentId).reduce((sum, p) => sum + Number(p.amount), 0).toFixed(2) : '0.00'}</p>
+                <p><strong>Saldo pendiente:</strong> {payments && payments.length > 0 ? (selectedAppointment.totalCost - payments.filter(p => p.appointmentId === selectedAppointment.appointmentId).reduce((sum, p) => sum + Number(p.amount), 0)).toFixed(2) : selectedAppointment.totalCost.toFixed(2)}</p>
+                <div className="mb-3">
+                  <label className="form-label">Tipo de pago</label>
+                  <select className="form-select" value={paymentType} onChange={e => setPaymentType(e.target.value as 'complete' | 'partial')}>
+                    <option value="complete">Pago completo</option>
+                    <option value="partial">Abono</option>
+                  </select>
                 </div>
-
-                <div className="mb-4">
-                  <label className="form-label fw-bold" style={{ color: '#2c1810' }}>
-                    Tipo de Pago
-                  </label>
-                  <div className="d-flex gap-3">
-                    <div 
-                      className="form-check flex-fill p-3" 
-                      style={{ 
-                        border: paymentType === 'complete' ? '2px solid #6b4423' : '2px solid #e0e0e0',
-                        borderRadius: '12px',
-                        backgroundColor: paymentType === 'complete' ? '#f5ebe0' : 'white',
-                        cursor: 'pointer'
-                      }}
-                      onClick={() => setPaymentType('complete')}
-                    >
-                      <input
-                        className="form-check-input"
-                        type="radio"
-                        name="paymentType"
-                        checked={paymentType === 'complete'}
-                        onChange={() => setPaymentType('complete')}
-                        style={{ cursor: 'pointer' }}
-                      />
-                      <label className="form-check-label ms-2 fw-600" style={{ cursor: 'pointer' }}>
-                        Pago Completo
-                      </label>
-                    </div>
-                    <div 
-                      className="form-check flex-fill p-3" 
-                      style={{ 
-                        border: paymentType === 'partial' ? '2px solid #6b4423' : '2px solid #e0e0e0',
-                        borderRadius: '12px',
-                        backgroundColor: paymentType === 'partial' ? '#f5ebe0' : 'white',
-                        cursor: 'pointer'
-                      }}
-                      onClick={() => setPaymentType('partial')}
-                    >
-                      <input
-                        className="form-check-input"
-                        type="radio"
-                        name="paymentType"
-                        checked={paymentType === 'partial'}
-                        onChange={() => setPaymentType('partial')}
-                        style={{ cursor: 'pointer' }}
-                      />
-                      <label className="form-check-label ms-2 fw-600" style={{ cursor: 'pointer' }}>
-                        Abono
-                      </label>
-                    </div>
-                  </div>
-                </div>
-
                 {paymentType === 'partial' && (
-                  <div className="mb-4">
-                    <label className="form-label fw-bold" style={{ color: '#2c1810' }}>
-                      Monto del Abono
-                    </label>
-                    <div className="input-group">
-                      <span className="input-group-text" style={{ backgroundColor: '#e8d5c4', border: '2px solid #d4b5a0' }}>
-                        ₡
-                      </span>
-                      <input
-                        type="number"
-                        className="form-control"
-                        value={partialAmount}
-                        onChange={(e) => setPartialAmount(e.target.value)}
-                        placeholder="0.00"
-                        min="0"
-                        max={selectedAppointment.totalCost}
-                        step="0.01"
-                        style={{ 
-                          border: '2px solid #d4b5a0',
-                          borderLeft: 'none'
-                        }}
-                      />
-                    </div>
-                    {partialAmount && (
-                      <small className="text-muted d-block mt-2">
-                        Saldo pendiente: ₡{(selectedAppointment.totalCost - parseFloat(partialAmount || '0')).toLocaleString()}
-                      </small>
-                    )}
+                  <div className="mb-3">
+                    <label className="form-label">Monto del abono</label>
+                    <input type="number" className="form-control" min={1} max={selectedAppointment.totalCost - payments.filter(p => p.appointmentId === selectedAppointment.appointmentId).reduce((sum, p) => sum + Number(p.amount), 0)} value={partialAmount} onChange={e => setPartialAmount(e.target.value)} />
                   </div>
                 )}
-
-                <div 
-                  className="alert alert-info d-flex align-items-start" 
-                  style={{ 
-                    backgroundColor: '#e8f4f8', 
-                    border: '1px solid #bee5eb',
-                    borderRadius: '10px'
-                  }}
-                >
-                  <i className="bi bi-info-circle me-2 mt-1"></i>
-                  <div>
-                    <small>
-                      {paymentType === 'complete' 
-                        ? 'El estado de la cita cambiará a "Completada".'
-                        : 'El saldo restante se agregará al saldo pendiente del cliente.'}
-                    </small>
-                  </div>
-                </div>
               </div>
-              <div className="modal-footer" style={{ borderTop: '2px solid #e8d5c4' }}>
-                <button 
-                  type="button" 
-                  className="btn btn-secondary"
-                  onClick={() => setShowPaymentModal(false)}
-                  disabled={processingPayment}
-                  style={{ borderRadius: '10px', fontWeight: '600' }}
-                >
-                  Cancelar
-                </button>
-                <button 
-                  type="button" 
-                  className="btn"
-                  onClick={handleProcessPayment}
-                  disabled={processingPayment || (paymentType === 'partial' && !partialAmount)}
-                  style={{ 
-                    backgroundColor: '#28a745',
-                    color: 'white',
-                    borderRadius: '10px',
-                    fontWeight: '600',
-                    border: 'none'
-                  }}
-                >
-                  {processingPayment ? (
-                    <>
-                      <span className="spinner-border spinner-border-sm me-2"></span>
-                      Procesando...
-                    </>
-                  ) : (
-                    <>
-                      <i className="bi bi-check-circle me-2"></i>
-                      Confirmar
-                    </>
-                  )}
-                </button>
+              <div className="modal-footer">
+                <button className="btn btn-secondary" onClick={() => { setShowPaymentModal(false); setSelectedAppointment(null); }}>Cancelar</button>
+                <button className="btn btn-primary" onClick={handleProcessPayment} disabled={processingPayment}>{processingPayment ? 'Procesando...' : 'Registrar Pago'}</button>
               </div>
             </div>
           </div>
@@ -944,6 +782,8 @@ export default function EmployeeAppointmentPage() {
 
         <Footer />
       </>
+      
     );
   }
+
 

@@ -32,3 +32,4 @@ export interface ClientResponse {
   message: string;
   data?: Client | Client[];
 }
+ 
