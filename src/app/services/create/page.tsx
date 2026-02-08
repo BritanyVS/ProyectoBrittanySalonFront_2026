@@ -31,8 +31,7 @@ export default function CreateServicePage() {
 
   const handleBackClick = async (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
-    
-    // Verificar si hay cambios sin guardar
+   
     const hasChanges = (window as any).__formHasChanges?.();
     
     if (hasChanges) {

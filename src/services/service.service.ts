@@ -50,10 +50,8 @@ export class ServiceService {
       
       const data = await response.json();
       
-      // El backend devuelve un array directamente o dentro de data
       let services: Service[] = Array.isArray(data) ? data : (Array.isArray(data.data) ? data.data : []);
       
-      // Construir URLs completas para las imágenes
       services = services.map(service => ({
         ...service,
         imageUrl: service.imageUrl ? `${BACKEND_URL}${service.imageUrl}` : undefined
@@ -82,7 +80,6 @@ export class ServiceService {
 
       const service = await response.json();
       
-      // Construir URL completa para la imagen
       if (service.imageUrl) {
         service.imageUrl = `${BACKEND_URL}${service.imageUrl}`;
       }
@@ -191,8 +188,6 @@ export class ServiceService {
         }
         throw new Error(errorMessage);
       }
-
-      // 204 No Content - no hay body para parsear
       return;
     } catch (error) {
       console.error('Error en updateService:', error);
@@ -233,7 +228,6 @@ export class ServiceService {
         throw new Error('Error al desactivar servicio');
       }
 
-      // 204 No Content - no hay body para parsear
       return;
     } catch (error) {
       console.error('Error en deactivateService:', error);
@@ -255,7 +249,6 @@ export class ServiceService {
         throw new Error('Error al activar servicio');
       }
 
-      // 204 No Content - no hay body para parsear
       return;
     } catch (error) {
       console.error('Error en activateService:', error);

@@ -2,7 +2,9 @@
 
 import { useState, useEffect, FormEvent, ChangeEvent } from 'react';
 import { CreateProductRequest, UpdateProductRequest, Product } from '@/models/Product';
+import { Category } from '@/models/Category';
 import { ProductService } from '@/services/product.service';
+import { CategoryService } from '@/services/category.service';
 import { AlertService } from '@/components/common/AlertService';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
@@ -46,8 +48,23 @@ export default function ProductForm({
   const [initialImagePreview, setInitialImagePreview] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [touched, setTouched] = useState<{[key: string]: boolean}>({});
+  const [validationErrors, setValidationErrors] = useState<{[key: string]: string}>({});
 
-  // Cargar datos iniciales si es modo edición
+  useEffect(() => {
+    const loadCategories = async () => {
+      try {
+        const data = await CategoryService.getAllCategories(true);
+        setCategories(data);
+      } catch (error) {
+        console.error('Error al cargar categorías:', error);
+        AlertService.error('Error', 'No se pudieron cargar las categorías');
+      }
+    };
+    loadCategories();
+  }, []);
+
   useEffect(() => {
     if (mode === 'edit' && initialData) {
       const initData = {
@@ -56,6 +73,7 @@ export default function ProductForm({
         price: initialData.price,
         image: undefined,
         expirationDate: initialData.expirationDate || '',
+        categoryId: initialData.categoryId,
         isActive: initialData.isActive || true,
       };
       setFormData(initData);
@@ -68,13 +86,13 @@ export default function ProductForm({
     }
   }, [mode, initialData]);
 
-  // Detectar cambios en el formulario
   useEffect(() => {
     const hasChanges = 
       formData.productName !== initialFormData.productName ||
       formData.productDescription !== initialFormData.productDescription ||
       formData.price !== initialFormData.price ||
       formData.expirationDate !== initialFormData.expirationDate ||
+      formData.categoryId !== initialFormData.categoryId ||
       imagePreview !== initialImagePreview;
     
     setIsDirty(hasChanges);
@@ -82,10 +100,56 @@ export default function ProductForm({
 
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: name === 'price' ? parseFloat(value) || 0 : value,
-    }));
+    
+    if (name === 'price') {
+      const numValue = value.replace(/[^0-9]/g, ''); 
+      const priceValue = numValue === '' ? 0 : parseInt(numValue);
+      setFormData((prev) => ({ ...prev, [name]: priceValue }));
+    } else if (name === 'categoryId') {
+      setFormData((prev) => ({ ...prev, [name]: value ? parseInt(value) : undefined }));
+    } else {
+      setFormData((prev) => ({ ...prev, [name]: value }));
+    }
+    
+    setTouched((prev) => ({ ...prev, [name]: true }));
+    
+    validateField(name, value);
+  };
+
+  const validateField = (name: string, value: any) => {
+    const errors: {[key: string]: string} = { ...validationErrors };
+    
+    if (name === 'productName' && !value.trim()) {
+      errors.productName = 'El nombre es obligatorio';
+    } else if (name === 'productName') {
+      delete errors.productName;
+    }
+    
+    if (name === 'price' && (!value || value === 0)) {
+      errors.price = 'El precio es obligatorio y debe ser mayor a 0';
+    } else if (name === 'price') {
+      delete errors.price;
+    }
+    
+    if (name === 'categoryId' && !value) {
+      errors.categoryId = 'La categoría es obligatoria';
+    } else if (name === 'categoryId') {
+      delete errors.categoryId;
+    }
+    
+    if (name === 'expirationDate' && value) {
+      const selectedDate = new Date(value + 'T00:00:00');
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      if (selectedDate.getTime() <= today.getTime()) {
+        errors.expirationDate = 'La fecha debe ser posterior a hoy';
+      } else {
+        delete errors.expirationDate;
+      }
+    }
+    
+    setValidationErrors(errors);
   };
 
   const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -104,6 +168,43 @@ export default function ProductForm({
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
+    setTouched({
+      productName: true,
+      price: true,
+      categoryId: true,
+      expirationDate: true,
+    });
+
+    const errors: {[key: string]: string} = {};
+    
+    if (!formData.productName.trim()) {
+      errors.productName = 'El nombre es obligatorio';
+    }
+    
+    if (!formData.price || formData.price === 0) {
+      errors.price = 'El precio es obligatorio y debe ser mayor a 0';
+    }
+    
+    if (!formData.categoryId) {
+      errors.categoryId = 'La categoría es obligatoria';
+    }
+    
+    if (formData.expirationDate) {
+      const selectedDate = new Date(formData.expirationDate + 'T00:00:00');
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      if (selectedDate.getTime() <= today.getTime()) {
+        errors.expirationDate = 'La fecha debe ser posterior a hoy';
+      }
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setValidationErrors(errors);
+      await AlertService.error('Error de validación', 'Por favor completa todos los campos obligatorios correctamente');
+      return;
+    }
+
     setLoading(true);
     try {
       if (mode === 'edit' && productId) {
@@ -112,7 +213,7 @@ export default function ProductForm({
       } else {
         await ProductService.createProduct(formData as CreateProductRequest);
         onSuccess?.('Producto creado exitosamente');
-        // Solo limpiar en modo crear
+       
         handleReset();
       }
     } catch (error) {
@@ -134,7 +235,6 @@ export default function ProductForm({
     setImageFile(null);
     setImagePreview('');
     
-    // Limpiar el input de archivo
     const fileInput = document.getElementById('imageUrl') as HTMLInputElement;
     if (fileInput) {
       fileInput.value = '';
@@ -159,7 +259,6 @@ export default function ProductForm({
     }
   };
 
-  // Exponer función para verificar cambios (usado por el botón volver)
   useEffect(() => {
     if (typeof window !== 'undefined') {
       (window as any).__formHasChanges = () => isDirty;
@@ -192,14 +291,18 @@ export default function ProductForm({
                   </label>
                   <input
                     type="text"
-                    className="form-control"
+                    className={`form-control ${touched.productName && validationErrors.productName ? 'is-invalid' : ''} ${touched.productName && !validationErrors.productName && formData.productName ? 'is-valid' : ''}`}
                     id="productName"
                     name="productName"
                     value={formData.productName}
                     onChange={handleChange}
+                    onBlur={() => setTouched(prev => ({ ...prev, productName: true }))}
                     placeholder="Ej: Shampoo anticaída"
                     required
                   />
+                  {touched.productName && validationErrors.productName && (
+                    <div className="invalid-feedback">{validationErrors.productName}</div>
+                  )}
                 </div>
 
                 <div className="mb-3">
@@ -217,25 +320,57 @@ export default function ProductForm({
                   />
                 </div>
 
+                <div className="mb-3">
+                  <label htmlFor="categoryId" className="form-label">
+                    Categoría <span className="text-danger">*</span>
+                  </label>
+                  <select
+                    className={`form-select ${touched.categoryId && validationErrors.categoryId ? 'is-invalid' : ''} ${touched.categoryId && !validationErrors.categoryId && formData.categoryId ? 'is-valid' : ''}`}
+                    id="categoryId"
+                    name="categoryId"
+                    value={formData.categoryId || ''}
+                    onChange={handleChange}
+                    onBlur={() => setTouched(prev => ({ ...prev, categoryId: true }))}
+                    required
+                  >
+                    <option value="">Seleccionar categoría</option>
+                    {categories.map((category) => (
+                      <option key={category.categoryId} value={category.categoryId}>
+                        {category.categoryName}
+                      </option>
+                    ))}
+                  </select>
+                  {touched.categoryId && validationErrors.categoryId && (
+                    <div className="invalid-feedback">{validationErrors.categoryId}</div>
+                  )}
+                  {categories.length === 0 && (
+                    <small className="text-muted d-block mt-1">
+                      No hay categorías disponibles. <a href="/categories/create" target="_blank">Crear una</a>
+                    </small>
+                  )}
+                </div>
+
                 <div className="row">
                   <div className="col-md-6 mb-3">
                     <label htmlFor="price" className="form-label">
                       Precio <span className="text-danger">*</span>
                     </label>
                     <div className="input-group">
-                      <span className="input-group-text">$</span>
+                      <span className="input-group-text">₡</span>
                       <input
-                        type="number"
-                        className="form-control"
+                        type="text"
+                        className={`form-control ${touched.price && validationErrors.price ? 'is-invalid' : ''} ${touched.price && !validationErrors.price && formData.price > 0 ? 'is-valid' : ''}`}
                         id="price"
                         name="price"
-                        value={formData.price}
+                        value={formData.price === 0 ? '' : formData.price}
                         onChange={handleChange}
-                        placeholder="0.00"
-                        step="0.01"
-                        min="0"
+                        onBlur={() => setTouched(prev => ({ ...prev, price: true }))}
+                        placeholder="0"
                         required
                       />
+                      {touched.price && validationErrors.price && (
+                        <div className="invalid-feedback">{validationErrors.price}</div>
+                      )}
                     </div>
                   </div>
 
@@ -245,12 +380,17 @@ export default function ProductForm({
                     </label>
                     <input
                       type="date"
-                      className="form-control"
+                      className={`form-control ${touched.expirationDate && validationErrors.expirationDate ? 'is-invalid' : ''} ${touched.expirationDate && !validationErrors.expirationDate && formData.expirationDate ? 'is-valid' : ''}`}
                       id="expirationDate"
                       name="expirationDate"
                       value={formData.expirationDate}
                       onChange={handleChange}
+                      onBlur={() => setTouched(prev => ({ ...prev, expirationDate: true }))}
                     />
+                    {touched.expirationDate && validationErrors.expirationDate && (
+                      <div className="invalid-feedback">{validationErrors.expirationDate}</div>
+                    )}
+                    <small className="text-muted">La fecha debe ser posterior a hoy</small>
                   </div>
                 </div>
 

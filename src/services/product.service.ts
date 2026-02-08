@@ -76,6 +76,10 @@ export class ProductService {
         formData.append('expirationDate', product.expirationDate);
       }
       
+      if (product.categoryId) {
+        formData.append('categoryId', product.categoryId.toString());
+      }
+      
       if (product.image) {
         formData.append('image', product.image);
       }
@@ -113,6 +117,10 @@ export class ProductService {
       
       if (product.expirationDate) {
         formData.append('expirationDate', product.expirationDate);
+      }
+      
+      if (product.categoryId) {
+        formData.append('categoryId', product.categoryId.toString());
       }
       
       if (product.isActive !== undefined) {

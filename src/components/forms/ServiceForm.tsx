@@ -48,8 +48,9 @@ export default function ServiceForm({
   const [initialImagePreview, setInitialImagePreview] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
+  const [touched, setTouched] = useState<{[key: string]: boolean}>({});
+  const [validationErrors, setValidationErrors] = useState<{[key: string]: string}>({});
 
-  // Cargar datos iniciales si es modo edición
   useEffect(() => {
     if (mode === 'edit' && initialData) {
       const initData = {
@@ -71,7 +72,6 @@ export default function ServiceForm({
     }
   }, [mode, initialData]);
 
-  // Detectar cambios en el formulario
   useEffect(() => {
     const hasChanges = 
       formData.serviceName !== initialFormData.serviceName ||
@@ -86,10 +86,46 @@ export default function ServiceForm({
 
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: name === 'price' || name === 'durationMinutes' ? parseFloat(value) || 0 : value,
-    }));
+    
+    if (name === 'price') {
+      const numValue = value.replace(/[^0-9]/g, ''); 
+      const priceValue = numValue === '' ? 0 : parseInt(numValue);
+      setFormData((prev) => ({ ...prev, [name]: priceValue }));
+    } else if (name === 'durationMinutes') {
+      const numValue = value.replace(/[^0-9]/g, '');
+      const duration = numValue === '' ? 0 : parseInt(numValue);
+      setFormData((prev) => ({ ...prev, [name]: duration }));
+    } else {
+      setFormData((prev) => ({ ...prev, [name]: value }));
+    }
+    
+    setTouched((prev) => ({ ...prev, [name]: true }));
+    
+    validateField(name, value);
+  };
+
+  const validateField = (name: string, value: any) => {
+    const errors: {[key: string]: string} = { ...validationErrors };
+    
+    if (name === 'serviceName' && !value.trim()) {
+      errors.serviceName = 'El nombre es obligatorio';
+    } else if (name === 'serviceName') {
+      delete errors.serviceName;
+    }
+    
+    if (name === 'price' && (!value || value === 0)) {
+      errors.price = 'El precio es obligatorio y debe ser mayor a 0';
+    } else if (name === 'price') {
+      delete errors.price;
+    }
+    
+    if (name === 'durationMinutes' && (!value || value === 0)) {
+      errors.durationMinutes = 'La duración es obligatoria y debe ser mayor a 0';
+    } else if (name === 'durationMinutes') {
+      delete errors.durationMinutes;
+    }
+    
+    setValidationErrors(errors);
   };
 
   const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -108,6 +144,32 @@ export default function ServiceForm({
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
+    setTouched({
+      serviceName: true,
+      price: true,
+      durationMinutes: true,
+    });
+
+    const errors: {[key: string]: string} = {};
+    
+    if (!formData.serviceName.trim()) {
+      errors.serviceName = 'El nombre es obligatorio';
+    }
+    
+    if (!formData.price || formData.price === 0) {
+      errors.price = 'El precio es obligatorio y debe ser mayor a 0';
+    }
+    
+    if (!formData.durationMinutes || formData.durationMinutes === 0) {
+      errors.durationMinutes = 'La duración es obligatoria y debe ser mayor a 0';
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setValidationErrors(errors);
+      await AlertService.error('Error de validación', 'Por favor completa todos los campos obligatorios correctamente');
+      return;
+    }
+
     setLoading(true);
     try {
       if (mode === 'edit' && serviceId) {
@@ -116,7 +178,6 @@ export default function ServiceForm({
       } else {
         await ServiceService.createService(formData as CreateServiceRequest);
         onSuccess?.('Servicio creado exitosamente');
-        // Solo limpiar en modo crear
         handleReset();
       }
     } catch (error) {
@@ -139,7 +200,6 @@ export default function ServiceForm({
     setImageFile(null);
     setImagePreview('');
     
-    // Limpiar el input de archivo
     const fileInput = document.getElementById('imageUrl') as HTMLInputElement;
     if (fileInput) {
       fileInput.value = '';
@@ -164,7 +224,6 @@ export default function ServiceForm({
     }
   };
 
-  // Exponer función para verificar cambios (usado por el botón volver)
   useEffect(() => {
     if (typeof window !== 'undefined') {
       (window as any).__formHasChanges = () => isDirty;
@@ -197,14 +256,18 @@ export default function ServiceForm({
                   </label>
                   <input
                     type="text"
-                    className="form-control"
+                    className={`form-control ${touched.serviceName && validationErrors.serviceName ? 'is-invalid' : ''} ${touched.serviceName && !validationErrors.serviceName && formData.serviceName ? 'is-valid' : ''}`}
                     id="serviceName"
                     name="serviceName"
                     value={formData.serviceName}
                     onChange={handleChange}
+                    onBlur={() => setTouched(prev => ({ ...prev, serviceName: true }))}
                     placeholder="Ej: Corte de cabello"
                     required
                   />
+                  {touched.serviceName && validationErrors.serviceName && (
+                    <div className="invalid-feedback">{validationErrors.serviceName}</div>
+                  )}
                 </div>
 
                 <div className="mb-3">
@@ -228,19 +291,21 @@ export default function ServiceForm({
                       Precio <span className="text-danger">*</span>
                     </label>
                     <div className="input-group">
-                      <span className="input-group-text">$</span>
+                      <span className="input-group-text">₡</span>
                       <input
-                        type="number"
-                        className="form-control"
+                        type="text"
+                        className={`form-control ${touched.price && validationErrors.price ? 'is-invalid' : ''} ${touched.price && !validationErrors.price && formData.price > 0 ? 'is-valid' : ''}`}
                         id="price"
                         name="price"
-                        value={formData.price}
+                        value={formData.price === 0 ? '' : formData.price}
                         onChange={handleChange}
-                        placeholder="0.00"
-                        step="0.01"
-                        min="0"
+                        onBlur={() => setTouched(prev => ({ ...prev, price: true }))}
+                        placeholder="0"
                         required
                       />
+                      {touched.price && validationErrors.price && (
+                        <div className="invalid-feedback">{validationErrors.price}</div>
+                      )}
                     </div>
                   </div>
 
@@ -249,16 +314,19 @@ export default function ServiceForm({
                       Duración (minutos) <span className="text-danger">*</span>
                     </label>
                     <input
-                      type="number"
-                      className="form-control"
+                      type="text"
+                      className={`form-control ${touched.durationMinutes && validationErrors.durationMinutes ? 'is-invalid' : ''} ${touched.durationMinutes && !validationErrors.durationMinutes && formData.durationMinutes > 0 ? 'is-valid' : ''}`}
                       id="durationMinutes"
                       name="durationMinutes"
-                      value={formData.durationMinutes}
+                      value={formData.durationMinutes === 0 ? '' : formData.durationMinutes}
                       onChange={handleChange}
+                      onBlur={() => setTouched(prev => ({ ...prev, durationMinutes: true }))}
                       placeholder="Ej: 30"
-                      min="0"
                       required
                     />
+                    {touched.durationMinutes && validationErrors.durationMinutes && (
+                      <div className="invalid-feedback">{validationErrors.durationMinutes}</div>
+                    )}
                   </div>
                 </div>
 

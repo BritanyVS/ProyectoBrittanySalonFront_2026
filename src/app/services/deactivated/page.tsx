@@ -86,10 +86,10 @@ export default function DeactivatedServicesPage() {
                   <tr>
                     <th style={{ width: '50px' }}>#</th>
                     <th>Nombre</th>
-                    <th>Tipo</th>
+                    <th style={{ width: '120px' }}>Tipo</th>
                     <th style={{ width: '100px' }}>Estado</th>
                     <th style={{ width: '100px' }}>Imagen</th>
-                    <th style={{ width: '80px' }} className="text-center">Acciones</th>
+                    <th style={{ width: '100px' }} className="text-center">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -97,7 +97,7 @@ export default function DeactivatedServicesPage() {
                     <tr>
                       <td colSpan={6} className="text-center py-5">
                         <div className="text-muted">
-                          <i className="bi bi-check-circle" style={{ fontSize: '3rem' }}></i>
+                          <i className="bi bi-check-circle fs-1"></i>
                           <p className="mt-2">No hay servicios desactivados</p>
                         </div>
                       </td>
@@ -129,9 +129,9 @@ export default function DeactivatedServicesPage() {
                               style={{ width: '60px', height: '60px', objectFit: 'cover' }}
                             />
                           ) : (
-                            <div
-                              className="bg-light d-flex align-items-center justify-content-center"
-                              style={{ width: '60px', height: '60px', borderRadius: '4px' }}
+                            <div 
+                              className="bg-light d-flex align-items-center justify-content-center rounded"
+                              style={{ width: '60px', height: '60px' }}
                             >
                               <i className="bi bi-image text-muted"></i>
                             </div>
@@ -156,11 +156,9 @@ export default function DeactivatedServicesPage() {
         </div>
       </main>
 
-      {/* Modal*/}
       {showModal && selectedService && (
         <div
-          className="modal fade show"
-          style={{ display: 'block', backgroundColor: 'rgba(0,0,0,0.5)' }}
+          className="modal fade show d-block"
           onClick={closeModal}
         >
           <div
@@ -187,14 +185,10 @@ export default function DeactivatedServicesPage() {
                         src={selectedService.imageUrl}
                         alt={selectedService.serviceName}
                         className="img-fluid rounded shadow-sm"
-                        style={{ width: '100%', height: 'auto', maxHeight: '300px', objectFit: 'cover' }}
                       />
                     ) : (
-                      <div
-                        className="bg-light d-flex align-items-center justify-content-center rounded"
-                        style={{ height: '300px' }}
-                      >
-                        <i className="bi bi-image text-muted" style={{ fontSize: '4rem' }}></i>
+                      <div className="bg-light d-flex align-items-center justify-content-center rounded">
+                        <i className="bi bi-image text-muted fs-1"></i>
                       </div>
                     )}
                   </div>
@@ -255,53 +249,6 @@ export default function DeactivatedServicesPage() {
       )}
 
       <Footer />
-      
-      <style jsx>{`
-        .btn-outline-info {
-          border-color: #0dcaf0 !important;
-          color: #0dcaf0 !important;
-          background: white !important;
-          transition: all 0.2s ease;
-          border-radius: 0.25rem;
-          border-width: 2px !important;
-          font-weight: 500;
-        }
-        
-        .btn-outline-info:hover,
-        .btn-outline-info:focus {
-          background: #0dcaf0 !important;
-          color: white !important;
-          border-color: #0dcaf0 !important;
-          transform: translateY(-1px);
-          box-shadow: 0 2px 8px rgba(13, 202, 240, 0.3);
-        }
-
-        .btn-outline-success {
-          border-color: #198754 !important;
-          color: #198754 !important;
-          background: white !important;
-          transition: all 0.2s ease;
-          border-radius: 0.25rem;
-          border-width: 2px !important;
-          font-weight: 500;
-        }
-        
-        .btn-outline-success:hover,
-        .btn-outline-success:focus {
-          background: #198754 !important;
-          color: white !important;
-          border-color: #198754 !important;
-          transform: translateY(-1px);
-          box-shadow: 0 2px 8px rgba(25, 135, 84, 0.3);
-        }
-
-        .table-hover tbody tr:hover {
-          background-color: #f8f9fa;
-          transform: translateY(-1px);
-          transition: all 0.2s ease;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-        }
-      `}</style>
     </>
   );
 }

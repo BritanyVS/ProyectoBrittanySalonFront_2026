@@ -17,6 +17,7 @@ export default function ProductsPage() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [expirationFilter, setExpirationFilter] = useState('');
 
   useEffect(() => {
     loadProducts();
@@ -81,10 +82,10 @@ export default function ProductsPage() {
   };
 
   const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('es-ES', {
+    return new Intl.NumberFormat('es-CR', {
       style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 2
+      currency: 'CRC',
+      minimumFractionDigits: 0
     }).format(price);
   };
 
@@ -92,7 +93,25 @@ export default function ProductsPage() {
     const searchLower = searchTerm.toLowerCase();
     const matchesName = product.productName.toLowerCase().includes(searchLower);
     const matchesDescription = product.productDescription?.toLowerCase().includes(searchLower) ?? false;
-    return matchesName || matchesDescription;
+    const matchesCategory = product.categoryName?.toLowerCase().includes(searchLower) ?? false;
+    const matchesSearch = matchesName || matchesDescription || matchesCategory;
+
+    let matchesExpiration = true;
+    if (expirationFilter) {
+      if (product.expirationDate) {
+        const productDate = new Date(product.expirationDate);
+        const productYear = productDate.getFullYear();
+        const productMonth = String(productDate.getMonth() + 1).padStart(2, '0');
+        const productDay = String(productDate.getDate()).padStart(2, '0');
+        const productDateStr = `${productYear}-${productMonth}-${productDay}`;
+        
+        matchesExpiration = productDateStr === expirationFilter;
+      } else {
+        matchesExpiration = false;
+      }
+    }
+
+    return matchesSearch && matchesExpiration;
   });
 
   if (loading) {
@@ -114,8 +133,12 @@ export default function ProductsPage() {
       <Navbar />
       <main className="container py-5">
         <div className="d-flex justify-content-between align-items-center mb-4">
-          <h1>Productos Activos</h1>
+          <h1>Productos</h1>
           <div className="d-flex gap-2">
+            <a href="/categories" className="btn btn-info text-white">
+              <i className="bi bi-tags me-2"></i>
+              Categorías
+            </a>
             <a href="/products/deactivated" className="btn btn-secondary">
               <i className="bi bi-archive me-2"></i>
               Desactivados
@@ -136,7 +159,7 @@ export default function ProductsPage() {
         <div className="card shadow mb-4">
           <div className="card-body">
             <div className="row">
-              <div className="col-12">
+              <div className="col-md-8">
                 <label htmlFor="searchTerm" className="form-label">
                   <i className="bi bi-search me-2"></i>
                   Buscar producto
@@ -145,13 +168,26 @@ export default function ProductsPage() {
                   type="text"
                   className="form-control"
                   id="searchTerm"
-                  placeholder="Buscar por nombre o descripción..."
+                  placeholder="Buscar por nombre, descripción o categoría..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
+              <div className="col-md-4">
+                <label htmlFor="expirationFilter" className="form-label">
+                  <i className="bi bi-calendar me-2"></i>
+                  Filtrar por vencimiento
+                </label>
+                <input
+                  type="date"
+                  className="form-control"
+                  id="expirationFilter"
+                  value={expirationFilter}
+                  onChange={(e) => setExpirationFilter(e.target.value)}
+                />
+              </div>
             </div>
-            {searchTerm && (
+            {(searchTerm || expirationFilter) && (
               <div className="mt-3">
                 <small className="text-muted">
                   <i className="bi bi-info-circle me-1"></i>
@@ -159,10 +195,13 @@ export default function ProductsPage() {
                 </small>
                 <button
                   className="btn btn-sm btn-link text-decoration-none ms-3"
-                  onClick={() => setSearchTerm('')}
+                  onClick={() => {
+                    setSearchTerm('');
+                    setExpirationFilter('');
+                  }}
                 >
                   <i className="bi bi-x-circle me-1"></i>
-                  Limpiar búsqueda
+                  Limpiar filtros
                 </button>
               </div>
             )}
@@ -177,6 +216,7 @@ export default function ProductsPage() {
                   <tr>
                     <th style={{ width: '50px' }}>#</th>
                     <th>Nombre</th>
+                    <th style={{ width: '120px' }}>Categoría</th>
                     <th style={{ width: '120px' }}>Precio</th>
                     <th style={{ width: '120px' }}>Vencimiento</th>
                     <th style={{ width: '100px' }}>Estado</th>
@@ -187,7 +227,7 @@ export default function ProductsPage() {
                 <tbody>
                   {filteredProducts.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="text-center py-5">
+                      <td colSpan={8} className="text-center py-5">
                         <div className="text-muted">
                           <i className="bi bi-inbox" style={{ fontSize: '3rem' }}></i>
                           <p className="mt-2">
@@ -211,6 +251,11 @@ export default function ProductsPage() {
                                 : product.productDescription}
                             </small>
                           )}
+                        </td>
+                        <td>
+                          <span className="badge bg-info">
+                            {product.categoryName || 'Sin categoría'}
+                          </span>
                         </td>
                         <td className="fw-semibold text-success">
                           {formatPrice(product.price)}
@@ -323,6 +368,15 @@ export default function ProductsPage() {
                     <div className="mb-3">
                       <label className="text-muted small">DESCRIPCIÓN</label>
                       <p className="mb-0">{selectedProduct.productDescription || 'Sin descripción'}</p>
+                    </div>
+                    
+                    <div className="mb-3">
+                      <label className="text-muted small">CATEGORÍA</label>
+                      <p className="mb-0">
+                        <span className="badge bg-info">
+                          {selectedProduct.categoryName || 'Sin categoría'}
+                        </span>
+                      </p>
                     </div>
                     
                     <div className="row mb-3">

@@ -181,7 +181,6 @@ export default function EmployeeAppointmentPage() {
         }
         paymentStatus = 'Abono';
       }
-      // Registrar pago
       await PaymentService.createPayment({
         amount: paymentAmount,
         paymentStatus,
@@ -189,7 +188,6 @@ export default function EmployeeAppointmentPage() {
         paymentMethod: 'Efectivo',
         appointmentId: selectedAppointment.appointmentId
       });
-      // Actualizar cita: estado
       await AppointmentService.updateAppointment(
         selectedAppointment.appointmentId,
         {
@@ -216,7 +214,14 @@ export default function EmployeeAppointmentPage() {
   };
 
   const handleCancelAppointment = async (appointmentId: number) => {
-    if (!confirm('¿Estás seguro de que deseas cancelar esta cita?')) return;
+    const confirmed = await AlertService.confirm(
+      '¿Cancelar cita?',
+      '¿Estás seguro de que deseas cancelar esta cita?',
+      'Sí, cancelar',
+      'No'
+    );
+    
+    if (!confirmed) return;
 
     try {
       await AppointmentService.cancelAppointment(appointmentId);

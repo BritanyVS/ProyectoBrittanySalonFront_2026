@@ -26,7 +26,7 @@ export default function ServicesPage() {
   const loadServices = async () => {
     try {
       setLoading(true);
-      const data = await ServiceService.getAllServices(true); //Solo los activos
+      const data = await ServiceService.getAllServices(true); 
       setServices(data);
     } catch (err) {
       setError('Error al cargar los servicios');
@@ -70,7 +70,6 @@ export default function ServicesPage() {
     setSelectedService(null);
   };
 
-  // Filtrar servicios 
   const filteredServices = services.filter((service) => {
     const searchLower = searchTerm.toLowerCase();
     const matchesName = service.serviceName.toLowerCase().includes(searchLower);
@@ -116,7 +115,6 @@ export default function ServicesPage() {
           </div>
         )}
 
-        {/* Filtro de búsqueda */}
         <div className="card shadow mb-4">
           <div className="card-body">
             <div className="row">
@@ -161,7 +159,7 @@ export default function ServicesPage() {
                   <tr>
                     <th style={{ width: '50px' }}>#</th>
                     <th>Nombre</th>
-                    <th>Tipo</th>
+                    <th style={{ width: '120px' }}>Tipo</th>
                     <th style={{ width: '100px' }}>Estado</th>
                     <th style={{ width: '100px' }}>Imagen</th>
                     <th style={{ width: '180px' }} className="text-center">Acciones</th>
@@ -172,7 +170,7 @@ export default function ServicesPage() {
                     <tr>
                       <td colSpan={6} className="text-center py-5">
                         <div className="text-muted">
-                          <i className="bi bi-inbox" style={{ fontSize: '3rem' }}></i>
+                          <i className="bi bi-inbox fs-1"></i>
                           <p className="mt-2">
                             {services.length === 0 
                               ? 'No hay servicios activos registrados'
@@ -208,9 +206,9 @@ export default function ServicesPage() {
                               style={{ width: '60px', height: '60px', objectFit: 'cover' }}
                             />
                           ) : (
-                            <div
-                              className="bg-light d-flex align-items-center justify-content-center"
-                              style={{ width: '60px', height: '60px', borderRadius: '4px' }}
+                            <div 
+                              className="bg-light d-flex align-items-center justify-content-center rounded"
+                              style={{ width: '60px', height: '60px' }}
                             >
                               <i className="bi bi-image text-muted"></i>
                             </div>
@@ -251,11 +249,9 @@ export default function ServicesPage() {
         </div>
       </main>
 
-      {/* Modal*/}
       {showModal && selectedService && (
         <div
-          className="modal fade show"
-          style={{ display: 'block', backgroundColor: 'rgba(0,0,0,0.5)' }}
+          className="modal fade show d-block"
           onClick={closeModal}
         >
           <div
@@ -282,14 +278,10 @@ export default function ServicesPage() {
                         src={selectedService.imageUrl}
                         alt={selectedService.serviceName}
                         className="img-fluid rounded shadow-sm"
-                        style={{ width: '100%', height: 'auto', maxHeight: '300px', objectFit: 'cover' }}
                       />
                     ) : (
-                      <div
-                        className="bg-light d-flex align-items-center justify-content-center rounded"
-                        style={{ height: '300px' }}
-                      >
-                        <i className="bi bi-image text-muted" style={{ fontSize: '4rem' }}></i>
+                      <div className="bg-light d-flex align-items-center justify-content-center rounded">
+                        <i className="bi bi-image text-muted fs-1"></i>
                       </div>
                     )}
                   </div>
@@ -365,72 +357,6 @@ export default function ServicesPage() {
       )}
 
       <Footer />
-      
-      <style jsx>{`
-        .btn-outline-info {
-          border-color: #0dcaf0 !important;
-          color: #0dcaf0 !important;
-          background: white !important;
-          transition: all 0.2s ease;
-          border-radius: 0.25rem;
-          border-width: 2px !important;
-          font-weight: 500;
-        }
-        
-        .btn-outline-info:hover,
-        .btn-outline-info:focus {
-          background: #0dcaf0 !important;
-          color: white !important;
-          border-color: #0dcaf0 !important;
-          transform: translateY(-1px);
-          box-shadow: 0 2px 8px rgba(13, 202, 240, 0.3);
-        }
-
-        .btn-outline-warning {
-          border-color: #ffc107 !important;
-          color: #ffc107 !important;
-          background: white !important;
-          transition: all 0.2s ease;
-          border-radius: 0.25rem;
-          border-width: 2px !important;
-          font-weight: 500;
-        }
-        
-        .btn-outline-warning:hover,
-        .btn-outline-warning:focus {
-          background: #ffc107 !important;
-          color: white !important;
-          border-color: #ffc107 !important;
-          transform: translateY(-1px);
-          box-shadow: 0 2px 8px rgba(255, 193, 7, 0.3);
-        }
-
-        .btn-outline-danger {
-          border-color: #dc3545 !important;
-          color: #dc3545 !important;
-          background: white !important;
-          transition: all 0.2s ease;
-          border-radius: 0.25rem;
-          border-width: 2px !important;
-          font-weight: 500;
-        }
-        
-        .btn-outline-danger:hover,
-        .btn-outline-danger:focus {
-          background: #dc3545 !important;
-          color: white !important;
-          border-color: #dc3545 !important;
-          transform: translateY(-1px);
-          box-shadow: 0 2px 8px rgba(220, 53, 69, 0.3);
-        }
-
-        .table-hover tbody tr:hover {
-          background-color: #f8f9fa;
-          transform: translateY(-1px);
-          transition: all 0.2s ease;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-        }
-      `}</style>
     </>
   );
 }

@@ -6,6 +6,8 @@ export interface Product {
   imageUrl?: string;
   expirationDate?: string;
   isActive?: boolean;
+  categoryId?: number;
+  categoryName?: string;
 }
 
 export interface CreateProductRequest {
@@ -14,6 +16,7 @@ export interface CreateProductRequest {
   price: number;
   image?: File;
   expirationDate?: string;
+  categoryId?: number;
 }
 
 export interface UpdateProductRequest {
@@ -23,6 +26,7 @@ export interface UpdateProductRequest {
   image?: File;
   expirationDate?: string;
   isActive?: boolean;
+  categoryId?: number;
 }
 
 export interface ProductResponse {

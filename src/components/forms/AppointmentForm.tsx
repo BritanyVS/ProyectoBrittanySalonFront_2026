@@ -6,6 +6,7 @@ import { Service } from "@/models/Service";
 import { Product } from "@/models/Product";
 import { AppointmentService } from "@/services/appointment.service";
 import { ServiceService } from "@/services/service.service";
+import { ProductService } from "@/services/product.service";
 import { AlertService } from '@/components/common/AlertService';
 import { useSearchParams, useRouter } from 'next/navigation';
 import 'bootstrap/dist/css/bootstrap.min.css';
@@ -38,23 +39,22 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(isEditMode);
   
-  // Estado para productos
   const [products, setProducts] = useState<Product[]>([]);
   const [selectedProducts, setSelectedProducts] = useState<{ productId: number; quantity: number }[]>([]);
   
-  // Estados para validación
   const [errors, setErrors] = useState({
     fullName: '',
     phone: '',
     email: ''
   });
   
+  const [touched, setTouched] = useState<{[key: string]: boolean}>({});
+  
   const pad = (n: number) => String(n).padStart(2, '0');
   const formatLocalDateTime = (d: Date) => {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
   };
 
-  // Generar horarios disponibles en períodos de 30 minutos
   const generateTimeSlots = (startHour: number, endHour: number) => {
     const slots: string[] = [];
     for (let hour = startHour; hour <= endHour; hour++) {
@@ -67,28 +67,27 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     return slots;
   };
 
-  // Obtener horarios disponibles según el día seleccionado
   const getAvailableTimeSlots = () => {
     if (!formData.date) return [];
     const selectedDate = new Date(formData.date + 'T00:00:00');
     const dayOfWeek = selectedDate.getDay();
     
-    // Sábado (6) = 8AM a 5PM
+    // Sábado 8AM a 5PM
     if (dayOfWeek === 6) {
-      return generateTimeSlots(8, 17); // 17 = 5PM
+      return generateTimeSlots(8, 17); 
     }
-    // Lunes a Viernes = 8AM a 6PM
-    return generateTimeSlots(8, 18); // 18 = 6PM
+    // Lunes a Viernes 8AM a 6PM
+    return generateTimeSlots(8, 18); 
   };
 
   // Obtener hora límite según el día
   const getClosingTime = (date: string) => {
     const selectedDate = new Date(date + 'T00:00:00');
     const dayOfWeek = selectedDate.getDay();
-    return dayOfWeek === 6 ? 17 : 18; // Sábado: 5PM (17), Otros: 6PM (18)
+    return dayOfWeek === 6 ? 17 : 18;
   };
 
-  // Validar que la cita no exceda el horario de cierre
+  // No exceda el horario de cierre
   const validateAppointmentTime = () => {
     if (!formData.date || !formData.time) return { valid: false, message: 'Fecha y hora son requeridos' };
     
@@ -115,13 +114,11 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     loadServices();
     loadProducts();
     
-    // Cargar datos del usuario logueado
     const userStr = localStorage.getItem('user');
     if (userStr) {
       const user = JSON.parse(userStr);
       setLoggedUserId(user.id);
       
-      // Pre-llenar los datos del cliente solo en modo creación
       if (!isEditMode) {
         setFormData(prev => ({
           ...prev,
@@ -136,8 +133,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
       loadAppointmentData(parseInt(editId));
     }
   }, []);
-
-  // Nuevo useEffect para cargar servicio preseleccionado
   useEffect(() => {
     if (!isEditMode && services.length > 0) {
       const preselectedServiceId = localStorage.getItem('preselectedService');
@@ -148,7 +143,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
           setSelectedServices([service]);
           setCurrentServiceId(null);
         }
-        // Limpiar el localStorage después de usarlo
         localStorage.removeItem('preselectedService');
       }
     }
@@ -160,7 +154,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
       const appointment = await AppointmentService.getAppointmentById(appointmentId);
       console.log('Datos de cita cargados:', appointment);
 
-      // Cargar información del cliente (solo para mostrar, no editable)
       if (appointment.client) {
         setFormData(prev => ({
           ...prev,
@@ -170,7 +163,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
         }));
       }
 
-      // Cargar fecha y hora
+      
       const appointmentDate = new Date(appointment.appointmentDate);
       const formattedDate = appointmentDate.toISOString().split('T')[0];
       
@@ -183,19 +176,14 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
         time: formattedTime
       }));
 
-      // Cargar servicios seleccionados
       if (appointment.services && appointment.services.length > 0) {
-        // Esperar a que los servicios estén cargados
         await loadServices();
-        // Los servicios se cargarán después de que services esté poblado
       }
 
-      // Cargar productos seleccionados
       if (appointment.products && appointment.products.length > 0) {
         setSelectedProducts(appointment.products.map(p => ({ productId: p.productId, quantity: 1 })));
       }
 
-      // Cargar largo de cabello si existe
       if (appointment.hairLengthOption) {
         setHairLength(appointment.hairLengthOption);
       }
@@ -220,7 +208,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     }
   };
 
-  // useEffect para cargar servicios seleccionados después de que services esté poblado
   useEffect(() => {
     if (isEditMode && editId && services.length > 0 && selectedServices.length === 0) {
       loadSelectedServicesForEdit(parseInt(editId));
@@ -248,51 +235,14 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     }
   };
 
-  const loadProducts = () => {
-    // Productos de prueba
-    const mockProducts: Product[] = [
-      {
-        productId: 1,
-        productName: 'Shampoo profesional con keratina y argán para cabello dañado.',
-        productDescription: 'Shampoo especial para cabello seco y maltratado con ingredientes naturales',
-        price: 12000,
-        imageUrl: 'https://images.unsplash.com/photo-1571781926291-c477ebfd024b?w=400',
-        isActive: true
-      },
-      {
-        productId: 2,
-        productName: 'Tratamiento intensivo que hidrata y devuelve el brillo natural.',
-        productDescription: 'Acondicionador que devuelve la vida a tu cabello',
-        price: 15000,
-        imageUrl: 'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=400',
-        isActive: true
-      },
-      {
-        productId: 3,
-        productName: 'Esmalte en gel de larga duración con acabado brillante.',
-        productDescription: 'Tratamiento intensivo para nutrición profunda',
-        price: 9000,
-        imageUrl: 'https://images.unsplash.com/photo-1556228578-0d85b1a4d571?w=400',
-        isActive: true
-      },
-      {
-        productId: 4,
-        productName: 'Crema facial con ácido salicílico para piel grasa.',
-        productDescription: 'Sérum concentrado para reparación de puntas',
-        price: 8000,
-        imageUrl: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=400',
-        isActive: true
-      },
-      {
-        productId: 5,
-        productName: 'Aceite nutritivo con vitamina E para uñas saludables.',
-        productDescription: 'Protección contra el calor de secadores y planchas',
-        price: 5000,
-        imageUrl: 'https://images.unsplash.com/photo-1535585209827-a15fcdbc4c2d?w=400',
-        isActive: true
-      }
-    ];
-    setProducts(mockProducts);
+  const loadProducts = async () => {
+    try {
+      const data = await ProductService.getAllProducts(true);
+      setProducts(data);
+    } catch (error) {
+      console.error('Error al cargar productos:', error);
+      AlertService.error('No se pudieron cargar los productos');
+    }
   };
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -348,7 +298,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
 
   const getHairLengthDurationPerService = () => {
     if (!hairLength) return 0;
-    return hairLength * 10; // Cada nivel suma 10 minutos
+    return hairLength * 10; 
   };
 
   const getHairLengthDuration = () => {
@@ -404,7 +354,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     ));
   };
 
-  // Validaciones
   const validateFullName = (name: string) => {
     if (!name.trim()) {
       return 'El nombre es requerido';
@@ -441,11 +390,17 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     e.preventDefault();
     
     if (!formData.date || !formData.time) {
+      setTouched({
+        date: true,
+        time: true,
+        services: true
+      });
       AlertService.error('Por favor selecciona fecha y hora');
       return;
     }
 
     if (selectedServices.length === 0) {
+      setTouched(prev => ({ ...prev, services: true }));
       AlertService.error('Debes seleccionar al menos un servicio');
       return;
     }
@@ -469,7 +424,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
       const totalDurationMinutes = getTotalDuration();
       const endDateTime = new Date(appointmentDateTime.getTime() + totalDurationMinutes * 60000);
 
-      // Convertir productos a formato con cantidad (como espera el backend)
       console.log('selectedProducts:', selectedProducts);
       
       const productsForBackend: any[] = selectedProducts.map(item => ({
@@ -493,7 +447,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
 
       console.log('DTO completo a enviar:', JSON.stringify(dto, null, 2));
 
-      // Convertir todo el DTO a PascalCase para C
       const dtoPascalCase: any = {
         AppointmentDate: dto.appointmentDate,
         StartTime: dto.startTime,
@@ -511,7 +464,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
         await AppointmentService.updateAppointment(parseInt(editId), dtoPascalCase);
         AlertService.success('¡Cita actualizada exitosamente!');
         
-        // Redirigir según el rol del usuario
         const userStr = localStorage.getItem('user');
         const user = userStr ? JSON.parse(userStr) : null;
         const userRole = user?.role || 'CLIENT';
@@ -525,7 +477,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
         await AppointmentService.createAppointment(dtoPascalCase);
         AlertService.success('¡Cita creada exitosamente!');
         
-        // Redirigir según el rol del usuario
         const userStr = localStorage.getItem('user');
         const user = userStr ? JSON.parse(userStr) : null;
         const userRole = user?.role || 'CLIENT';
@@ -707,7 +658,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                               <div className="d-flex align-items-center border rounded" style={{ backgroundColor: 'white' }}>
                                 <button
                                   type="button"
-                                  onClick={() => updateProductQuantity(product.productId, selectedProduct.quantity - 1)}
+                                  onClick={() => updateProductQuantity(product.productId!, selectedProduct.quantity - 1)}
                                   className="btn btn-sm px-2 py-0"
                                   style={{ 
                                     color: '#6b4423',
@@ -722,7 +673,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                                   value={selectedProduct.quantity}
                                   onChange={(e) => {
                                     const val = parseInt(e.target.value);
-                                    if (val >= 1) updateProductQuantity(product.productId, val);
+                                    if (val >= 1) updateProductQuantity(product.productId!, val);
                                   }}
                                   style={{
                                     width: '45px',
@@ -735,7 +686,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                                 />
                                 <button
                                   type="button"
-                                  onClick={() => updateProductQuantity(product.productId, selectedProduct.quantity + 1)}
+                                  onClick={() => updateProductQuantity(product.productId!, selectedProduct.quantity + 1)}
                                   className="btn btn-sm px-2 py-0"
                                   style={{ 
                                     color: '#6b4423',
@@ -748,7 +699,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                               </div>
                               <button
                                 type="button"
-                                onClick={() => toggleProductSelection(product.productId)}
+                                onClick={() => toggleProductSelection(product.productId!)}
                                 className="btn btn-sm flex-grow-1"
                                 style={{
                                   backgroundColor: '#dc3545',
@@ -766,7 +717,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                           ) : (
                             <button
                               type="button"
-                              onClick={() => toggleProductSelection(product.productId)}
+                              onClick={() => toggleProductSelection(product.productId!)}
                               className="btn btn-sm w-100 mt-1"
                               style={{
                               backgroundColor: '#6b4423',
@@ -896,7 +847,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                   </label>
                   <input
                     type="date"
-                    className="form-control"
+                    className={`form-control ${touched.date && !formData.date ? 'is-invalid' : ''} ${touched.date && formData.date ? 'is-valid' : ''}`}
                     name="date"
                     value={formData.date}
                     min={new Date().toISOString().split('T')[0]}
@@ -908,9 +859,9 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                         return;
                       }
                       handleInputChange(e);
-                      // Limpiar hora seleccionada al cambiar fecha
                       setFormData(prev => ({ ...prev, time: '' }));
                     }}
+                    onBlur={() => setTouched(prev => ({ ...prev, date: true }))}
                     style={{ 
                       padding: '12px',
                       borderRadius: '8px',
@@ -920,6 +871,9 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                     onFocus={(e) => e.target.showPicker?.()}
                     required
                   />
+                  {touched.date && !formData.date && (
+                    <div className="invalid-feedback">La fecha es obligatoria</div>
+                  )}
                 </div>
                 <div className="col-md-6">
                   <label className="form-label d-flex align-items-center" style={{ color: '#2c1810', fontWeight: '500' }}>
@@ -927,10 +881,11 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                     Hora
                   </label>
                   <select
-                    className="form-select"
+                    className={`form-select ${touched.time && !formData.time ? 'is-invalid' : ''} ${touched.time && formData.time ? 'is-valid' : ''}`}
                     name="time"
                     value={formData.time}
                     onChange={handleInputChange}
+                    onBlur={() => setTouched(prev => ({ ...prev, time: true }))}
                     disabled={!formData.date}
                     style={{ 
                       padding: '12px',
@@ -953,6 +908,9 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                       );
                     })}
                   </select>
+                  {touched.time && !formData.time && (
+                    <div className="invalid-feedback">La hora es obligatoria</div>
+                  )}
                   {formData.date && formData.time && getTotalDuration() > 0 && (
                     <small className="text-muted d-block mt-1">
                       Duración total: {getTotalDuration()} min
@@ -974,7 +932,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                 <label className="form-label" style={{ color: '#2c1810', fontWeight: '500' }}>
                   Servicios
                 </label>
-                <div className="d-flex gap-2">
+                <div className={`d-flex gap-2 ${touched.services && selectedServices.length === 0 ? 'is-invalid' : ''}`}>
                   <select
                     className="form-select"
                     value={currentServiceId || ''}
@@ -996,6 +954,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                   <button
                     type="button"
                     onClick={addService}
+                    onBlur={() => setTouched(prev => ({ ...prev, services: true }))}
                     className="btn"
                     style={{
                       backgroundColor: '#6b4423',
@@ -1009,8 +968,10 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                     <i className="bi bi-plus-lg"></i> Agregar
                   </button>
                 </div>
+                {touched.services && selectedServices.length === 0 && (
+                  <div className="invalid-feedback d-block">Debes seleccionar al menos un servicio</div>
+                )}
 
-                {/* Lista de servicios seleccionados */}
                 {selectedServices.length > 0 && (
                   <div className="mt-3" style={{ maxHeight: '350px', overflowY: 'auto' }}>
                     <p className="text-muted small mb-3" style={{ fontWeight: '600' }}>Servicios seleccionados (en orden):</p>
@@ -1126,7 +1087,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                         <i className="bi bi-receipt me-2"></i>Desglose de Costos y Tiempo
                       </h6>
                       
-                      {/* Desglose de servicios */}
                       <div className="mb-3">
                         <p className="mb-2" style={{ color: '#6b4423', fontWeight: '600', fontSize: '0.9rem' }}>Servicios Base:</p>
                         {selectedServices.map((service, index) => (
@@ -1147,7 +1107,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                         </div>
                       </div>
 
-                      {/* Desglose de largo de cabello */}
                       {hairLength && getHairServiceCount() > 0 && (
                         <div className="mb-3">
                           <p className="mb-2" style={{ color: '#6b4423', fontWeight: '600', fontSize: '0.9rem' }}>Costo Adicional por Largo de Pelo:</p>
@@ -1173,7 +1132,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                         </div>
                       )}
 
-                      {/* Desglose de productos */}
                       {selectedProducts.length > 0 && (
                         <div className="mb-3">
                           <p className="mb-2" style={{ color: '#6b4423', fontWeight: '600', fontSize: '0.9rem' }}>Productos Seleccionados:</p>
@@ -1200,7 +1158,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                         </div>
                       )}
 
-                      {/* Total final */}
                       <div className="mt-3 pt-3" style={{ borderTop: '3px solid #6b4423' }}>
                         <div className="d-flex justify-content-between align-items-center">
                           <div>
@@ -1221,7 +1178,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                 )}
               </div>
 
-              {/* Selector de largo de cabello */}
               {hasHairService() && (
                 <div className="mb-4">
                   <label className="form-label" style={{ color: '#2c1810', fontWeight: '500', marginBottom: '15px' }}>
@@ -1242,7 +1198,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                       />
                     </div>
                     
-                    {/* Opciones del largo del pelo*/}
                     <div style={{ flex: '1', maxHeight: '500px', overflowY: 'auto' }}>
                       {[
                         { value: 1, label: 'Corto', cost: 5000 },
