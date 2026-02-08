@@ -43,7 +43,7 @@ export default function ProductsPage() {
   };
 
   const handleEdit = (productId: number) => {
-    router.push(`/products/update?id=${productId}`);
+    router.push(`/products/update/${productId}`);
   };
 
   const handleDelete = async (product: Product) => {

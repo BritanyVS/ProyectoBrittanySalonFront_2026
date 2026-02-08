@@ -67,12 +67,24 @@ export default function ProductForm({
 
   useEffect(() => {
     if (mode === 'edit' && initialData) {
+      // Formatear la fecha de vencimiento al formato YYYY-MM-DD
+      let formattedExpirationDate = '';
+      if (initialData.expirationDate) {
+        const date = new Date(initialData.expirationDate);
+        if (!isNaN(date.getTime())) {
+          const year = date.getFullYear();
+          const month = String(date.getMonth() + 1).padStart(2, '0');
+          const day = String(date.getDate()).padStart(2, '0');
+          formattedExpirationDate = `${year}-${month}-${day}`;
+        }
+      }
+
       const initData = {
         productName: initialData.productName,
         productDescription: initialData.productDescription || '',
         price: initialData.price,
         image: undefined,
-        expirationDate: initialData.expirationDate || '',
+        expirationDate: formattedExpirationDate,
         categoryId: initialData.categoryId,
         isActive: initialData.isActive || true,
       };
