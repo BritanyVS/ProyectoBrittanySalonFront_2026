@@ -154,8 +154,8 @@ export class ProductService {
 
   static async deactivateProduct(productId: number): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE_URL}/products/${productId}`, {
-        method: 'DELETE',
+      const response = await fetch(`${API_BASE_URL}/products/${productId}/deactivate`, {
+        method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${localStorage.getItem('token')}`,
@@ -163,7 +163,14 @@ export class ProductService {
       });
 
       if (!response.ok) {
-        throw new Error('Error al desactivar producto');
+        let errorMessage = 'Error al desactivar producto';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.message || errorData.title || errorMessage;
+        } catch {
+          // Si no se puede parsear el JSON, usar mensaje genérico
+        }
+        throw new Error(errorMessage);
       }
     } catch (error) {
       console.error('Error en deactivateProduct:', error);
@@ -182,7 +189,14 @@ export class ProductService {
       });
 
       if (!response.ok) {
-        throw new Error('Error al reactivar producto');
+        let errorMessage = 'Error al reactivar producto';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.message || errorData.title || errorMessage;
+        } catch {
+          // Si no se puede parsear el JSON, usar mensaje genérico
+        }
+        throw new Error(errorMessage);
       }
     } catch (error) {
       console.error('Error en reactivateProduct:', error);

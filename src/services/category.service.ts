@@ -101,8 +101,8 @@ export class CategoryService {
 
   static async deactivateCategory(categoryId: number): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE_URL}/categories/${categoryId}`, {
-        method: 'DELETE',
+      const response = await fetch(`${API_BASE_URL}/categories/${categoryId}/deactivate`, {
+        method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${localStorage.getItem('token')}`,
@@ -110,7 +110,14 @@ export class CategoryService {
       });
 
       if (!response.ok) {
-        throw new Error('Error al desactivar categoría');
+        let errorMessage = 'Error al desactivar categoría';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.message || errorData.title || errorMessage;
+        } catch {
+          // Si no se puede parsear el JSON, usar mensaje genérico
+        }
+        throw new Error(errorMessage);
       }
     } catch (error) {
       console.error('Error en deactivateCategory:', error);
@@ -129,7 +136,14 @@ export class CategoryService {
       });
 
       if (!response.ok) {
-        throw new Error('Error al reactivar categoría');
+        let errorMessage = 'Error al reactivar categoría';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.message || errorData.title || errorMessage;
+        } catch {
+          // Si no se puede parsear el JSON, usar mensaje genérico
+        }
+        throw new Error(errorMessage);
       }
     } catch (error) {
       console.error('Error en reactivateCategory:', error);

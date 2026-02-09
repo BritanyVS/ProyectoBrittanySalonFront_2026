@@ -42,24 +42,25 @@ export default function CategoriesPage() {
   };
 
   const handleEdit = (categoryId: number) => {
-    router.push(`/categories/update?id=${categoryId}`);
+    router.push(`/categories/update/${categoryId}`);
   };
 
   const handleDelete = async (category: Category) => {
     const confirmed = await AlertService.confirm(
-      '¿Eliminar categoría?',
-      `¿Estás seguro de eliminar "${category.categoryName}"? Esta acción no se puede deshacer.`,
-      'Sí, eliminar',
+      '¿Desactivar categoría?',
+      `¿Estás seguro de desactivar "${category.categoryName}"? Podrás reactivarla desde la sección de categorías desactivadas.`,
+      'Sí, desactivar',
       'Cancelar'
     );
 
     if (confirmed) {
       try {
         await CategoryService.deactivateCategory(category.categoryId!);
-        await AlertService.success('¡Eliminada!', 'La categoría ha sido eliminada correctamente');
+        await AlertService.success('¡Desactivada!', 'La categoría ha sido desactivada correctamente');
         loadCategories();
       } catch (err) {
-        await AlertService.error('Error', 'No se pudo eliminar la categoría');
+        const errorMessage = err instanceof Error ? err.message : 'No se pudo desactivar la categoría';
+        await AlertService.error('Error al desactivar', errorMessage);
         console.error(err);
       }
     }
@@ -101,6 +102,10 @@ export default function CategoriesPage() {
             <a href="/products" className="btn btn-secondary">
               <i className="bi bi-arrow-left me-2"></i>
               Volver a Productos
+            </a>
+            <a href="/categories/deactivated" className="btn btn-warning">
+              <i className="bi bi-archive me-2"></i>
+              Desactivadas
             </a>
             <a href="/categories/create" className="btn btn-primary">
               <i className="bi bi-plus-circle me-2"></i>

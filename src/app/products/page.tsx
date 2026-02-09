@@ -48,19 +48,20 @@ export default function ProductsPage() {
 
   const handleDelete = async (product: Product) => {
     const confirmed = await AlertService.confirm(
-      '¿Eliminar producto?',
-      `¿Estás seguro de eliminar "${product.productName}"? Esta acción no se puede deshacer.`,
-      'Sí, eliminar',
+      '¿Desactivar producto?',
+      `¿Estás seguro de desactivar "${product.productName}"? Podrás reactivarlo desde la sección de productos desactivados.`,
+      'Sí, desactivar',
       'Cancelar'
     );
 
     if (confirmed) {
       try {
         await ProductService.deactivateProduct(product.productId!);
-        await AlertService.success('¡Eliminado!', 'El producto ha sido eliminado correctamente');
+        await AlertService.success('¡Desactivado!', 'El producto ha sido desactivado correctamente');
         loadProducts();
       } catch (err) {
-        await AlertService.error('Error', 'No se pudo eliminar el producto');
+        const errorMessage = err instanceof Error ? err.message : 'No se pudo desactivar el producto';
+        await AlertService.error('Error al desactivar', errorMessage);
         console.error(err);
       }
     }

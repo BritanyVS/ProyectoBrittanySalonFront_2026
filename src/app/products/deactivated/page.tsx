@@ -56,7 +56,8 @@ export default function DeactivatedProductsPage() {
         await AlertService.success('¡Reactivado!', 'El producto ha sido reactivado correctamente');
         loadProducts();
       } catch (err) {
-        await AlertService.error('Error', 'No se pudo reactivar el producto');
+        const errorMessage = err instanceof Error ? err.message : 'No se pudo reactivar el producto';
+        await AlertService.error('Error al reactivar', errorMessage);
         console.error(err);
       }
     }
