@@ -43,6 +43,8 @@ export class PaymentService {
 
   static async createPayment(payment: PaymentCreateDto): Promise<Payment> {
     try {
+      console.log('Enviando pago:', JSON.stringify(payment));
+      
       const response = await fetch(`${API_BASE_URL}/payments`, {
         method: 'POST',
         headers: {
@@ -51,9 +53,28 @@ export class PaymentService {
         },
         body: JSON.stringify(payment),
       });
+      
+      console.log('Status response:', response.status);
+      
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Error al crear pago');
+        let errorMessage = 'Error al crear pago';
+        try {
+          const errorText = await response.text();
+          console.log('Error response body:', errorText);
+          
+          // Intentar parsear como JSON
+          if (errorText.trim().startsWith('{')) {
+            const error = JSON.parse(errorText);
+            errorMessage = error.message || error.title || errorMessage;
+          } else {
+            // Es texto plano o HTML
+            errorMessage = errorText || errorMessage;
+          }
+        } catch (e) {
+          console.error('Error parsing error response:', e);
+        }
+        
+        throw new Error(errorMessage);
       }
       return await response.json();
     } catch (error) {

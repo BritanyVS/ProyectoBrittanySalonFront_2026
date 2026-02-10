@@ -38,16 +38,16 @@ export default function EmployeeAppointmentPage() {
       const data = await AppointmentService.getAllAppointments();
       console.log('Citas cargadas:', data);
       console.log('Primera cita completa:', data[0]);
-      
+
       const mappedData = data.map(apt => {
-        const clientName = 
+        const clientName =
           apt.client?.fullName ||
           (apt.client as any)?.Name ||
           (apt as any).clientName ||
           'Cliente sin nombre';
-        
+
         console.log('Cita:', apt.appointmentId, 'Cliente:', clientName, 'Objeto client:', apt.client);
-        
+
         return {
           appointmentId: apt.appointmentId,
           appointmentDate: apt.appointmentDate,
@@ -60,7 +60,7 @@ export default function EmployeeAppointmentPage() {
           clientName: clientName
         };
       });
-      
+
       setAppointments(mappedData);
     } catch (error) {
       AlertService.error('Error al cargar las citas');
@@ -94,19 +94,19 @@ export default function EmployeeAppointmentPage() {
     const dateStr = date.toISOString().split('T')[0];
     return appointments.filter(apt => {
       const aptDate = new Date(apt.appointmentDate).toISOString().split('T')[0];
-    
+
       return aptDate === dateStr;
     });
   };
 
   const getFilteredAppointments = () => {
     return appointments.filter(apt => {
-      const statusMatch = filterStatus === 'all' || 
+      const statusMatch = filterStatus === 'all' ||
         apt.appointmentStatus?.toLowerCase() === filterStatus.toLowerCase();
-      
-      const dateMatch = !filterDate || 
+
+      const dateMatch = !filterDate ||
         new Date(apt.appointmentDate).toISOString().split('T')[0] === filterDate;
-      
+
       return statusMatch && dateMatch;
     });
   };
@@ -163,15 +163,20 @@ export default function EmployeeAppointmentPage() {
   };
 
   const handleFinishAppointment = (appointment: AppointmentReadDto) => {
-    router.push(`/payment/create?appointmentId=${appointment.appointmentId}`);
+    setSelectedAppointment(appointment);
+    setPaymentType('complete');
+    setPartialAmount('');
+    setShowPaymentModal(true);
   };
 
   const handleProcessPayment = async () => {
     if (!selectedAppointment) return;
+
     setProcessingPayment(true);
     try {
       let paymentAmount = selectedAppointment.totalCost;
       let paymentStatus = 'Pagado';
+
       if (paymentType === 'partial') {
         paymentAmount = parseFloat(partialAmount);
         if (!paymentAmount || paymentAmount <= 0 || paymentAmount > selectedAppointment.totalCost) {
@@ -181,6 +186,8 @@ export default function EmployeeAppointmentPage() {
         }
         paymentStatus = 'Abono';
       }
+
+      // Crear el pago
       await PaymentService.createPayment({
         amount: paymentAmount,
         paymentStatus,
@@ -188,23 +195,32 @@ export default function EmployeeAppointmentPage() {
         paymentMethod: 'Efectivo',
         appointmentId: selectedAppointment.appointmentId
       });
-      await AppointmentService.updateAppointment(
+
+      // Si es abono, actualizar el saldo pendiente del cliente
+      if (paymentType === 'partial') {
+        const abono = selectedAppointment.totalCost - paymentAmount;
+        const client = await ClientService.getClientById(selectedAppointment.clientId);
+        const nuevoSaldo = (client.pendingBalance || 0) + abono;
+        await ClientService.updateClientBalance(selectedAppointment.clientId, nuevoSaldo);
+      }
+
+      // Actualizar el estado de la cita a "Completada"
+      await AppointmentService.updateAppointmentStatus(
         selectedAppointment.appointmentId,
-        {
-          appointmentDate: selectedAppointment.appointmentDate,
-          startTime: selectedAppointment.startTime,
-          endTime: selectedAppointment.endTime,
-          appointmentStatus: 'Completada',
-          clientId: selectedAppointment.clientId,
-          services: [], 
-          products: [], 
-          hairLengthOption: null
-        }
+        'Completada'
       );
+
       await loadAppointments();
-      AlertService.success('Cita finalizada exitosamente');
+      await loadPayments();
+
+      const successMessage = paymentType === 'complete'
+        ? 'Pago realizado y cita finalizada exitosamente'
+        : `Abono registrado. Saldo pendiente actualizado: ₡${(selectedAppointment.totalCost - paymentAmount).toLocaleString()}`;
+
+      AlertService.success(successMessage);
       setShowPaymentModal(false);
       setSelectedAppointment(null);
+      setPartialAmount('');
     } catch (error: any) {
       AlertService.error(error.message || 'Error al procesar el pago');
       console.error(error);
@@ -220,7 +236,7 @@ export default function EmployeeAppointmentPage() {
       'Sí, cancelar',
       'No'
     );
-    
+
     if (!confirmed) return;
 
     try {
@@ -239,14 +255,14 @@ export default function EmployeeAppointmentPage() {
   return (
     <>
       <Navbar />
-      <div style={{ 
-        backgroundColor: '#f5ebe0', 
+      <div style={{
+        backgroundColor: '#f5ebe0',
         minHeight: '100vh',
         paddingTop: '80px',
         paddingBottom: '40px'
       }}>
         <div className="container py-4">
-        
+
           <div className="card shadow-sm mb-4" style={{ borderRadius: '15px', border: 'none' }}>
             <div className="card-body">
               <h5 className="mb-3" style={{ color: '#6b4423', fontWeight: '600' }}>
@@ -257,8 +273,8 @@ export default function EmployeeAppointmentPage() {
                   <label className="form-label" style={{ fontWeight: '500', color: '#6b4423' }}>
                     Estado
                   </label>
-                  <select 
-                    className="form-select" 
+                  <select
+                    className="form-select"
                     value={filterStatus}
                     onChange={(e) => setFilterStatus(e.target.value)}
                     style={{ borderRadius: '10px' }}
@@ -273,8 +289,8 @@ export default function EmployeeAppointmentPage() {
                   <label className="form-label" style={{ fontWeight: '500', color: '#6b4423' }}>
                     Fecha
                   </label>
-                  <input 
-                    type="date" 
+                  <input
+                    type="date"
                     className="form-control"
                     value={filterDate}
                     onChange={(e) => setFilterDate(e.target.value)}
@@ -284,7 +300,7 @@ export default function EmployeeAppointmentPage() {
               </div>
               {(filterStatus !== 'all' || filterDate) && (
                 <div className="mt-3">
-                  <button 
+                  <button
                     className="btn btn-sm"
                     onClick={() => {
                       setFilterStatus('all');
@@ -308,14 +324,14 @@ export default function EmployeeAppointmentPage() {
           <div className="row">
             <div className="col-lg-8 mb-4">
               <div className="card shadow-lg" style={{ borderRadius: '20px', border: 'none' }}>
-                <div className="card-header" style={{ 
-                  backgroundColor: '#6b4423', 
+                <div className="card-header" style={{
+                  backgroundColor: '#6b4423',
                   color: 'white',
                   borderRadius: '20px 20px 0 0',
                   padding: '20px'
                 }}>
                   <div className="d-flex justify-content-between align-items-center">
-                    <button 
+                    <button
                       className="btn btn-light btn-sm"
                       onClick={previousMonth}
                       style={{ borderRadius: '50%', width: '40px', height: '40px', padding: '0' }}
@@ -325,7 +341,7 @@ export default function EmployeeAppointmentPage() {
                     <h4 className="mb-0 fw-bold">
                       {monthNames[month]} {year}
                     </h4>
-                    <button 
+                    <button
                       className="btn btn-light btn-sm"
                       onClick={nextMonth}
                       style={{ borderRadius: '50%', width: '40px', height: '40px', padding: '0' }}
@@ -335,11 +351,11 @@ export default function EmployeeAppointmentPage() {
                   </div>
                 </div>
                 <div className="card-body p-3">
-                                   <div className="row g-2 mb-2">
+                  <div className="row g-2 mb-2">
                     {dayNames.map(day => (
                       <div key={day} className="col text-center">
-                        <div style={{ 
-                          fontWeight: '700', 
+                        <div style={{
+                          fontWeight: '700',
                           color: '#6b4423',
                           fontSize: '0.9rem',
                           padding: '8px 0'
@@ -349,7 +365,7 @@ export default function EmployeeAppointmentPage() {
                       </div>
                     ))}
                   </div>
-                  
+
                   <div className="row g-2">
                     {[...Array(startingDayOfWeek)].map((_, i) => (
                       <div key={`empty-${i}`} className="col"></div>
@@ -360,7 +376,7 @@ export default function EmployeeAppointmentPage() {
                       const dayAppointments = getAppointmentsForDate(date);
                       const isSelected = selectedDate?.toDateString() === date.toDateString();
                       const isToday = new Date().toDateString() === date.toDateString();
-                      
+
                       return (
                         <div key={day} className="col">
                           <div
@@ -390,7 +406,7 @@ export default function EmployeeAppointmentPage() {
                               }
                             }}
                           >
-                            <div style={{ 
+                            <div style={{
                               fontWeight: isToday ? '800' : '600',
                               color: isSelected ? 'white' : '#2c1810',
                               fontSize: '1.1rem',
@@ -402,7 +418,7 @@ export default function EmployeeAppointmentPage() {
                             {dayAppointments.length > 0 && (
                               <div className="d-flex flex-column gap-1">
                                 {dayAppointments.slice(0, 2).map((apt) => (
-                                  <div 
+                                  <div
                                     key={apt.appointmentId}
                                     style={{
                                       backgroundColor: getStatusColor(apt.appointmentStatus),
@@ -421,8 +437,8 @@ export default function EmployeeAppointmentPage() {
                                   </div>
                                 ))}
                                 {dayAppointments.length > 2 && (
-                                  <small style={{ 
-                                    color: isSelected ? 'white' : '#6b4423', 
+                                  <small style={{
+                                    color: isSelected ? 'white' : '#6b4423',
                                     fontSize: '0.7rem',
                                     fontWeight: '700',
                                     textAlign: 'center'
@@ -443,15 +459,15 @@ export default function EmployeeAppointmentPage() {
 
             <div className="col-lg-4">
               <div className="card shadow-lg mb-3" style={{ borderRadius: '20px', border: 'none' }}>
-                <div className="card-header" style={{ 
-                  backgroundColor: '#d4b5a0', 
+                <div className="card-header" style={{
+                  backgroundColor: '#d4b5a0',
                   color: '#2c1810',
                   borderRadius: '20px 20px 0 0',
                   padding: '20px'
                 }}>
                   <h5 className="mb-0 fw-bold">
                     <i className="bi bi-calendar-check me-2"></i>
-                    {selectedDate 
+                    {selectedDate
                       ? `${selectedDate.getDate()} de ${monthNames[selectedDate.getMonth()]}`
                       : 'Selecciona un día'}
                   </h5>
@@ -474,23 +490,23 @@ export default function EmployeeAppointmentPage() {
                   ) : (
                     <div>
                       {selectedDayAppointments.map(apt => (
-                        <div 
+                        <div
                           key={apt.appointmentId}
                           className="card mb-3 shadow-sm"
-                          style={{ 
-                            borderRadius: '15px', 
+                          style={{
+                            borderRadius: '15px',
                             border: '2px solid #e8d5c4',
                             overflow: 'hidden'
                           }}
                         >
-                          <div 
+                          <div
                             style={{
                               backgroundColor: getStatusColor(apt.appointmentStatus),
                               padding: '8px 15px'
                             }}
                           >
-                            <span 
-                              style={{ 
+                            <span
+                              style={{
                                 color: 'white',
                                 fontSize: '0.8rem',
                                 fontWeight: '700',
@@ -502,8 +518,8 @@ export default function EmployeeAppointmentPage() {
                             </span>
                           </div>
                           <div className="card-body p-3">
-                            <h6 className="mb-3" style={{ 
-                              color: '#2c1810', 
+                            <h6 className="mb-3" style={{
+                              color: '#2c1810',
                               fontWeight: '700',
                               fontSize: '1.1rem'
                             }}>
@@ -517,8 +533,8 @@ export default function EmployeeAppointmentPage() {
                               </small>
                             </div>
                             <div className="mb-3">
-                              <small style={{ 
-                                color: '#6b4423', 
+                              <small style={{
+                                color: '#6b4423',
                                 fontWeight: '700',
                                 fontSize: '1rem'
                               }}>
@@ -526,7 +542,7 @@ export default function EmployeeAppointmentPage() {
                                 ₡{apt.totalCost.toLocaleString()}
                               </small>
                             </div>
-                            
+
                             {(apt.appointmentStatus === 'Pendiente' || apt.appointmentStatus === 'Scheduled' || apt.appointmentStatus === 'Pending') && (
                               <div className="d-flex gap-2">
                                 <button
@@ -577,9 +593,9 @@ export default function EmployeeAppointmentPage() {
                   </h6>
                   <div className="d-flex flex-column gap-2">
                     <div className="d-flex align-items-center">
-                      <div style={{ 
-                        width: '20px', 
-                        height: '20px', 
+                      <div style={{
+                        width: '20px',
+                        height: '20px',
                         backgroundColor: '#ffc107',
                         borderRadius: '6px',
                         marginRight: '10px',
@@ -588,9 +604,9 @@ export default function EmployeeAppointmentPage() {
                       <span style={{ fontWeight: '600', fontSize: '0.9rem' }}>Pendiente</span>
                     </div>
                     <div className="d-flex align-items-center">
-                      <div style={{ 
-                        width: '20px', 
-                        height: '20px', 
+                      <div style={{
+                        width: '20px',
+                        height: '20px',
                         backgroundColor: '#28a745',
                         borderRadius: '6px',
                         marginRight: '10px',
@@ -599,9 +615,9 @@ export default function EmployeeAppointmentPage() {
                       <span style={{ fontWeight: '600', fontSize: '0.9rem' }}>Completada</span>
                     </div>
                     <div className="d-flex align-items-center">
-                      <div style={{ 
-                        width: '20px', 
-                        height: '20px', 
+                      <div style={{
+                        width: '20px',
+                        height: '20px',
                         backgroundColor: '#dc3545',
                         borderRadius: '6px',
                         marginRight: '10px',
@@ -619,8 +635,8 @@ export default function EmployeeAppointmentPage() {
             <div className="row mt-4">
               <div className="col-12">
                 <div className="card shadow-lg" style={{ borderRadius: '20px', border: 'none' }}>
-                  <div className="card-header" style={{ 
-                    backgroundColor: '#6b4423', 
+                  <div className="card-header" style={{
+                    backgroundColor: '#6b4423',
                     color: 'white',
                     borderRadius: '20px 20px 0 0',
                     padding: '20px'
@@ -642,21 +658,21 @@ export default function EmployeeAppointmentPage() {
                       <div className="row g-3">
                         {filteredAppointments.map(apt => (
                           <div key={apt.appointmentId} className="col-md-6 col-lg-4">
-                            <div 
+                            <div
                               className="card h-100 shadow-sm"
-                              style={{ 
-                                borderRadius: '15px', 
+                              style={{
+                                borderRadius: '15px',
                                 border: '2px solid #e8d5c4'
                               }}
                             >
-                              <div 
+                              <div
                                 style={{
                                   backgroundColor: getStatusColor(apt.appointmentStatus),
                                   padding: '8px 15px'
                                 }}
                               >
-                                <span 
-                                  style={{ 
+                                <span
+                                  style={{
                                     color: 'white',
                                     fontSize: '0.8rem',
                                     fontWeight: '700',
@@ -680,9 +696,9 @@ export default function EmployeeAppointmentPage() {
                                 <div className="mb-2">
                                   <small style={{ color: '#8b6f47' }}>
                                     <i className="bi bi-clock me-1"></i>
-                                    {new Date(apt.startTime).toLocaleTimeString('es-CR', { 
-                                      hour: '2-digit', 
-                                      minute: '2-digit' 
+                                    {new Date(apt.startTime).toLocaleTimeString('es-CR', {
+                                      hour: '2-digit',
+                                      minute: '2-digit'
                                     })}
                                   </small>
                                 </div>
@@ -745,50 +761,222 @@ export default function EmployeeAppointmentPage() {
       </div>
 
       {showPaymentModal && selectedAppointment && (
-        <div 
-          className="modal fade show" 
+        <div
+          className="modal fade show"
           style={{ display: "block", backgroundColor: "rgba(0,0,0,0.5)" }}
         >
-          <div 
-            className="modal-dialog modal-dialog-centered modal-lg" 
+          <div
+            className="modal-dialog modal-dialog-centered modal-lg"
             onClick={e => e.stopPropagation()}
           >
             <div className="modal-content">
-              <div className="modal-header">
-                <h5 className="modal-title">Registrar Pago</h5>
-                <button type="button" className="btn-close" onClick={() => { setShowPaymentModal(false); setSelectedAppointment(null); }}></button>
+              <div className="modal-header" style={{ backgroundColor: '#6b4423', color: 'white' }}>
+                <h5 className="modal-title fw-bold">Finalizar Cita</h5>
+                <button
+                  type="button"
+                  className="btn-close btn-close-white"
+                  onClick={() => {
+                    setShowPaymentModal(false);
+                    setSelectedAppointment(null);
+                    setPartialAmount('');
+                  }}
+                ></button>
               </div>
               <div className="modal-body">
-                <p><strong>Total de la cita:</strong> ${selectedAppointment.totalCost.toFixed(2)}</p>
-                <p><strong>Pagado:</strong> {payments && payments.length > 0 ? payments.filter(p => p.appointmentId === selectedAppointment.appointmentId).reduce((sum, p) => sum + Number(p.amount), 0).toFixed(2) : '0.00'}</p>
-                <p><strong>Saldo pendiente:</strong> {payments && payments.length > 0 ? (selectedAppointment.totalCost - payments.filter(p => p.appointmentId === selectedAppointment.appointmentId).reduce((sum, p) => sum + Number(p.amount), 0)).toFixed(2) : selectedAppointment.totalCost.toFixed(2)}</p>
-                <div className="mb-3">
-                  <label className="form-label">Tipo de pago</label>
-                  <select className="form-select" value={paymentType} onChange={e => setPaymentType(e.target.value as 'complete' | 'partial')}>
-                    <option value="complete">Pago completo</option>
-                    <option value="partial">Abono</option>
-                  </select>
+                <div className="row mb-4">
+                  <div className="col-md-6">
+                    <div className="p-3 rounded" style={{ backgroundColor: '#f5ebe0' }}>
+                      <p className="mb-2 text-muted small">CLIENTE</p>
+                      <p className="fw-bold" style={{ color: '#6b4423', fontSize: '1.1rem' }}>
+                        {selectedAppointment.clientName}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="col-md-6">
+                    <div className="p-3 rounded" style={{ backgroundColor: '#f5ebe0' }}>
+                      <p className="mb-2 text-muted small">TOTAL DE LA CITA</p>
+                      <p className="fw-bold" style={{ color: '#28a745', fontSize: '1.1rem' }}>
+                        ₡{selectedAppointment.totalCost.toLocaleString()}
+                      </p>
+                    </div>
+                  </div>
                 </div>
+
+                <div className="mb-4">
+                  <h6 className="fw-bold mb-3" style={{ color: '#2c1810' }}>
+                    Selecciona cómo deseas procesar el pago:
+                  </h6>
+
+                  <div className="row g-3">
+                    {/* Opción: Pagar Completo */}
+                    <div className="col-md-6">
+                      <div
+                        className="p-3 rounded border-2 cursor-pointer"
+                        style={{
+                          backgroundColor: paymentType === 'complete' ? '#d4f1d4' : '#fafafa',
+                          borderColor: paymentType === 'complete' ? '#28a745' : '#e0e0e0',
+                          cursor: 'pointer',
+                          transition: 'all 0.3s'
+                        }}
+                        onClick={() => {
+                          setPaymentType('complete');
+                          setPartialAmount('');
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.boxShadow = '0 4px 8px rgba(0,0,0,0.1)';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.boxShadow = 'none';
+                        }}
+                      >
+                        <div className="form-check">
+                          <input
+                            className="form-check-input"
+                            type="radio"
+                            name="paymentType"
+                            id="complete"
+                            checked={paymentType === 'complete'}
+                            onChange={() => {
+                              setPaymentType('complete');
+                              setPartialAmount('');
+                            }}
+                          />
+                          <label className="form-check-label fw-bold" htmlFor="complete" style={{ cursor: 'pointer', width: '100%' }}>
+                            <i className="bi bi-check-circle me-2" style={{ color: '#28a745' }}></i>
+                            Pagar Completo
+                          </label>
+                        </div>
+                        <p className="ms-4 mt-2 mb-0 small text-muted">
+                          Se registrará el pago total de ₡{selectedAppointment.totalCost.toLocaleString()}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Opción: Abono */}
+                    <div className="col-md-6">
+                      <div
+                        className="p-3 rounded border-2 cursor-pointer"
+                        style={{
+                          backgroundColor: paymentType === 'partial' ? '#fff3cd' : '#fafafa',
+                          borderColor: paymentType === 'partial' ? '#ffc107' : '#e0e0e0',
+                          cursor: 'pointer',
+                          transition: 'all 0.3s'
+                        }}
+                        onClick={() => setPaymentType('partial')}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.boxShadow = '0 4px 8px rgba(0,0,0,0.1)';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.boxShadow = 'none';
+                        }}
+                      >
+                        <div className="form-check">
+                          <input
+                            className="form-check-input"
+                            type="radio"
+                            name="paymentType"
+                            id="partial"
+                            checked={paymentType === 'partial'}
+                            onChange={() => setPaymentType('partial')}
+                          />
+                          <label className="form-check-label fw-bold" htmlFor="partial" style={{ cursor: 'pointer', width: '100%' }}>
+                            <i className="bi bi-coin me-2" style={{ color: '#ffc107' }}></i>
+                            Abonar
+                          </label>
+                        </div>
+                        <p className="ms-4 mt-2 mb-0 small text-muted">
+                          El restante se sumará al saldo pendiente
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Campo de monto para abono */}
                 {paymentType === 'partial' && (
-                  <div className="mb-3">
-                    <label className="form-label">Monto del abono</label>
-                    <input type="number" className="form-control" min={1} max={selectedAppointment.totalCost - payments.filter(p => p.appointmentId === selectedAppointment.appointmentId).reduce((sum, p) => sum + Number(p.amount), 0)} value={partialAmount} onChange={e => setPartialAmount(e.target.value)} />
+                  <div className="mb-4">
+                    <label className="form-label fw-bold" style={{ color: '#2c1810' }}>
+                      Monto del Abono
+                    </label>
+                    <div className="input-group">
+                      <span className="input-group-text">₡</span>
+                      <input
+                        type="number"
+                        className="form-control"
+                        min={0.01}
+                        max={selectedAppointment.totalCost}
+                        step={0.01}
+                        value={partialAmount}
+                        onChange={(e) => setPartialAmount(e.target.value)}
+                        placeholder="Ingresa el monto"
+                        style={{ borderRadius: '0 8px 8px 0' }}
+                      />
+                    </div>
+                    {partialAmount && (
+                      <div className="mt-3 p-3 rounded" style={{ backgroundColor: '#f9f9f9', border: '1px solid #e0e0e0' }}>
+                        <div className="row">
+                          <div className="col-6">
+                            <p className="small text-muted mb-1">Monto a pagar:</p>
+                            <p className="fw-bold" style={{ color: '#28a745' }}>
+                              ₡{parseFloat(partialAmount).toLocaleString('es-CR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </p>
+                          </div>
+                          <div className="col-6">
+                            <p className="small text-muted mb-1">Saldo pendiente:</p>
+                            <p className="fw-bold" style={{ color: '#dc3545' }}>
+                              ₡{(selectedAppointment.totalCost - parseFloat(partialAmount || '0')).toLocaleString('es-CR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
-              <div className="modal-footer">
-                <button className="btn btn-secondary" onClick={() => { setShowPaymentModal(false); setSelectedAppointment(null); }}>Cancelar</button>
-                <button className="btn btn-primary" onClick={handleProcessPayment} disabled={processingPayment}>{processingPayment ? 'Procesando...' : 'Registrar Pago'}</button>
+              <div className="modal-footer" style={{ borderTop: '1px solid #e0e0e0' }}>
+                <button
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    setShowPaymentModal(false);
+                    setSelectedAppointment(null);
+                    setPartialAmount('');
+                  }}
+                  disabled={processingPayment}
+                >
+                  Cancelar
+                </button>
+                <button
+                  className="btn"
+                  onClick={handleProcessPayment}
+                  disabled={processingPayment || (paymentType === 'partial' && (!partialAmount || parseFloat(partialAmount) <= 0))}
+                  style={{
+                    backgroundColor: '#6b4423',
+                    color: 'white',
+                    fontWeight: '600'
+                  }}
+                >
+                  {processingPayment ? (
+                    <>
+                      <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                      Procesando...
+                    </>
+                  ) : (
+                    <>
+                      <i className="bi bi-check-circle me-2"></i>
+                      {paymentType === 'complete' ? 'Pagar Completo' : 'Registrar Abono'}
+                    </>
+                  )}
+                </button>
               </div>
             </div>
           </div>
         </div>
       )}
 
-        <Footer />
-      </>
-      
-    );
-  }
+      <Footer />
+    </>
+
+  );
+}
 
 

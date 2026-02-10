@@ -5,7 +5,7 @@ export interface Payment {
   paymentDate: string;
   paymentMethod?: string;
   isActive: boolean;
-  appointmentId: number;
+  appointmentId?: number;
 } 
 
 export interface PaymentCreateDto {
@@ -13,7 +13,7 @@ export interface PaymentCreateDto {
   paymentStatus?: string;
   paymentDate?: string;
   paymentMethod?: string;
-  appointmentId: number;
+  appointmentId?: number;
 }
 
 export interface PaymentUpdateDto {

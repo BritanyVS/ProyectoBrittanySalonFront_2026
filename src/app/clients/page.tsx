@@ -8,7 +8,7 @@ import { Footer } from '@/components/layout/Footer';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import { AlertService } from '@/components/common/AlertService';
 import { useRouter } from "next/navigation";
-
+ 
 export default function ClientsPage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
@@ -84,15 +84,8 @@ export default function ClientsPage() {
     setSelectedClient(null);
   };
 
-  const handleUpdatePendingBalance = async (clientId: number, newBalance: number) => {
-    try {
-      await ClientService.updateClientBalance(clientId, newBalance);
-      await AlertService.success('Saldo actualizado', 'El saldo pendiente se actualizó correctamente');
-      loadClients(); 
-    } catch (error) {
-      await AlertService.error('Error', 'No se pudo actualizar el saldo pendiente');
-      console.error(error);
-    }
+  const handleUpdatePendingBalance = (clientId: number) => {
+    router.push(`/clients/payment/${clientId}`);
   };
 
   const filteredClients = clients
@@ -231,7 +224,7 @@ export default function ClientsPage() {
                           </button>
                           <button
                             className="btn btn-sm btn-outline-primary"
-                            onClick={() => handleUpdatePendingBalance(client.clientId!, client.pendingBalance! || 0)}
+                            onClick={() => handleUpdatePendingBalance(client.clientId!)}
                           >
                             <i className="bi bi-plus-circle"></i>
                           </button>

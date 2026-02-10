@@ -9,7 +9,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { AlertService } from "@/components/common/AlertService";
 import { AppointmentService } from "@/services/appointment.service";
 import { ClientService } from "@/services/client.service";
-
+ 
 export default function CreatePaymentPage() {
  const router = useRouter();
  const searchParams = useSearchParams();

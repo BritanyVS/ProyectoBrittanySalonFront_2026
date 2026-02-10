@@ -11,7 +11,7 @@ export class ClientService {
                 headers: {
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${localStorage.getItem('token')}`,
-                },
+                }, 
             });
             if (!response.ok) {
                 throw new Error('Error al obtener clientes');

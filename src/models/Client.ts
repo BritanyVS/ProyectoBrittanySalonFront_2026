@@ -25,7 +25,7 @@ export interface UpdateClientRequest {
   currentPassword?: string;
   newPassword?: string;
 }
-
+ 
 
 export interface ClientResponse {
   success: boolean;
