@@ -164,12 +164,33 @@ export class ProductService {
 
       if (!response.ok) {
         let errorMessage = 'Error al desactivar producto';
+        
         try {
-          const errorData = await response.json();
-          errorMessage = errorData.message || errorData.title || errorMessage;
-        } catch {
-          // Si no se puede parsear el JSON, usar mensaje genérico
+          // Primero intentar leer como texto plano
+          const responseText = await response.text();
+          console.log('Respuesta del backend:', responseText);
+          
+          try {
+            // Intentar parsear como JSON
+            const errorData = JSON.parse(responseText);
+            console.log('Error parseado:', errorData);
+            errorMessage = errorData.message || errorData.title || errorData.error || errorData.Message || errorData;
+          } catch {
+            // Si no es JSON, usar el texto directamente
+            errorMessage = responseText;
+          }
+          
+          // Si el mensaje contiene información sobre citas, asegurarnos de que sea claro
+          const lowerMessage = errorMessage.toLowerCase();
+          if (lowerMessage.includes('cita') || lowerMessage.includes('appointment') || lowerMessage.includes('asociado')) {
+            // Mensaje claro y específico en español
+            errorMessage = 'No se puede desactivar el producto porque está asociado a una o más citas. Debe completar o cancelar las citas relacionadas antes de desactivarlo.';
+          }
+        } catch (parseError) {
+          console.error('Error al leer respuesta:', parseError);
+          errorMessage = 'No se puede desactivar el producto porque está asociado a citas. Debe completar o cancelar las citas relacionadas antes de desactivarlo.';
         }
+        
         throw new Error(errorMessage);
       }
     } catch (error) {

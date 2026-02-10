@@ -61,7 +61,14 @@ export default function ProductsPage() {
         loadProducts();
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : 'No se pudo desactivar el producto';
-        await AlertService.error('Error al desactivar', errorMessage);
+        
+        // Mostrar título más específico si el error es por citas pendientes
+        const title = errorMessage.toLowerCase().includes('citas pendientes') || 
+                      errorMessage.toLowerCase().includes('asociado a citas') ?
+                      'Producto asociado a citas pendientes' : 
+                      'Error al desactivar';
+        
+        await AlertService.error(title, errorMessage);
         console.error(err);
       }
     }
