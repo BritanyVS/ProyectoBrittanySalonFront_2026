@@ -52,6 +52,27 @@ export class AppointmentService {
     }
   }
 
+  static async getAppointmentsByClientId(clientId: number): Promise<Appointment[]> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/appointments/by-client/${clientId}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Error al obtener las citas del cliente');
+      }
+
+      const data = await response.json();
+      return Array.isArray(data) ? data : [];
+    } catch (error) {
+      console.error('Error en getAppointmentsByClientId:', error);
+      throw error;
+    }
+  }
+
   static async getAppointmentById(appointmentId: number): Promise<Appointment> {
     try {
       const response = await fetch(`${API_BASE_URL}/appointments/${appointmentId}`, {

@@ -207,26 +207,30 @@ export default function ClientsPage() {
                           <button
                             className="btn btn-sm btn-outline-info"
                             onClick={() => handleViewClient(client)}
+                            title="Ver detalles"
                           >
                             <i className="bi bi-eye"></i>
                           </button>
                           <a
+                            href={`/appointment/list/by-client/${client.clientId}`}
+                            className="btn btn-sm btn-outline-success"
+                            title="Ver citas"
+                          >
+                            <i className="bi bi-calendar-check"></i>
+                          </a>
+                          <a
                             href={`/clients/update/${client.clientId}`}
                             className="btn btn-sm btn-outline-warning"
+                            title="Editar"
                           >
                             <i className="bi bi-pencil"></i>
                           </a>
                           <button
                             className="btn btn-sm btn-outline-danger"
                             onClick={() => handleDelete(client)}
+                            title="Desactivar"
                           >
                             <i className="bi bi-trash"></i>
-                          </button>
-                          <button
-                            className="btn btn-sm btn-outline-primary"
-                            onClick={() => handleUpdatePendingBalance(client.clientId!)}
-                          >
-                            <i className="bi bi-plus-circle"></i>
                           </button>
                         </div>
                       </td>
