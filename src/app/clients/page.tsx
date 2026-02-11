@@ -230,7 +230,7 @@ export default function ClientsPage() {
                           </button>
                         </div>
                       </td>
-                    </tr>
+                    </tr> 
                   ))
                 )}
               </tbody>

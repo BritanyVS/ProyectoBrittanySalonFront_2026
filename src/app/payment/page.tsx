@@ -25,7 +25,7 @@ export default function PaymentListPage() {
 	const loadPayments = async () => {
 		try {
 			setLoading(true);
-			const data = await PaymentService.getAllPayments();
+			const data = await PaymentService.getPaymentsByStatus(true);
 			setPayments(data);
 		} catch (err) {
 			setError("Error al cargar los pagos");
@@ -35,21 +35,21 @@ export default function PaymentListPage() {
 		}
 	};
 
-	const handleDelete = async (payment: Payment) => {
+	const handleDeactivate = async (payment: Payment) => {
 		const confirmed = await AlertService.confirm(
-			"¿Eliminar pago?",
-			`¿Estás seguro de eliminar el pago de $${payment.amount}? Esta acción no se puede deshacer.`,
-			"Sí, eliminar",
+			"¿Desactivar pago?",
+			`¿Estás seguro de desactivar el pago de ₡${payment.amount}? Esta acción no se puede deshacer.`,
+			"Sí, desactivar",
 			"Cancelar"
 		);
 
 		if (confirmed) {
 			try {
-				await PaymentService.deletePayment(payment.paymentId);
-				await AlertService.success("¡Eliminado!", "El pago ha sido eliminado correctamente");
+				await PaymentService.deactivatePayment(payment.paymentId);
+				await AlertService.success("¡Desactivado!", "El pago ha sido desactivado correctamente");
 				loadPayments();
 			} catch (err) {
-				await AlertService.error("Error", "No se pudo eliminar el pago");
+				await AlertService.error("Error", "No se pudo desactivar el pago");
 				console.error(err);
 			}
 		}
@@ -66,7 +66,6 @@ export default function PaymentListPage() {
 	};
 
 	const filteredPayments = payments
-		.filter((payment) => payment.isActive)
 		.filter((payment) =>
 			payment.paymentMethod?.toLowerCase().includes(searchTerm.toLowerCase()) ||
 			payment.paymentStatus?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -93,6 +92,10 @@ export default function PaymentListPage() {
 				<div className="d-flex justify-content-between align-items-center mb-4">
 					<h1>Pagos</h1>
 					<div className="d-flex gap-2">
+						<a href="/payment/deactivated" className="btn btn-secondary">
+							<i className="bi bi-archive me-2"></i>
+							Desactivados
+						</a>
 						<a href="/payment/create" className="btn btn-primary">
 							<i className="bi bi-plus-circle me-2"></i>
 							Registrar Pago
@@ -149,7 +152,7 @@ export default function PaymentListPage() {
 										<tr key={payment.paymentId}>
 											<td className="fw-bold text-muted">{index + 1}</td>
 											<td>
-												<strong>${payment.amount}</strong>
+												<strong>₡{payment.amount}</strong>
 											</td>
 											<td>
 												<span className={`badge ${payment.paymentStatus === "Pagado" ? "bg-success" : "bg-warning"}`}>
@@ -173,14 +176,12 @@ export default function PaymentListPage() {
 													>
 														<i className="bi bi-pencil"></i>
 													</a>
-													{payment.isActive && (
-														<button
-															className="btn btn-sm btn-outline-danger"
-															onClick={() => handleDelete(payment)}
-														>
-															<i className="bi bi-trash"></i>
-														</button>
-													)}
+													<button
+														className="btn btn-sm btn-outline-danger"
+														onClick={() => handleDeactivate(payment)}
+													>
+														<i className="bi bi-trash"></i>
+													</button>
 												</div>
 											</td>
 										</tr>
@@ -208,7 +209,7 @@ export default function PaymentListPage() {
 								<button className="btn-close btn-close-white" onClick={closeModal} />
 							</div>
 							<div className="modal-body">
-								<h4>Monto: ${selectedPayment.amount}</h4>
+								<h4>Monto: ₡{selectedPayment.amount}</h4>
 								<p><strong>Estado:</strong> {selectedPayment.paymentStatus || "-"}</p>
 								<p><strong>Fecha:</strong> {selectedPayment.paymentDate ? new Date(selectedPayment.paymentDate).toLocaleDateString() : "-"}</p>
 								<p><strong>Método:</strong> {selectedPayment.paymentMethod || "-"}</p>

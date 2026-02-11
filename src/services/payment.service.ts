@@ -22,6 +22,25 @@ export class PaymentService {
     }
   }
 
+  static async getPaymentsByStatus(active: boolean): Promise<Payment[]> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/payments/by-status?active=${active}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
+      });
+      if (!response.ok) {
+        throw new Error('Error al obtener pagos');
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Error en obtener pagos:', error);
+      throw error;
+    }
+  }
+
   static async getPaymentById(paymentId: number): Promise<Payment> {
     try {
       const response = await fetch(`${API_BASE_URL}/payments/${paymentId}`, {
@@ -117,6 +136,24 @@ export class PaymentService {
       }
     } catch (error) {
       console.error('Error en eliminar pago:', error);
+      throw error;
+    }
+  }
+
+  static async deactivatePayment(paymentId: number): Promise<void> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/payments/${paymentId}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
+      });
+      if (!response.ok) {
+        throw new Error('Error al desactivar pago');
+      }
+    } catch (error) {
+      console.error('Error en desactivar pago:', error);
       throw error;
     }
   }
