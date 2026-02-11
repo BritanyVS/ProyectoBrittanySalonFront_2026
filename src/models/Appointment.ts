@@ -5,6 +5,7 @@ export interface Appointment {
   endTime: string;
   appointmentStatus: string;
   totalCost: number;
+  pendingBalance?: number | null;
   clientId: number;
   isActive: boolean;
   hairLengthOption?: number | null;

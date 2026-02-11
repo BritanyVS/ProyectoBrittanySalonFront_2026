@@ -160,4 +160,45 @@ export class AppointmentService {
       throw error;
     }
   }
+
+  static async getPendingBalance(appointmentId: number): Promise<number | null> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/appointments/${appointmentId}/pending-balance`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        console.warn(`No se pudo obtener saldo pendiente para cita ${appointmentId}`);
+        return null;
+      }
+
+      const data = await response.json();
+      return data?.pendingBalance ?? null;
+    } catch (error) {
+      console.warn(`Error en getPendingBalance para cita ${appointmentId}:`, error);
+      return null;
+    }
+  }
+
+  static async updateAppointmentPendingBalance(appointmentId: number, pendingBalance: number): Promise<void> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/appointments/${appointmentId}/pending-balance`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ pendingBalance }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Error al actualizar saldo pendiente de la cita');
+      }
+    } catch (error) {
+      console.error('Error en updateAppointmentPendingBalance:', error);
+      throw error;
+    }
+  }
 }

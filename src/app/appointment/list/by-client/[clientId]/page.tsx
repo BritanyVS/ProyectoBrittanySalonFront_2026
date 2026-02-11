@@ -44,7 +44,15 @@ export default function ClientAppointmentsPage() {
         ClientService.getClientById(clientId)
       ]);
       
-      setAppointments(appointmentsData);
+      // Obtener saldo pendiente para cada cita
+      const appointmentsWithBalance = await Promise.all(
+        appointmentsData.map(async (apt) => ({
+          ...apt,
+          pendingBalance: await AppointmentService.getPendingBalance(apt.appointmentId!)
+        }))
+      );
+      
+      setAppointments(appointmentsWithBalance);
       setClient(clientData);
     } catch (error) {
       console.error('Error al cargar datos:', error);
@@ -105,8 +113,8 @@ export default function ClientAppointmentsPage() {
     }
   };
 
-  const handleUpdatePendingBalance = () => {
-    router.push(`/clients/payment/${clientId}`);
+  const handlePaymentClick = (appointmentId: number) => {
+    router.push(`/appointment/payment/${appointmentId}`);
   };
 
   const getStatusBadgeClass = (status: string) => {
@@ -289,6 +297,7 @@ export default function ClientAppointmentsPage() {
                       <th>Fecha</th>
                       <th>Duración</th>
                       <th>Estado</th>
+                      <th>Saldo pendiente</th>
                       <th>Costo total</th>
                       <th className="text-center">Acciones</th>
                     </tr>
@@ -311,6 +320,9 @@ export default function ClientAppointmentsPage() {
                           </span>
                         </td>
                         <td className="fw-bold">
+                          {appointment.pendingBalance !== null ? `₡${appointment.pendingBalance?.toFixed(2)}` : '-'}
+                        </td>
+                        <td className="fw-bold">
                           ₡{appointment.totalCost?.toFixed(2) || '0.00'}
                         </td>
                         <td>
@@ -325,8 +337,8 @@ export default function ClientAppointmentsPage() {
                             
                             <button
                               className="btn btn-sm btn-outline-primary"
-                              onClick={handleUpdatePendingBalance}
-                              title="Actualizar saldo"
+                              onClick={() => handlePaymentClick(appointment.appointmentId!)}
+                              title="Abonar a esta cita"
                             >
                               <i className="bi bi-cash-coin"></i>
                             </button>
