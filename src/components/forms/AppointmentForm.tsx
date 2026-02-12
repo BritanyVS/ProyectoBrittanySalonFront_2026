@@ -181,7 +181,37 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
       }
 
       if (appointment.products && appointment.products.length > 0) {
-        setSelectedProducts(appointment.products.map(p => ({ productId: p.productId, quantity: 1 })));
+        setSelectedProducts(appointment.products.map(p => ({ 
+          productId: p.productId, 
+          quantity: p.quantity || 1 
+        })));
+        
+        // Cargar los detalles completos de los productos de la cita (incluyendo desactivados)
+        const appointmentProductIds = appointment.products.map(p => p.productId);
+        const appointmentProductDetails = await Promise.all(
+          appointmentProductIds.map(async (productId) => {
+            try {
+              return await ProductService.getProductById(productId);
+            } catch (error) {
+              console.error(`Error al cargar producto ${productId}:`, error);
+              return null;
+            }
+          })
+        );
+        
+        // Filtrar productos que se cargaron exitosamente
+        const validAppointmentProducts = appointmentProductDetails.filter(p => p !== null) as Product[];
+        
+        // Agregar los productos de la cita a la lista de productos usando un Map para evitar duplicados
+        setProducts(prevProducts => {
+          const productsMap = new Map(prevProducts.map(p => [p.productId, p]));
+          validAppointmentProducts.forEach(p => {
+            if (!productsMap.has(p.productId)) {
+              productsMap.set(p.productId, p);
+            }
+          });
+          return Array.from(productsMap.values());
+        });
       }
 
       if (appointment.hairLengthOption) {
@@ -341,17 +371,23 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
   const toggleProductSelection = (productId: number) => {
     const existingProduct = selectedProducts.find(p => p.productId === productId);
     if (existingProduct) {
+      // Eliminar TODAS las entradas del mismo producto
       setSelectedProducts(selectedProducts.filter(p => p.productId !== productId));
     } else {
       setSelectedProducts([...selectedProducts, { productId, quantity: 1 }]);
     }
   };
 
-  const updateProductQuantity = (productId: number, quantity: number) => {
-    if (quantity < 1) return;
-    setSelectedProducts(selectedProducts.map(p => 
-      p.productId === productId ? { ...p, quantity } : p
-    ));
+  const updateProductQuantity = (productId: number, newQuantity: number) => {
+    if (newQuantity < 1) {
+      // Si la cantidad es menor a 1, eliminar todas las entradas del producto
+      setSelectedProducts(selectedProducts.filter(p => p.productId !== productId));
+      return;
+    }
+    
+    // Actualizar: mantener solo una entrada con la cantidad correcta
+    const otherProducts = selectedProducts.filter(p => p.productId !== productId);
+    setSelectedProducts([...otherProducts, { productId, quantity: newQuantity }]);
   };
 
   const validateFullName = (name: string) => {
@@ -447,6 +483,8 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
 
       console.log('DTO completo a enviar:', JSON.stringify(dto, null, 2));
 
+      const totalCost = getTotalCost();
+      
       const dtoPascalCase: any = {
         AppointmentDate: dto.appointmentDate,
         StartTime: dto.startTime,
@@ -455,7 +493,8 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
         ClientId: dto.clientId,
         Services: dto.services,
         Products: productsForBackend,
-        HairLengthOption: dto.hairLengthOption
+        HairLengthOption: dto.hairLengthOption,
+        TotalCost: totalCost
       };
 
       console.log('DTO con PascalCase completo:', JSON.stringify(dtoPascalCase, null, 2));
@@ -496,7 +535,56 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
   };
 
   return (
-    <div className="container-fluid p-0" style={{ backgroundColor: '#f5ebe0', minHeight: '100vh', paddingTop: '80px' }}>
+    <div className="container-fluid p-0" style={{ backgroundColor: '#f5ebe0', minHeight: '100vh', paddingTop: '80px', position: 'relative' }}>
+      {isEditMode && (
+        <button
+          type="button"
+          className="btn"
+          onClick={async () => {
+            const confirmed = await AlertService.confirm(
+              '¿Volver atrás?',
+              'Los cambios no guardados se perderán. ¿Estás seguro de que deseas volver?',
+              'Sí, volver',
+              'Cancelar'
+            );
+            if (confirmed) {
+              const userStr = localStorage.getItem('user');
+              const user = userStr ? JSON.parse(userStr) : null;
+              const userRole = user?.role || 'CLIENT';
+              
+              if (userRole === 'EMPLOYEE') {
+                router.push('/appointment/list/employee');
+              } else {
+                router.push('/appointment/list/client');
+              }
+            }
+          }}
+          style={{
+            position: 'absolute',
+            top: '20px',
+            left: '20px',
+            backgroundColor: '#6c757d',
+            color: 'white',
+            padding: '10px 20px',
+            borderRadius: '8px',
+            fontSize: '0.95rem',
+            fontWeight: '500',
+            border: 'none',
+            transition: 'all 0.3s ease',
+            zIndex: 1000,
+            boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
+          }}
+          onMouseOver={(e) => {
+            e.currentTarget.style.backgroundColor = '#5a6268';
+          }}
+          onMouseOut={(e) => {
+            e.currentTarget.style.backgroundColor = '#6c757d';
+          }}
+        >
+          <i className="bi bi-arrow-left me-2"></i>
+          Volver
+        </button>
+      )}
       {loadingData ? (
         <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '60vh' }}>
           <div className="spinner-border" style={{ color: '#6b4423' }} role="status">
@@ -597,9 +685,19 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
               overflowY: 'auto',
               paddingRight: '5px'
             }}>
-              {products.map(product => {
-                const selectedProduct = selectedProducts.find(p => p.productId === product.productId);
-                const isSelected = !!selectedProduct;
+              {products
+                .filter(product => {
+                  // Mostrar solo productos activos, EXCEPTO si ya están seleccionados en la cita
+                  const isSelectedInAppointment = selectedProducts.some(sp => sp.productId === product.productId);
+                  return product.isActive || isSelectedInAppointment;
+                })
+                .map(product => {
+                // Agrupar todas las entradas del mismo producto y sumar cantidades
+                const productEntries = selectedProducts.filter(p => p.productId === product.productId);
+                const totalQuantity = productEntries.reduce((sum, p) => sum + p.quantity, 0);
+                const isSelected = productEntries.length > 0;
+                const selectedProduct = isSelected ? { productId: product.productId, quantity: totalQuantity } : null;
+                const isInactive = !product.isActive;
                 return (
                   <div 
                     key={product.productId}
@@ -608,6 +706,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                       borderRadius: '12px',
                       border: isSelected ? '2px solid #6b4423' : '1px solid #d4b5a0',
                       backgroundColor: isSelected ? '#fff8f0' : 'white',
+                      opacity: isInactive ? 0.7 : 1,
                       transition: 'all 0.3s ease'
                     }}
                   >
@@ -620,7 +719,8 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                             width: '70px',
                             height: '70px',
                             objectFit: 'cover',
-                            borderRadius: '8px'
+                            borderRadius: '8px',
+                            filter: isInactive ? 'grayscale(50%)' : 'none'
                           }}
                         />
                         <div className="flex-grow-1 d-flex flex-column justify-content-between">
@@ -658,7 +758,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                               <div className="d-flex align-items-center border rounded" style={{ backgroundColor: 'white' }}>
                                 <button
                                   type="button"
-                                  onClick={() => updateProductQuantity(product.productId!, selectedProduct.quantity - 1)}
+                                  onClick={() => updateProductQuantity(product.productId!, selectedProduct!.quantity - 1)}
                                   className="btn btn-sm px-2 py-0"
                                   style={{ 
                                     color: '#6b4423',
@@ -670,28 +770,35 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                                 </button>
                                 <input
                                   type="number"
-                                  value={selectedProduct.quantity}
+                                  value={selectedProduct!.quantity}
                                   onChange={(e) => {
-                                    const val = parseInt(e.target.value);
-                                    if (val >= 1) updateProductQuantity(product.productId!, val);
+                                    if (!isInactive) {
+                                      const val = parseInt(e.target.value);
+                                      if (val >= 1) updateProductQuantity(product.productId!, val);
+                                    }
                                   }}
+                                  disabled={isInactive}
                                   style={{
                                     width: '45px',
                                     textAlign: 'center',
                                     border: 'none',
                                     fontSize: '0.9rem',
-                                    fontWeight: '600'
+                                    fontWeight: '600',
+                                    backgroundColor: isInactive ? '#f0f0f0' : 'white',
+                                    cursor: isInactive ? 'not-allowed' : 'text'
                                   }}
                                   min="1"
                                 />
                                 <button
                                   type="button"
-                                  onClick={() => updateProductQuantity(product.productId!, selectedProduct.quantity + 1)}
+                                  onClick={() => updateProductQuantity(product.productId!, selectedProduct!.quantity + 1)}
+                                  disabled={isInactive}
                                   className="btn btn-sm px-2 py-0"
                                   style={{ 
-                                    color: '#6b4423',
+                                    color: isInactive ? '#ccc' : '#6b4423',
                                     border: 'none',
-                                    fontSize: '1.2rem'
+                                    fontSize: '1.2rem',
+                                    cursor: isInactive ? 'not-allowed' : 'pointer'
                                   }}
                                 >
                                   +
@@ -718,19 +825,21 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                             <button
                               type="button"
                               onClick={() => toggleProductSelection(product.productId!)}
+                              disabled={isInactive}
                               className="btn btn-sm w-100 mt-1"
                               style={{
-                              backgroundColor: '#6b4423',
+                              backgroundColor: isInactive ? '#ccc' : '#6b4423',
                               color: 'white',
                               fontSize: '0.75rem',
                               padding: '4px 8px',
                               borderRadius: '6px',
                               border: 'none',
-                              fontWeight: '500'
+                              fontWeight: '500',
+                              cursor: isInactive ? 'not-allowed' : 'pointer'
                             }}
                           >
                             <i className="bi bi-check-circle me-1"></i>
-                            Seleccionar
+                            {isInactive ? 'No disponible' : 'Seleccionar'}
                           </button>
                           )}
                         </div>
@@ -1135,20 +1244,33 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                       {selectedProducts.length > 0 && (
                         <div className="mb-3">
                           <p className="mb-2" style={{ color: '#6b4423', fontWeight: '600', fontSize: '0.9rem' }}>Productos Seleccionados:</p>
-                          {selectedProducts.map((item) => {
-                            const product = products.find(p => p.productId === item.productId);
-                            if (!product) return null;
-                            return (
-                              <div key={`product-desglose-${item.productId}`} className="d-flex justify-content-between mb-1" style={{ fontSize: '0.85rem' }}>
-                                <span style={{ color: '#2c1810' }}>
-                                  {product.productName} x{item.quantity}
-                                </span>
-                                <span style={{ color: '#6b4423' }}>
-                                  ₡{(product.price * item.quantity).toLocaleString()}
-                                </span>
-                              </div>
-                            );
-                          })}
+                          {(() => {
+                            // Agrupar productos por productId y sumar cantidades
+                            const groupedProducts = selectedProducts.reduce((acc, item) => {
+                              const existing = acc.find(p => p.productId === item.productId);
+                              if (existing) {
+                                existing.quantity += item.quantity;
+                              } else {
+                                acc.push({ productId: item.productId, quantity: item.quantity });
+                              }
+                              return acc;
+                            }, [] as { productId: number; quantity: number }[]);
+
+                            return groupedProducts.map((item) => {
+                              const product = products.find(p => p.productId === item.productId);
+                              if (!product) return null;
+                              return (
+                                <div key={`product-desglose-${item.productId}`} className="d-flex justify-content-between mb-1" style={{ fontSize: '0.85rem' }}>
+                                  <span style={{ color: '#2c1810' }}>
+                                    {product.productName} x{item.quantity}
+                                  </span>
+                                  <span style={{ color: '#6b4423' }}>
+                                    ₡{(product.price * item.quantity).toLocaleString()}
+                                  </span>
+                                </div>
+                              );
+                            });
+                          })()}
                           <div className="d-flex justify-content-between mt-2 pt-2" style={{ borderTop: '1px solid #6b4423', fontWeight: '600', fontSize: '0.9rem' }}>
                             <span style={{ color: '#2c1810' }}>Subtotal Productos:</span>
                             <span style={{ color: '#6b4423' }}>

@@ -23,6 +23,7 @@ export interface Appointment {
   products?: {
     productId: number;
     productName: string;
+    quantity?: number;
   }[];
 }
 
