@@ -181,11 +181,8 @@ export class ClientService {
             if (!response.ok) {
                 throw new Error('Error al desactivar cliente');
             }
-
-            // Verificar si hay contenido antes de parsear JSON
             const text = await response.text();
             if (!text) {
-                // Si no hay respuesta, retornar objeto básico
                 return { clientId, isActive: false } as unknown as Client;
             }
 
@@ -199,6 +196,7 @@ export class ClientService {
 
     static async updateClientBalance(clientId: number, pendingBalance: number): Promise<void> {
         try {
+            
             const response = await fetch(
                 `${API_BASE_URL}/clients/${clientId}/balance`,
                 {
@@ -211,10 +209,16 @@ export class ClientService {
                 }
             );
 
+            console.log(`Respuesta del servidor: ${response.status} ${response.statusText}`);
+
             if (!response.ok) {
                 const text = await response.text();
-                throw new Error(text || 'Error al actualizar el saldo del cliente');
+                console.error(` Error en respuesta:`, text);
+                throw new Error(text || `HTTP ${response.status}: Error al actualizar el saldo del cliente`);
             }
+            
+            const responseData = await response.text();
+            
         } catch (error) {
             console.error('Error en updateClientBalance:', error);
             throw error;

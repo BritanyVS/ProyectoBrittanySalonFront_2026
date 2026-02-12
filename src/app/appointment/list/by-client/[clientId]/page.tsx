@@ -36,6 +36,20 @@ export default function ClientAppointmentsPage() {
     }
   }, []);
 
+  // Recargar datos cuando la página vuelve a estar visible
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        loadData();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [clientId]);
+
   const loadData = async () => {
     setLoading(true);
     try {

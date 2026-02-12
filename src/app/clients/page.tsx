@@ -88,6 +88,10 @@ export default function ClientsPage() {
     router.push(`/clients/payment/${clientId}`);
   };
 
+  const handleViewAppointments = (clientId: number) => {
+    router.push(`/appointment/list/by-client/${clientId}`);
+  };
+
   const filteredClients = clients
     .filter(client => client.isActive)
     .filter(client =>
@@ -207,26 +211,30 @@ export default function ClientsPage() {
                           <button
                             className="btn btn-sm btn-outline-info"
                             onClick={() => handleViewClient(client)}
+                            title="Ver detalles"
                           >
                             <i className="bi bi-eye"></i>
                           </button>
                           <a
                             href={`/clients/update/${client.clientId}`}
                             className="btn btn-sm btn-outline-warning"
+                            title="Editar cliente"
                           >
                             <i className="bi bi-pencil"></i>
                           </a>
                           <button
                             className="btn btn-sm btn-outline-danger"
                             onClick={() => handleDelete(client)}
+                            title="Desactivar cliente"
                           >
                             <i className="bi bi-trash"></i>
                           </button>
                           <button
                             className="btn btn-sm btn-outline-primary"
-                            onClick={() => handleUpdatePendingBalance(client.clientId!)}
+                            onClick={() => handleViewAppointments(client.clientId!)}
+                            title="Ver citas"
                           >
-                            <i className="bi bi-plus-circle"></i>
+                            <i className="bi bi-calendar-check"></i>
                           </button>
                         </div>
                       </td>

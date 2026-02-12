@@ -201,4 +201,26 @@ export class AppointmentService {
       throw error;
     }
   }
+
+  static async getPendingBalanceClient(appointmentId: number): Promise<number | null> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/appointments/${appointmentId}/pending-balance-client`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        console.warn(`No se pudo obtener saldo del cliente para cita ${appointmentId}`);
+        return null;
+      }
+
+      const data = await response.json();
+      return data?.pendingBalance ?? null;
+    } catch (error) {
+      console.warn(`Error en getPendingBalanceClient para cita ${appointmentId}:`, error);
+      return null;
+    }
+  }
 }
