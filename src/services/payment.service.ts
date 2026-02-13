@@ -60,6 +60,25 @@ export class PaymentService {
     }
   }
 
+  static async getPaymentsByClientId(clientId: number): Promise<Payment[]> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/payments/by-client/${clientId}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
+      });
+      if (!response.ok) {
+        throw new Error('Error al obtener pagos del cliente');
+      }
+      return await response.json();
+    } catch (error) {
+      console.error('Error en obtener pagos del cliente:', error);
+      throw error;
+    }
+  }
+
   static async createPayment(payment: PaymentCreateDto): Promise<Payment> {
     try {
       console.log('Enviando pago:', JSON.stringify(payment));

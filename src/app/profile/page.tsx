@@ -496,26 +496,6 @@ export default function ProfilePage() {
                     </div>
                   )}
 
-                  {user.role === 'CLIENT' && user.pendingBalance !== null && user.pendingBalance !== undefined && (
-                    <div className="mb-4 p-3" style={{ 
-                      backgroundColor: '#f8f9fa',
-                      borderRadius: '12px',
-                      border: '2px solid #e8d5c4'
-                    }}>
-                      <label className="form-label mb-2 fw-bold" style={{ color: '#6b4423', fontSize: '0.85rem' }}>
-                        <i className="bi bi-cash-coin me-2"></i>
-                        Saldo Pendiente
-                      </label>
-                      <p className="mb-0" style={{ 
-                        fontSize: '1.3rem',
-                        color: user.pendingBalance > 0 ? '#dc3545' : '#28a745',
-                        fontWeight: 'bold'
-                      }}>
-                        ${user.pendingBalance.toFixed(2)}
-                      </p>
-                    </div>
-                  )}
-
 
                   <div className="mb-4 p-3" style={{ 
                     backgroundColor: '#f8f9fa',

@@ -75,7 +75,7 @@ export const Navbar: React.FC = () => {
                   <Link className="nav-link px-3" href={getAppointmentsLink()}>Citas</Link>
                 </li>
                 <li className="nav-item">
-                  <a className="nav-link px-3" href="#pagos">Pagos</a>
+                  <Link className="nav-link px-3" href="/my-payments">Pagos</Link>
                 </li>
               </>
             ) : (

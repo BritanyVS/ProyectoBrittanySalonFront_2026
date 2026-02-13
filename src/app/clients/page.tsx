@@ -161,7 +161,6 @@ export default function ClientsPage() {
                   <th>Cliente</th>
                   <th>Email</th>
                   <th>Teléfono</th>
-                  <th>Saldo pendiente</th>
                   <th>Estado</th>
                   <th className="text-center">Acciones</th>
                 </tr>
@@ -199,11 +198,6 @@ export default function ClientsPage() {
                       <td>{client.email}</td>
                       <td>{client.phone || '-'}</td>
                       <td>
-                        <span className="badge bg-secondary">
-                          {client.pendingBalance ?? 'Sin saldo'}
-                        </span>
-                      </td>
-                      <td>
                         <span className="badge bg-success">Activo</span>
                       </td>
                       <td>
@@ -235,6 +229,13 @@ export default function ClientsPage() {
                             title="Ver citas"
                           >
                             <i className="bi bi-calendar-check"></i>
+                          </button>
+                          <button
+                            className="btn btn-sm btn-outline-success"
+                            onClick={() => router.push(`/clients/payments/${client.clientId!}`)}
+                            title="Ver pagos"
+                          >
+                            <i className="bi bi-receipt"></i>
                           </button>
                         </div>
                       </td>
