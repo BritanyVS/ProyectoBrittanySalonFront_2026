@@ -201,4 +201,67 @@ export class AppointmentService {
       throw error;
     }
   }
+
+  static async checkTimeSlotAvailability(
+    startTime: string, 
+    endTime: string, 
+    serviceIds: number[],
+    excludeAppointmentId?: number
+  ): Promise<{ available: boolean; conflicts?: { serviceName: string; serviceId: number }[] }> {
+    try {
+      // Obtener todas las citas activas
+      const allAppointments = await this.getAllAppointments();
+      
+      const requestStart = new Date(startTime);
+      const requestEnd = new Date(endTime);
+      
+      const conflicts: { serviceName: string; serviceId: number; conflictStart: Date; conflictEnd: Date }[] = [];
+      
+      for (const appointment of allAppointments) {
+        // Excluir la cita que se está editando
+        if (excludeAppointmentId && appointment.appointmentId === excludeAppointmentId) {
+          continue;
+        }
+        
+        // Solo revisar citas activas y no canceladas
+        if (!appointment.isActive || appointment.appointmentStatus === 'Cancelada') {
+          continue;
+        }
+        
+        const appointmentStart = new Date(appointment.startTime);
+        const appointmentEnd = new Date(appointment.endTime);
+        
+        // Verificar si hay solapamiento de horarios
+        const hasTimeOverlap = requestStart < appointmentEnd && requestEnd > appointmentStart;
+        
+        if (hasTimeOverlap && appointment.services) {
+          // Verificar si alguno de los servicios solicitados está en esta cita
+          for (const service of appointment.services) {
+            if (serviceIds.includes(service.serviceId)) {
+              const existingConflict = conflicts.find(c => c.serviceId === service.serviceId);
+              if (!existingConflict) {
+                conflicts.push({
+                  serviceName: service.serviceName,
+                  serviceId: service.serviceId,
+                  conflictStart: appointmentStart,
+                  conflictEnd: appointmentEnd
+                });
+              }
+            }
+          }
+        }
+      }
+      
+      return {
+        available: conflicts.length === 0,
+        conflicts: conflicts.length > 0 ? conflicts.map(c => ({ 
+          serviceName: c.serviceName, 
+          serviceId: c.serviceId 
+        })) : undefined
+      };
+    } catch (error) {
+      console.error('Error en checkTimeSlotAvailability:', error);
+      throw error;
+    }
+  }
 }

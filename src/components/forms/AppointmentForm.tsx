@@ -50,9 +50,59 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
   
   const [touched, setTouched] = useState<{[key: string]: boolean}>({});
   
+  // Validación de conflictos de horario
+  const [timeConflicts, setTimeConflicts] = useState<{ serviceName: string; serviceId: number }[]>([]);
+  const [checkingAvailability, setCheckingAvailability] = useState(false);
+  const [validatingNextStep, setValidatingNextStep] = useState(false);
+  
+  // Sistema de pasos
+  const [currentStep, setCurrentStep] = useState(1);
+  const totalSteps = 4;
+  
   const pad = (n: number) => String(n).padStart(2, '0');
   const formatLocalDateTime = (d: Date) => {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  };
+
+  // Funciones de cálculo que se usan en múltiples lugares
+  const getHairServiceCount = () => {
+    return selectedServices.filter(s => s.serviceType?.toLowerCase() === 'cabello').length;
+  };
+
+  const getHairLengthCostPerService = () => {
+    if (!hairLength) return 0;
+    const costs = [5000, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000];
+    return costs[hairLength - 1] || 0;
+  };
+
+  const getHairLengthCost = () => {
+    return getHairLengthCostPerService() * getHairServiceCount();
+  };
+
+  const getHairLengthDurationPerService = () => {
+    if (!hairLength) return 0;
+    return hairLength * 10; 
+  };
+
+  const getHairLengthDuration = () => {
+    return getHairLengthDurationPerService() * getHairServiceCount();
+  };
+
+  const getProductsCost = () => {
+    return selectedProducts.reduce((total, item) => {
+      const product = products.find(p => p.productId === item.productId);
+      return total + (product?.price || 0) * item.quantity;
+    }, 0);
+  };
+
+  const getTotalCost = () => {
+    const servicesCost = selectedServices.reduce((total, service) => total + (service.price || 0), 0);
+    return servicesCost + getHairLengthCost() + getProductsCost();
+  };
+
+  const getTotalDuration = () => {
+    const servicesDuration = selectedServices.reduce((total, service) => total + (service.durationMinutes || 0), 0);
+    return servicesDuration + getHairLengthDuration();
   };
 
   const generateTimeSlots = (startHour: number, endHour: number) => {
@@ -244,6 +294,50 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     }
   }, [services, isEditMode, editId]);
 
+  // Validar disponibilidad de horario en tiempo real
+  useEffect(() => {
+    const validateTimeSlot = async () => {
+      // Solo validar si tenemos fecha, hora y al menos un servicio
+      if (!formData.date || !formData.time || selectedServices.length === 0) {
+        setTimeConflicts([]);
+        return;
+      }
+
+      setCheckingAvailability(true);
+      
+      try {
+        const appointmentDateTime = new Date(`${formData.date}T${formData.time}:00`);
+        const totalDurationMinutes = getTotalDuration();
+        const endDateTime = new Date(appointmentDateTime.getTime() + totalDurationMinutes * 60000);
+        
+        const serviceIds = selectedServices.map(s => s.serviceId!);
+        const excludeAppointmentId = isEditMode && editId ? parseInt(editId) : undefined;
+        
+        const result = await AppointmentService.checkTimeSlotAvailability(
+          formatLocalDateTime(appointmentDateTime),
+          formatLocalDateTime(endDateTime),
+          serviceIds,
+          excludeAppointmentId
+        );
+        
+        if (!result.available && result.conflicts) {
+          setTimeConflicts(result.conflicts);
+        } else {
+          setTimeConflicts([]);
+        }
+      } catch (error) {
+        console.error('Error al validar disponibilidad:', error);
+        setTimeConflicts([]);
+      } finally {
+        setCheckingAvailability(false);
+      }
+    };
+
+    // Debounce para no hacer muchas peticiones
+    const timeoutId = setTimeout(validateTimeSlot, 500);
+    return () => clearTimeout(timeoutId);
+  }, [formData.date, formData.time, selectedServices, isEditMode, editId]);
+
   const loadSelectedServicesForEdit = async (appointmentId: number) => {
     try {
       const appointment = await AppointmentService.getAppointmentById(appointmentId);
@@ -310,46 +404,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
 
   const hasHairService = () => {
     return selectedServices.some(s => s.serviceType?.toLowerCase() === 'cabello');
-  };
-
-  const getHairServiceCount = () => {
-    return selectedServices.filter(s => s.serviceType?.toLowerCase() === 'cabello').length;
-  };
-
-  const getHairLengthCostPerService = () => {
-    if (!hairLength) return 0;
-    const costs = [5000, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000];
-    return costs[hairLength - 1] || 0;
-  };
-
-  const getHairLengthCost = () => {
-    return getHairLengthCostPerService() * getHairServiceCount();
-  };
-
-  const getHairLengthDurationPerService = () => {
-    if (!hairLength) return 0;
-    return hairLength * 10; 
-  };
-
-  const getHairLengthDuration = () => {
-    return getHairLengthDurationPerService() * getHairServiceCount();
-  };
-
-  const getProductsCost = () => {
-    return selectedProducts.reduce((total, item) => {
-      const product = products.find(p => p.productId === item.productId);
-      return total + (product?.price || 0) * item.quantity;
-    }, 0);
-  };
-
-  const getTotalCost = () => {
-    const servicesCost = selectedServices.reduce((total, service) => total + (service.price || 0), 0);
-    return servicesCost + getHairLengthCost() + getProductsCost();
-  };
-
-  const getTotalDuration = () => {
-    const servicesDuration = selectedServices.reduce((total, service) => total + (service.durationMinutes || 0), 0);
-    return servicesDuration + getHairLengthDuration();
   };
 
   const moveServiceUp = (index: number) => {
@@ -422,8 +476,185 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     return '';
   };
 
+  // Funciones para navegación entre pasos
+  const validateStep1 = () => {
+    if (!formData.date || !formData.time) {
+      setTouched({
+        date: true,
+        time: true,
+        services: true
+      });
+      AlertService.error('Por favor completa la fecha y hora');
+      return false;
+    }
+
+    if (selectedServices.length === 0) {
+      setTouched(prev => ({ ...prev, services: true }));
+      AlertService.error('Debes seleccionar al menos un servicio');
+      return false;
+    }
+
+    // Validar conflictos de horario
+    if (timeConflicts.length > 0) {
+      const conflictList = timeConflicts.map(c => c.serviceName).join(', ');
+      AlertService.error(
+        `Los siguientes servicios no están disponibles en el horario seleccionado: ${conflictList}. Por favor elige otro horario o servicios diferentes.`
+      );
+      return false;
+    }
+
+    const timeValidation = validateAppointmentTime();
+    if (!timeValidation.valid) {
+      AlertService.error(timeValidation.message);
+      return false;
+    }
+
+    return true;
+  };
+
+  const validateStep2 = () => {
+    if (hasHairService() && !hairLength) {
+      AlertService.error('Por favor selecciona el largo de tu cabello');
+      return false;
+    }
+    return true;
+  };
+
+  const nextStep = async () => {
+    if (currentStep === 1 && !validateStep1()) {
+      return;
+    }
+    if (currentStep === 2 && !validateStep2()) {
+      return;
+    }
+    
+    // Validación especial para ir del paso 3 al paso 4 (resumen)
+    if (currentStep === 3) {
+      console.log('📋 Validando disponibilidad antes de mostrar resumen (paso 4)...');
+      
+      // Hacer validación directa en el servidor (no confiar solo en el estado)
+      if (!formData.date || !formData.time || selectedServices.length === 0) {
+        console.warn('❌ Faltan datos para validar');
+        return;
+      }
+      
+      setValidatingNextStep(true);
+      
+      try {
+        const appointmentDateTime = new Date(`${formData.date}T${formData.time}:00`);
+        const totalDurationMinutes = getTotalDuration();
+        const endDateTime = new Date(appointmentDateTime.getTime() + totalDurationMinutes * 60000);
+        const serviceIds = selectedServices.map(s => s.serviceId!);
+        const excludeAppointmentId = isEditMode && editId ? parseInt(editId) : undefined;
+        
+        console.log('Verificando disponibilidad...');
+        const result = await AppointmentService.checkTimeSlotAvailability(
+          formatLocalDateTime(appointmentDateTime),
+          formatLocalDateTime(endDateTime),
+          serviceIds,
+          excludeAppointmentId
+        );
+        
+        console.log('Resultado validación:', result);
+        
+        if (!result.available && result.conflicts) {
+          const conflictList = result.conflicts.map(c => c.serviceName).join(', ');
+          console.warn('❌ CONFLICTOS ENCONTRADOS AL PASAR A PASO 4:', conflictList);
+          setValidatingNextStep(false);
+          AlertService.error(
+            `Los siguientes servicios no están disponibles en el horario seleccionado: ${conflictList}. Por favor elige otro horario o servicios diferentes.`
+          );
+          console.log('🔙 Devolviendo al paso 1');
+          setCurrentStep(1);
+          return;
+        }
+        
+        console.log('✅ Sin conflictos, mostrando paso 4');
+        setValidatingNextStep(false);
+      } catch (error) {
+        console.error('Error al validar:', error);
+        setValidatingNextStep(false);
+        AlertService.error('Error al validar disponibilidad. Intenta nuevamente.');
+        return;
+      }
+    }
+    
+    if (currentStep < totalSteps) {
+      console.log(`⏭️ Avanzando del paso ${currentStep} al paso ${currentStep + 1}`);
+      setCurrentStep(currentStep + 1);
+    }
+  };
+
+  const prevStep = () => {
+    if (currentStep > 1) {
+      setCurrentStep(currentStep - 1);
+    }
+  };
+
+  const goToStep = async (step: number) => {
+    if (step === currentStep) return;
+    
+    if (step > currentStep) {
+      // Validar pasos intermedios antes de avanzar
+      if (currentStep === 1 && !validateStep1()) return;
+      if (currentStep === 2 && step >= 3 && !validateStep2()) return;
+      
+      // Validación especial para ir al paso 4 (resumen) desde cualquier paso
+      if (step === 4) {
+        console.log('📋 Intentando ir al paso 4 desde paso', currentStep);
+        
+        if (!formData.date || !formData.time || selectedServices.length === 0) {
+          console.warn('❌ Faltan datos para validar');
+          AlertService.error('Por favor completa fecha, hora y servicios antes de continuar');
+          return;
+        }
+        
+        try {
+          const appointmentDateTime = new Date(`${formData.date}T${formData.time}:00`);
+          const totalDurationMinutes = getTotalDuration();
+          const endDateTime = new Date(appointmentDateTime.getTime() + totalDurationMinutes * 60000);
+          const serviceIds = selectedServices.map(s => s.serviceId!);
+          const excludeAppointmentId = isEditMode && editId ? parseInt(editId) : undefined;
+          
+          console.log('Verificando disponibilidad para ir a paso 4...');
+          const result = await AppointmentService.checkTimeSlotAvailability(
+            formatLocalDateTime(appointmentDateTime),
+            formatLocalDateTime(endDateTime),
+            serviceIds,
+            excludeAppointmentId
+          );
+          
+          console.log('Resultado:', result);
+          
+          if (!result.available && result.conflicts) {
+            const conflictList = result.conflicts.map(c => c.serviceName).join(', ');
+            console.warn('❌ NO SE PUEDE IR A PASO 4 - CONFLICTOS:', conflictList);
+            AlertService.error(
+              `Los siguientes servicios no están disponibles en el horario seleccionado: ${conflictList}. Por favor elige otro horario o servicios diferentes.`
+            );
+            console.log('🔙 Devolviendo al paso 1');
+            setCurrentStep(1);
+            return;
+          }
+          console.log('✅ Sin conflictos, navegando a paso 4');
+        } catch (error) {
+          console.error('Error al validar:', error);
+          AlertService.error('Error al validar disponibilidad. Intenta nuevamente.');
+          return;
+        }
+      }
+    }
+    
+    setCurrentStep(step);
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    
+    // Solo permitir submit en el último paso
+    if (currentStep !== totalSteps) {
+      return;
+    }
     
     if (!formData.date || !formData.time) {
       setTouched({
@@ -446,6 +677,16 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
       return;
     }
 
+    // VALIDACIÓN FINAL: Verificar conflictos una última vez antes de crear
+    if (timeConflicts.length > 0) {
+      const conflictList = timeConflicts.map(c => c.serviceName).join(', ');
+      AlertService.error(
+        `⚠️ Los siguientes servicios no están disponibles en el horario seleccionado: ${conflictList}. Por favor regresa al paso 1 y elige otro horario o servicios diferentes.`
+      );
+      setCurrentStep(1);
+      return;
+    }
+
     const timeValidation = validateAppointmentTime();
     if (!timeValidation.valid) {
       AlertService.error(timeValidation.message);
@@ -456,19 +697,39 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
 
     try {
       const appointmentDateTime = new Date(`${formData.date}T${formData.time}:00`);
-
       const totalDurationMinutes = getTotalDuration();
       const endDateTime = new Date(appointmentDateTime.getTime() + totalDurationMinutes * 60000);
 
-      console.log('selectedProducts:', selectedProducts);
+      // VALIDACIÓN FINAL EN SERVIDOR: Verificar conflictos una última vez
+      console.log('🔒 Validación final de disponibilidad antes de crear/actualizar...');
+      const serviceIds = selectedServices.map(s => s.serviceId!);
+      const excludeAppointmentId = isEditMode && editId ? parseInt(editId) : undefined;
       
+      const finalCheck = await AppointmentService.checkTimeSlotAvailability(
+        formatLocalDateTime(appointmentDateTime),
+        formatLocalDateTime(endDateTime),
+        serviceIds,
+        excludeAppointmentId
+      );
+
+      if (!finalCheck.available && finalCheck.conflicts) {
+        console.warn('❌ CONFLICTO DETECTADO EN VALIDACIÓN FINAL - NO CREANDO CITA');
+        const conflictList = finalCheck.conflicts.map(c => c.serviceName).join(', ');
+        setLoading(false);
+        AlertService.error(
+          `⚠️ El horario ya no está disponible. Los servicios "${conflictList}" han sido reservados por otro cliente. Por favor selecciona otro horario.`
+        );
+        // Devolver al paso 1
+        setCurrentStep(1);
+        return;
+      }
+
+      console.log('✅ Horario confirmado disponible. Procediendo a crear/actualizar cita...');
+
       const productsForBackend: any[] = selectedProducts.map(item => ({
         ProductId: item.productId,
         Quantity: item.quantity
       }));
-
-      console.log('Productos a enviar con cantidad:', productsForBackend);
-      console.log('JSON de productos:', JSON.stringify(productsForBackend));
 
       const dto: any = {
         appointmentDate: formData.date,
@@ -480,8 +741,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
         products: productsForBackend,
         hairLengthOption: hasHairService() ? hairLength : null
       };
-
-      console.log('DTO completo a enviar:', JSON.stringify(dto, null, 2));
 
       const totalCost = getTotalCost();
       
@@ -658,214 +917,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
           </div>
         </div>
 
-        <div className="col-lg-3 p-3" style={{ backgroundColor: '#e8d5c4' }}>
-          <div className="sticky-top" style={{ top: '100px', zIndex: 10 }}>
-            <div className="text-center mb-3">
-              <h5 style={{ 
-                color: '#2c1810', 
-                fontWeight: '600',
-                fontSize: '1.2rem',
-                marginBottom: '10px'
-              }}>
-                <i className="bi bi-bag-heart me-2"></i>
-                Catálogo de Productos
-              </h5>
-              <p style={{ 
-                fontSize: '0.85rem', 
-                color: '#6b4423',
-                lineHeight: '1.4',
-                marginBottom: '0'
-              }}>
-                Si deseas, puedes apartar productos y estos estarán listos el día de tu cita
-              </p>
-            </div>
-
-            <div style={{ 
-              maxHeight: 'calc(100vh - 280px)', 
-              overflowY: 'auto',
-              paddingRight: '5px'
-            }}>
-              {products
-                .filter(product => {
-                  // Mostrar solo productos activos, EXCEPTO si ya están seleccionados en la cita
-                  const isSelectedInAppointment = selectedProducts.some(sp => sp.productId === product.productId);
-                  return product.isActive || isSelectedInAppointment;
-                })
-                .map(product => {
-                // Agrupar todas las entradas del mismo producto y sumar cantidades
-                const productEntries = selectedProducts.filter(p => p.productId === product.productId);
-                const totalQuantity = productEntries.reduce((sum, p) => sum + p.quantity, 0);
-                const isSelected = productEntries.length > 0;
-                const selectedProduct = isSelected ? { productId: product.productId, quantity: totalQuantity } : null;
-                const isInactive = !product.isActive;
-                return (
-                  <div 
-                    key={product.productId}
-                    className="card mb-3 shadow-sm"
-                    style={{
-                      borderRadius: '12px',
-                      border: isSelected ? '2px solid #6b4423' : '1px solid #d4b5a0',
-                      backgroundColor: isSelected ? '#fff8f0' : 'white',
-                      opacity: isInactive ? 0.7 : 1,
-                      transition: 'all 0.3s ease'
-                    }}
-                  >
-                    <div className="card-body p-2">
-                      <div className="d-flex gap-2">
-                        <img 
-                          src={product.imageUrl} 
-                          alt={product.productName}
-                          style={{
-                            width: '70px',
-                            height: '70px',
-                            objectFit: 'cover',
-                            borderRadius: '8px',
-                            filter: isInactive ? 'grayscale(50%)' : 'none'
-                          }}
-                        />
-                        <div className="flex-grow-1 d-flex flex-column justify-content-between">
-                          <div>
-                            <h6 className="mb-1" style={{ 
-                              fontSize: '0.85rem', 
-                              fontWeight: '600',
-                              color: '#2c1810',
-                              lineHeight: '1.2'
-                            }}>
-                              {product.productName}
-                            </h6>
-                            <p className="mb-1" style={{ 
-                              fontSize: '0.75rem', 
-                              color: '#6b4423',
-                              margin: 0,
-                              display: '-webkit-box',
-                              WebkitLineClamp: 2,
-                              WebkitBoxOrient: 'vertical',
-                              overflow: 'hidden'
-                            }}>
-                              {product.productDescription}
-                            </p>
-                            <p className="mb-0" style={{ 
-                              fontSize: '0.9rem', 
-                              fontWeight: '700',
-                              color: '#6b4423'
-                            }}>
-                              ₡{product.price.toLocaleString()}
-                            </p>
-                          </div>
-                          
-                          {isSelected ? (
-                            <div className="d-flex align-items-center gap-2 mt-1">
-                              <div className="d-flex align-items-center border rounded" style={{ backgroundColor: 'white' }}>
-                                <button
-                                  type="button"
-                                  onClick={() => updateProductQuantity(product.productId!, selectedProduct!.quantity - 1)}
-                                  className="btn btn-sm px-2 py-0"
-                                  style={{ 
-                                    color: '#6b4423',
-                                    border: 'none',
-                                    fontSize: '1.2rem'
-                                  }}
-                                >
-                                  -
-                                </button>
-                                <input
-                                  type="number"
-                                  value={selectedProduct!.quantity}
-                                  onChange={(e) => {
-                                    if (!isInactive) {
-                                      const val = parseInt(e.target.value);
-                                      if (val >= 1) updateProductQuantity(product.productId!, val);
-                                    }
-                                  }}
-                                  disabled={isInactive}
-                                  style={{
-                                    width: '45px',
-                                    textAlign: 'center',
-                                    border: 'none',
-                                    fontSize: '0.9rem',
-                                    fontWeight: '600',
-                                    backgroundColor: isInactive ? '#f0f0f0' : 'white',
-                                    cursor: isInactive ? 'not-allowed' : 'text'
-                                  }}
-                                  min="1"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => updateProductQuantity(product.productId!, selectedProduct!.quantity + 1)}
-                                  disabled={isInactive}
-                                  className="btn btn-sm px-2 py-0"
-                                  style={{ 
-                                    color: isInactive ? '#ccc' : '#6b4423',
-                                    border: 'none',
-                                    fontSize: '1.2rem',
-                                    cursor: isInactive ? 'not-allowed' : 'pointer'
-                                  }}
-                                >
-                                  +
-                                </button>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => toggleProductSelection(product.productId!)}
-                                className="btn btn-sm flex-grow-1"
-                                style={{
-                                  backgroundColor: '#dc3545',
-                                  color: 'white',
-                                  fontWeight: '600',
-                                  fontSize: '0.75rem',
-                                  padding: '4px 0',
-                                  borderRadius: '6px',
-                                  border: 'none'
-                                }}
-                              >
-                                Quitar
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => toggleProductSelection(product.productId!)}
-                              disabled={isInactive}
-                              className="btn btn-sm w-100 mt-1"
-                              style={{
-                              backgroundColor: isInactive ? '#ccc' : '#6b4423',
-                              color: 'white',
-                              fontSize: '0.75rem',
-                              padding: '4px 8px',
-                              borderRadius: '6px',
-                              border: 'none',
-                              fontWeight: '500',
-                              cursor: isInactive ? 'not-allowed' : 'pointer'
-                            }}
-                          >
-                            <i className="bi bi-check-circle me-1"></i>
-                            {isInactive ? 'No disponible' : 'Seleccionar'}
-                          </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {selectedProducts.length > 0 && (
-              <div className="mt-3 p-2 text-center" style={{ 
-                backgroundColor: '#6b4423', 
-                borderRadius: '8px',
-                color: 'white'
-              }}>
-                <small style={{ fontWeight: '600', fontSize: '0.85rem' }}>
-                  <i className="bi bi-cart-check me-1"></i>
-                  {selectedProducts.length} producto{selectedProducts.length > 1 ? 's' : ''} seleccionado{selectedProducts.length > 1 ? 's' : ''}
-                </small>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="col-lg-6 p-4">
+        <div className="col-lg-9 p-4 mx-auto">
           <div 
             className="p-4 shadow-lg" 
             style={{ 
@@ -875,7 +927,161 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
               maxWidth: '850px'
             }}
           >
-            <form onSubmit={handleSubmit}>
+            {/* Stepper - Indicador de pasos */}
+            <div className="mb-4">
+              <div className="d-flex align-items-center justify-content-between position-relative" style={{ marginBottom: '40px' }}>
+                {/* Línea de progreso de fondo */}
+                <div style={{
+                  position: 'absolute',
+                  top: '20px',
+                  left: '10%',
+                  right: '10%',
+                  height: '3px',
+                  backgroundColor: '#e0e0e0',
+                  zIndex: 0
+                }} />
+                {/* Línea de progreso activa */}
+                <div style={{
+                  position: 'absolute',
+                  top: '20px',
+                  left: '10%',
+                  width: `${((currentStep - 1) / (totalSteps - 1)) * 80}%`,
+                  height: '3px',
+                  backgroundColor: '#6b4423',
+                  zIndex: 1,
+                  transition: 'width 0.3s ease'
+                }} />
+                
+                {/* Paso 1: Datos y Servicios */}
+                <div className="d-flex flex-column align-items-center" style={{ flex: 1, zIndex: 2, cursor: 'pointer' }} onClick={() => goToStep(1)}>
+                  <div style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '50%',
+                    backgroundColor: currentStep >= 1 ? '#6b4423' : '#e0e0e0',
+                    color: 'white',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: '600',
+                    fontSize: '1rem',
+                    transition: 'all 0.3s ease',
+                    border: currentStep === 1 ? '3px solid #d4b5a0' : 'none'
+                  }}>
+                    {currentStep > 1 ? <i className="bi bi-check-lg"></i> : '1'}
+                  </div>
+                  <small style={{ 
+                    marginTop: '8px', 
+                    color: currentStep === 1 ? '#6b4423' : '#6c757d',
+                    fontWeight: currentStep === 1 ? '600' : '400',
+                    fontSize: '0.75rem',
+                    textAlign: 'center'
+                  }}>
+                    Datos y Servicios
+                  </small>
+                </div>
+
+                {/* Paso 2: Largo de Cabello */}
+                <div className="d-flex flex-column align-items-center" style={{ flex: 1, zIndex: 2, cursor: 'pointer' }} onClick={() => goToStep(2)}>
+                  <div style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '50%',
+                    backgroundColor: currentStep >= 2 ? '#6b4423' : '#e0e0e0',
+                    color: 'white',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: '600',
+                    fontSize: '1rem',
+                    transition: 'all 0.3s ease',
+                    border: currentStep === 2 ? '3px solid #d4b5a0' : 'none'
+                  }}>
+                    {currentStep > 2 ? <i className="bi bi-check-lg"></i> : '2'}
+                  </div>
+                  <small style={{ 
+                    marginTop: '8px', 
+                    color: currentStep === 2 ? '#6b4423' : '#6c757d',
+                    fontWeight: currentStep === 2 ? '600' : '400',
+                    fontSize: '0.75rem',
+                    textAlign: 'center'
+                  }}>
+                    Largo de Cabello
+                  </small>
+                </div>
+
+                {/* Paso 3: Productos */}
+                <div className="d-flex flex-column align-items-center" style={{ flex: 1, zIndex: 2, cursor: 'pointer' }} onClick={() => goToStep(3)}>
+                  <div style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '50%',
+                    backgroundColor: currentStep >= 3 ? '#6b4423' : '#e0e0e0',
+                    color: 'white',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: '600',
+                    fontSize: '1rem',
+                    transition: 'all 0.3s ease',
+                    border: currentStep === 3 ? '3px solid #d4b5a0' : 'none'
+                  }}>
+                    {currentStep > 3 ? <i className="bi bi-check-lg"></i> : '3'}
+                  </div>
+                  <small style={{ 
+                    marginTop: '8px', 
+                    color: currentStep === 3 ? '#6b4423' : '#6c757d',
+                    fontWeight: currentStep === 3 ? '600' : '400',
+                    fontSize: '0.75rem',
+                    textAlign: 'center'
+                  }}>
+                    Productos
+                  </small>
+                </div>
+
+                {/* Paso 4: Resumen */}
+                <div className="d-flex flex-column align-items-center" style={{ flex: 1, zIndex: 2, cursor: 'pointer' }} onClick={() => goToStep(4)}>
+                  <div style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '50%',
+                    backgroundColor: currentStep >= 4 ? '#6b4423' : '#e0e0e0',
+                    color: 'white',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: '600',
+                    fontSize: '1rem',
+                    transition: 'all 0.3s ease',
+                    border: currentStep === 4 ? '3px solid #d4b5a0' : 'none'
+                  }}>
+                    {currentStep > 4 ? <i className="bi bi-check-lg"></i> : '4'}
+                  </div>
+                  <small style={{ 
+                    marginTop: '8px', 
+                    color: currentStep === 4 ? '#6b4423' : '#6c757d',
+                    fontWeight: currentStep === 4 ? '600' : '400',
+                    fontSize: '0.75rem',
+                    textAlign: 'center'
+                  }}>
+                    Resumen
+                  </small>
+                </div>
+              </div>
+            </div>
+
+            <form 
+              onSubmit={handleSubmit}
+              onKeyDown={(e) => {
+                // Prevenir envío del formulario con Enter excepto en el último paso
+                if (e.key === 'Enter' && currentStep !== totalSteps) {
+                  e.preventDefault();
+                }
+              }}
+            >
+              {/* PASO 1: Datos, Fecha, Hora y Servicios */}
+              {currentStep === 1 && (
+                <div style={{ animation: 'fadeIn 0.3s ease-in' }}>
               <div className="mb-4">
                 <label className="form-label d-flex align-items-center" style={{ color: '#2c1810', fontWeight: '500' }}>
                   <i className="bi bi-person-fill me-2"></i>
@@ -1037,15 +1243,67 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                 </div>
               </div>
 
+              {/* Alerta de conflictos de horario */}
+              {timeConflicts.length > 0 && (
+                <div className="alert alert-danger d-flex align-items-start mb-4" role="alert" style={{ 
+                  borderRadius: '12px',
+                  border: '2px solid #dc3545',
+                  backgroundColor: '#f8d7da'
+                }}>
+                  <i className="bi bi-exclamation-triangle-fill me-3" style={{ fontSize: '1.5rem', marginTop: '2px' }}></i>
+                  <div>
+                    <h6 className="alert-heading mb-2" style={{ fontWeight: '600' }}>
+                      Horario no disponible
+                    </h6>
+                    <p className="mb-2">
+                      Los siguientes servicios no están disponibles en el horario seleccionado porque ya están ocupados:
+                    </p>
+                    <ul className="mb-2 ps-3">
+                      {timeConflicts.map(conflict => (
+                        <li key={conflict.serviceId} style={{ fontWeight: '500' }}>
+                          {conflict.serviceName}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mb-0 small" style={{ fontWeight: '500' }}>
+                      <strong>Soluciones:</strong><br />
+                      • Selecciona otro horario más temprano o más tarde<br />
+                      • Elige servicios diferentes que estén disponibles
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {checkingAvailability && formData.date && formData.time && selectedServices.length > 0 && (
+                <div className="alert alert-info d-flex align-items-center mb-4" role="alert" style={{ 
+                  borderRadius: '12px',
+                  backgroundColor: '#d1ecf1'
+                }}>
+                  <div className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></div>
+                  <span>Verificando disponibilidad...</span>
+                </div>
+              )}
+
               <div className="mb-4">
                 <label className="form-label" style={{ color: '#2c1810', fontWeight: '500' }}>
                   Servicios
                 </label>
-                <div className={`d-flex gap-2 ${touched.services && selectedServices.length === 0 ? 'is-invalid' : ''}`}>
+                <div className={`${touched.services && selectedServices.length === 0 ? 'is-invalid' : ''}`}>
                   <select
                     className="form-select"
-                    value={currentServiceId || ''}
-                    onChange={(e) => setCurrentServiceId(e.target.value ? parseInt(e.target.value) : null)}
+                    value=""
+                    onChange={(e) => {
+                      const serviceId = e.target.value ? parseInt(e.target.value) : null;
+                      if (serviceId) {
+                        const service = services.find(s => s.serviceId === serviceId);
+                        if (service && !selectedServices.find(s => s.serviceId === serviceId)) {
+                          setSelectedServices([...selectedServices, service]);
+                          setTouched(prev => ({ ...prev, services: true }));
+                        } else if (selectedServices.find(s => s.serviceId === serviceId)) {
+                          AlertService.error('Este servicio ya está seleccionado');
+                        }
+                      }
+                    }}
                     style={{ 
                       padding: '12px',
                       borderRadius: '8px',
@@ -1053,29 +1311,13 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                       backgroundColor: '#f8f9fa'
                     }}
                   >
-                    <option value="">Selecciona un servicio</option>
+                    <option value="">Selecciona un servicio para agregar</option>
                     {services.map(service => (
                       <option key={service.serviceId} value={service.serviceId}>
-                        {service.serviceName} - {service.price} ({service.durationMinutes} min)
+                        {service.serviceName} - ₡{service.price.toLocaleString()} ({service.durationMinutes} min)
                       </option>
                     ))}
                   </select>
-                  <button
-                    type="button"
-                    onClick={addService}
-                    onBlur={() => setTouched(prev => ({ ...prev, services: true }))}
-                    className="btn"
-                    style={{
-                      backgroundColor: '#6b4423',
-                      color: 'white',
-                      padding: '12px 20px',
-                      borderRadius: '8px',
-                      border: 'none',
-                      whiteSpace: 'nowrap'
-                    }}
-                  >
-                    <i className="bi bi-plus-lg"></i> Agregar
-                  </button>
                 </div>
                 {touched.services && selectedServices.length === 0 && (
                   <div className="invalid-feedback d-block">Debes seleccionar al menos un servicio</div>
@@ -1299,8 +1541,13 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                   </div>
                 )}
               </div>
+                </div>
+              )}
 
-              {hasHairService() && (
+              {/* PASO 2: Largo de Cabello */}
+              {currentStep === 2 && (
+                <div style={{ animation: 'fadeIn 0.3s ease-in' }}>
+                  {hasHairService() ? (
                 <div className="mb-4">
                   <label className="form-label" style={{ color: '#2c1810', fontWeight: '500', marginBottom: '15px' }}>
                     Selecciona el Largo de tu Pelo <span style={{ color: '#dc3545' }}>*</span>
@@ -1389,38 +1636,452 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                     </div>
                   )}
                 </div>
+                  ) : (
+                    <div className="text-center p-5">
+                      <i className="bi bi-check-circle-fill mb-3" style={{ fontSize: '3rem', color: '#6b4423' }}></i>
+                      <h5 style={{ color: '#2c1810', fontWeight: '600' }}>No es necesario seleccionar largo de cabello</h5>
+                      <p className="text-muted">Los servicios que seleccionaste no requieren especificar el largo del cabello.</p>
+                      <button
+                        type="button"
+                        onClick={nextStep}
+                        className="btn mt-3"
+                        style={{
+                          backgroundColor: '#6b4423',
+                          color: 'white',
+                          padding: '12px 30px',
+                          borderRadius: '8px',
+                          border: 'none'
+                        }}
+                      >
+                        Continuar al siguiente paso
+                      </button>
+                    </div>
+                  )}
+                </div>
               )}
 
-              <button
-                type="submit"
-                className="btn w-100"
-                disabled={loading}
-                style={{
-                  backgroundColor: '#d4b5a0',
-                  color: 'white',
-                  padding: '15px',
-                  borderRadius: '10px',
-                  fontSize: '1.1rem',
-                  fontWeight: '500',
-                  border: 'none',
-                  transition: 'all 0.3s ease'
-                }}
-                onMouseOver={(e) => {
-                  e.currentTarget.style.backgroundColor = '#c5a590';
-                }}
-                onMouseOut={(e) => {
-                  e.currentTarget.style.backgroundColor = '#d4b5a0';
-                }}
-              >
-                {loading ? (
-                  <>
-                    <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                    {isEditMode ? 'Actualizando...' : 'Procesando...'}
-                  </>
-                ) : (
-                  isEditMode ? 'Actualizar Cita' : 'Confirmar Cita'
+              {/* PASO 3: Selección de Productos */}
+              {currentStep === 3 && (
+                <div style={{ animation: 'fadeIn 0.3s ease-in' }}>
+                  <div className="text-center mb-4">
+                    <i className="bi bi-bag-heart" style={{ fontSize: '2.5rem', color: '#6b4423' }}></i>
+                    <h4 className="mt-2" style={{ color: '#2c1810', fontWeight: '600' }}>Catálogo de Productos</h4>
+                    <p className="text-muted">Selecciona los productos que deseas apartar para tu cita (opcional)</p>
+                  </div>
+
+                  <div style={{ 
+                    maxHeight: '500px', 
+                    overflowY: 'auto',
+                    paddingRight: '10px'
+                  }}>
+                    <div className="row g-3">
+                      {products
+                        .filter(product => {
+                          const isSelectedInAppointment = selectedProducts.some(sp => sp.productId === product.productId);
+                          return product.isActive || isSelectedInAppointment;
+                        })
+                        .map(product => {
+                        const productEntries = selectedProducts.filter(p => p.productId === product.productId);
+                        const totalQuantity = productEntries.reduce((sum, p) => sum + p.quantity, 0);
+                        const isSelected = productEntries.length > 0;
+                        const selectedProduct = isSelected ? { productId: product.productId, quantity: totalQuantity } : null;
+                        const isInactive = !product.isActive;
+                        return (
+                          <div className="col-md-6" key={product.productId}>
+                            <div 
+                              className="card shadow-sm h-100"
+                              style={{
+                                borderRadius: '12px',
+                                border: isSelected ? '2px solid #6b4423' : '1px solid #d4b5a0',
+                                backgroundColor: isSelected ? '#fff8f0' : 'white',
+                                opacity: isInactive ? 0.7 : 1,
+                                transition: 'all 0.3s ease'
+                              }}
+                            >
+                              <div className="card-body p-3">
+                                <div className="d-flex gap-3">
+                                  <img 
+                                    src={product.imageUrl} 
+                                    alt={product.productName}
+                                    style={{
+                                      width: '90px',
+                                      height: '90px',
+                                      objectFit: 'cover',
+                                      borderRadius: '8px',
+                                      filter: isInactive ? 'grayscale(50%)' : 'none'
+                                    }}
+                                  />
+                                  <div className="flex-grow-1 d-flex flex-column justify-content-between">
+                                    <div>
+                                      <h6 className="mb-1" style={{ 
+                                        fontSize: '0.95rem', 
+                                        fontWeight: '600',
+                                        color: '#2c1810',
+                                        lineHeight: '1.2'
+                                      }}>
+                                        {product.productName}
+                                      </h6>
+                                      <p className="mb-2" style={{ 
+                                        fontSize: '0.8rem', 
+                                        color: '#6b4423',
+                                        margin: 0,
+                                        display: '-webkit-box',
+                                        WebkitLineClamp: 2,
+                                        WebkitBoxOrient: 'vertical',
+                                        overflow: 'hidden'
+                                      }}>
+                                        {product.productDescription}
+                                      </p>
+                                      <p className="mb-0" style={{ 
+                                        fontSize: '1rem', 
+                                        fontWeight: '700',
+                                        color: '#6b4423'
+                                      }}>
+                                        ₡{product.price.toLocaleString()}
+                                      </p>
+                                    </div>
+                                    
+                                    {isSelected ? (
+                                      <div className="d-flex align-items-center gap-2 mt-2">
+                                        <div className="d-flex align-items-center border rounded" style={{ backgroundColor: 'white' }}>
+                                          <button
+                                            type="button"
+                                            onClick={() => updateProductQuantity(product.productId!, selectedProduct!.quantity - 1)}
+                                            className="btn btn-sm px-2 py-0"
+                                            style={{ 
+                                              color: '#6b4423',
+                                              border: 'none',
+                                              fontSize: '1.2rem'
+                                            }}
+                                          >
+                                            -
+                                          </button>
+                                          <input
+                                            type="number"
+                                            value={selectedProduct!.quantity}
+                                            onChange={(e) => {
+                                              if (!isInactive) {
+                                                const val = parseInt(e.target.value);
+                                                if (val >= 1) updateProductQuantity(product.productId!, val);
+                                              }
+                                            }}
+                                            disabled={isInactive}
+                                            style={{
+                                              width: '50px',
+                                              textAlign: 'center',
+                                              border: 'none',
+                                              fontSize: '0.95rem',
+                                              fontWeight: '600',
+                                              backgroundColor: isInactive ? '#f0f0f0' : 'white',
+                                              cursor: isInactive ? 'not-allowed' : 'text'
+                                            }}
+                                            min="1"
+                                          />
+                                          <button
+                                            type="button"
+                                            onClick={() => updateProductQuantity(product.productId!, selectedProduct!.quantity + 1)}
+                                            disabled={isInactive}
+                                            className="btn btn-sm px-2 py-0"
+                                            style={{ 
+                                              color: isInactive ? '#ccc' : '#6b4423',
+                                              border: 'none',
+                                              fontSize: '1.2rem',
+                                              cursor: isInactive ? 'not-allowed' : 'pointer'
+                                            }}
+                                          >
+                                            +
+                                          </button>
+                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={() => toggleProductSelection(product.productId!)}
+                                          className="btn btn-sm flex-grow-1"
+                                          style={{
+                                            backgroundColor: '#dc3545',
+                                            color: 'white',
+                                            fontWeight: '600',
+                                            fontSize: '0.8rem',
+                                            padding: '6px 0',
+                                            borderRadius: '6px',
+                                            border: 'none'
+                                          }}
+                                        >
+                                          Quitar
+                                        </button>
+                                      </div>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => toggleProductSelection(product.productId!)}
+                                        disabled={isInactive}
+                                        className="btn btn-sm w-100 mt-2"
+                                        style={{
+                                        backgroundColor: isInactive ? '#ccc' : '#6b4423',
+                                        color: 'white',
+                                        fontSize: '0.85rem',
+                                        padding: '8px',
+                                        borderRadius: '6px',
+                                        border: 'none',
+                                        fontWeight: '500',
+                                        cursor: isInactive ? 'not-allowed' : 'pointer'
+                                      }}
+                                    >
+                                      <i className="bi bi-check-circle me-1"></i>
+                                      {isInactive ? 'No disponible' : 'Seleccionar'}
+                                    </button>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {selectedProducts.length > 0 && (
+                    <div className="mt-4 p-3 text-center" style={{ 
+                      backgroundColor: '#6b4423', 
+                      borderRadius: '12px',
+                      color: 'white'
+                    }}>
+                      <div style={{ fontWeight: '600', fontSize: '1rem' }}>
+                        <i className="bi bi-cart-check me-2"></i>
+                        {(() => {
+                          const groupedProducts = selectedProducts.reduce((acc, item) => {
+                            const existing = acc.find(p => p.productId === item.productId);
+                            if (existing) {
+                              existing.quantity += item.quantity;
+                            } else {
+                              acc.push({ productId: item.productId, quantity: item.quantity });
+                            }
+                            return acc;
+                          }, [] as { productId: number; quantity: number }[]);
+                          return groupedProducts.length;
+                        })()} producto{selectedProducts.length > 1 ? 's' : ''} seleccionado{selectedProducts.length > 1 ? 's' : ''}
+                      </div>
+                      <div className="mt-2" style={{ fontSize: '0.9rem' }}>
+                        Total productos: ₡{getProductsCost().toLocaleString()}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* PASO 4: Resumen Final y Confirmación */}
+              {currentStep === 4 && (
+                <div style={{ animation: 'fadeIn 0.3s ease-in' }}>
+                  <div className="text-center mb-4">
+                    <i className="bi bi-clipboard-check" style={{ fontSize: '2.5rem', color: '#6b4423' }}></i>
+                    <h4 className="mt-2" style={{ color: '#2c1810', fontWeight: '600' }}>Resumen de tu Cita</h4>
+                    <p className="text-muted">Revisa los detalles antes de confirmar</p>
+                  </div>
+
+                  {/* Resumen de Información Personal */}
+                  <div className="card mb-3" style={{ border: '2px solid #e8d5c4', borderRadius: '12px' }}>
+                    <div className="card-body">
+                      <h6 style={{ color: '#6b4423', fontWeight: '600', marginBottom: '15px' }}>
+                        <i className="bi bi-person-circle me-2"></i>Información Personal
+                      </h6>
+                      <div className="row">
+                        <div className="col-md-6 mb-2">
+                          <small className="text-muted">Nombre:</small>
+                          <div style={{ fontWeight: '500', color: '#2c1810' }}>{formData.fullName}</div>
+                        </div>
+                        <div className="col-md-6 mb-2">
+                          <small className="text-muted">Email:</small>
+                          <div style={{ fontWeight: '500', color: '#2c1810' }}>{formData.email}</div>
+                        </div>
+                        <div className="col-md-6 mb-2">
+                          <small className="text-muted">Teléfono:</small>
+                          <div style={{ fontWeight: '500', color: '#2c1810' }}>{formData.phone}</div>
+                        </div>
+                        <div className="col-md-6 mb-2">
+                          <small className="text-muted">Fecha y Hora:</small>
+                          <div style={{ fontWeight: '500', color: '#2c1810' }}>
+                            {formData.date && new Date(formData.date + 'T00:00:00').toLocaleDateString('es-ES', { 
+                              weekday: 'long', 
+                              year: 'numeric', 
+                              month: 'long', 
+                              day: 'numeric' 
+                            })}
+                            {formData.time && ` - ${(() => {
+                              const [hour, minute] = formData.time.split(':');
+                              const hourNum = parseInt(hour);
+                              const ampm = hourNum >= 12 ? 'PM' : 'AM';
+                              const displayHour = hourNum > 12 ? hourNum - 12 : (hourNum === 0 ? 12 : hourNum);
+                              return `${displayHour}:${minute} ${ampm}`;
+                            })()}`}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Resumen de Servicios */}
+                  <div className="card mb-3" style={{ border: '2px solid #e8d5c4', borderRadius: '12px' }}>
+                    <div className="card-body">
+                      <h6 style={{ color: '#6b4423', fontWeight: '600', marginBottom: '15px' }}>
+                        <i className="bi bi-scissors me-2"></i>Servicios Seleccionados
+                      </h6>
+                      {selectedServices.map((service, index) => (
+                        <div key={`summary-${service.serviceId}-${index}`} className="d-flex justify-content-between align-items-center mb-2 pb-2" style={{ borderBottom: '1px solid #f0f0f0' }}>
+                          <div>
+                            <div style={{ fontWeight: '500', color: '#2c1810' }}>{index + 1}. {service.serviceName}</div>
+                            <small className="text-muted">{service.durationMinutes} minutos</small>
+                          </div>
+                          <div style={{ fontWeight: '600', color: '#6b4423' }}>₡{service.price.toLocaleString()}</div>
+                        </div>
+                      ))}
+                      {hairLength && getHairServiceCount() > 0 && (
+                        <div className="mt-2 pt-2" style={{ borderTop: '2px solid #e8d5c4' }}>
+                          <div className="d-flex justify-content-between align-items-center">
+                            <small style={{ color: '#2c1810' }}>Largo de cabello (Opción {hairLength})</small>
+                            <small style={{ fontWeight: '600', color: '#6b4423' }}>+₡{getHairLengthCost().toLocaleString()}</small>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Resumen de Productos */}
+                  {selectedProducts.length > 0 && (
+                    <div className="card mb-3" style={{ border: '2px solid #e8d5c4', borderRadius: '12px' }}>
+                      <div className="card-body">
+                        <h6 style={{ color: '#6b4423', fontWeight: '600', marginBottom: '15px' }}>
+                          <i className="bi bi-bag-heart me-2"></i>Productos Apartados
+                        </h6>
+                        {(() => {
+                          const groupedProducts = selectedProducts.reduce((acc, item) => {
+                            const existing = acc.find(p => p.productId === item.productId);
+                            if (existing) {
+                              existing.quantity += item.quantity;
+                            } else {
+                              acc.push({ productId: item.productId, quantity: item.quantity });
+                            }
+                            return acc;
+                          }, [] as { productId: number; quantity: number }[]);
+
+                          return groupedProducts.map((item) => {
+                            const product = products.find(p => p.productId === item.productId);
+                            if (!product) return null;
+                            return (
+                              <div key={`summary-product-${item.productId}`} className="d-flex justify-content-between align-items-center mb-2 pb-2" style={{ borderBottom: '1px solid #f0f0f0' }}>
+                                <div>
+                                  <div style={{ fontWeight: '500', color: '#2c1810' }}>{product.productName}</div>
+                                  <small className="text-muted">Cantidad: {item.quantity}</small>
+                                </div>
+                                <div style={{ fontWeight: '600', color: '#6b4423' }}>₡{(product.price * item.quantity).toLocaleString()}</div>
+                              </div>
+                            );
+                          });
+                        })()}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Total Final */}
+                  <div className="card" style={{ border: '3px solid #6b4423', borderRadius: '12px', backgroundColor: '#f8f5f0' }}>
+                    <div className="card-body">
+                      <div className="d-flex justify-content-between align-items-center">
+                        <div>
+                          <h5 className="mb-1" style={{ color: '#2c1810', fontWeight: '700' }}>TOTAL A PAGAR:</h5>
+                          <small className="text-muted">Duración total: {getTotalDuration()} minutos</small>
+                        </div>
+                        <div className="text-end">
+                          <div style={{ color: '#6b4423', fontWeight: '700', fontSize: '1.8rem' }}>
+                            ₡{getTotalCost().toLocaleString()}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Botones de Navegación */}
+              <div className="d-flex gap-2 mt-4">
+                {currentStep > 1 && (
+                  <button
+                    type="button"
+                    onClick={prevStep}
+                    className="btn"
+                    style={{
+                      flex: 1,
+                      backgroundColor: '#6c757d',
+                      color: 'white',
+                      padding: '12px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      fontWeight: '500'
+                    }}
+                  >
+                    <i className="bi bi-arrow-left me-2"></i>
+                    Anterior
+                  </button>
                 )}
-              </button>
+                
+                {currentStep < totalSteps ? (
+                  <button
+                    type="button"
+                    onClick={nextStep}
+                    disabled={validatingNextStep}
+                    className="btn"
+                    style={{
+                      flex: 1,
+                      backgroundColor: validatingNextStep ? '#999' : '#6b4423',
+                      color: 'white',
+                      padding: '12px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      fontWeight: '500',
+                      cursor: validatingNextStep ? 'wait' : 'pointer'
+                    }}
+                  >
+                    {validatingNextStep ? (
+                      <>
+                        <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                        Validando...
+                      </>
+                    ) : (
+                      <>
+                        Siguiente
+                        <i className="bi bi-arrow-right ms-2"></i>
+                      </>
+                    )}
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    className="btn"
+                    disabled={loading}
+                    style={{
+                      flex: 1,
+                      backgroundColor: '#d4b5a0',
+                      color: 'white',
+                      padding: '15px',
+                      borderRadius: '10px',
+                      fontSize: '1.1rem',
+                      fontWeight: '500',
+                      border: 'none',
+                      transition: 'all 0.3s ease'
+                    }}
+                  >
+                    {loading ? (
+                      <>
+                        <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                        {isEditMode ? 'Actualizando...' : 'Procesando...'}
+                      </>
+                    ) : (
+                      <>
+                        <i className="bi bi-check-circle me-2"></i>
+                        {isEditMode ? 'Actualizar Cita' : 'Agendar Cita'}
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
             </form>
           </div>
         </div>
@@ -1429,4 +2090,3 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     </div>
   );
 }
-
