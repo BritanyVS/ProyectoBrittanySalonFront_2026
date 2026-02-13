@@ -17,7 +17,6 @@ export default function AppointmentPaymentPage() {
 
   const [appointment, setAppointment] = useState<Appointment | null>(null);
   const [appointmentPendingBalance, setAppointmentPendingBalance] = useState<number | null>(null);
-  const [clientPendingBalance, setClientPendingBalance] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [abonAmount, setAbonoAmount] = useState("");
@@ -34,11 +33,8 @@ export default function AppointmentPaymentPage() {
       
       const aptBalance = await AppointmentService.getPendingBalance(appointmentId);
       
-      const clientBalance = await AppointmentService.getPendingBalanceClient(appointmentId);
-      
       setAppointment(appointmentData);
       setAppointmentPendingBalance(aptBalance || 0);
-      setClientPendingBalance(clientBalance || 0);
     } catch (error) {
       AlertService.error("Error", "No se pudo cargar la información");
       console.error(error);
@@ -89,30 +85,10 @@ export default function AppointmentPaymentPage() {
       await new Promise(resolve => setTimeout(resolve, 500));
 
       const updatedAptBalance = await AppointmentService.getPendingBalance(appointmentId);
-      const updatedClientBalance = await AppointmentService.getPendingBalanceClient(appointmentId);
 
       console.log('Saldo cita actualizado:', updatedAptBalance);
-      console.log('Saldo cliente actualizado del endpoint:', updatedClientBalance);
-      console.log('Cliente ID:', appointment.clientId);
-
-      if (appointment.clientId && updatedClientBalance !== null) {
-        console.log('Llamando a updateClientBalance con:', { clientId: appointment.clientId, balance: updatedClientBalance });
-        try {
-          await ClientService.updateClientBalance(appointment.clientId, updatedClientBalance);
-          console.log(' Saldo del cliente actualizado en BD');
-        } catch (updateError) {
-          console.error('Error al actualizar saldo en BD:', updateError);
-
-        }
-      } else {
-        console.warn(' No se puede actualizar saldo del cliente:', { 
-          clientId: appointment.clientId, 
-          updatedClientBalance 
-        });
-      }
 
       setAppointmentPendingBalance(updatedAptBalance || 0);
-      setClientPendingBalance(updatedClientBalance || 0);
 
       AlertService.success(
         "¡Éxito!",
@@ -248,7 +224,7 @@ export default function AppointmentPaymentPage() {
                 <div className="card-body p-4">
                   {/* Información de Saldos */}
                   <div className="row mb-4 g-3">
-                    <div className="col-md-6">
+                    <div className="col-md-12">
                       <div className="p-3 rounded" style={{ backgroundColor: "#fff3cd", border: "1px solid #ffc107" }}>
                         <p className="mb-2 text-muted small fw-bold">
                           <i className="bi bi-calendar me-2"></i>
@@ -256,20 +232,6 @@ export default function AppointmentPaymentPage() {
                         </p>
                         <p className="fw-bold" style={{ color: "#dc3545", fontSize: "1.5rem" }}>
                           ₡{pendingBalance.toLocaleString("es-CR", {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="col-md-6">
-                      <div className="p-3 rounded" style={{ backgroundColor: "#e7f3ff", border: "1px solid #0066cc" }}>
-                        <p className="mb-2 text-muted small fw-bold">
-                          <i className="bi bi-person me-2"></i>
-                          Saldo del Cliente
-                        </p>
-                        <p className="fw-bold" style={{ color: "#0066cc", fontSize: "1.5rem" }}>
-                          ₡{(clientPendingBalance || 0).toLocaleString("es-CR", {
                             minimumFractionDigits: 2,
                             maximumFractionDigits: 2,
                           })}
@@ -310,22 +272,11 @@ export default function AppointmentPaymentPage() {
                     {/* Previsualización de nuevo saldo */}
                     {abonAmount && (
                       <div className="row mb-4 g-3">
-                        <div className="col-md-6">
+                        <div className="col-md-12">
                           <div className="p-3 rounded" style={{ backgroundColor: "#d4edda", border: "1px solid #28a745" }}>
                             <p className="mb-2 text-muted small fw-bold">Nuevo Saldo de Cita</p>
                             <p className="fw-bold" style={{ color: "#28a745", fontSize: "1.5rem" }}>
                               ₡{(pendingBalance - parseFloat(abonAmount || "0")).toLocaleString("es-CR", {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="col-md-6">
-                          <div className="p-3 rounded" style={{ backgroundColor: "#d4edda", border: "1px solid #28a745" }}>
-                            <p className="mb-2 text-muted small fw-bold">Nuevo Saldo del Cliente</p>
-                            <p className="fw-bold" style={{ color: "#28a745", fontSize: "1.5rem" }}>
-                              ₡{((clientPendingBalance || 0) - parseFloat(abonAmount || "0")).toLocaleString("es-CR", {
                                 minimumFractionDigits: 2,
                                 maximumFractionDigits: 2,
                               })}
