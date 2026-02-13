@@ -36,6 +36,20 @@ export default function ClientAppointmentsPage() {
     }
   }, []);
 
+  // Recargar datos cuando la página vuelve a estar visible
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        loadData();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [clientId]);
+
   const loadData = async () => {
     setLoading(true);
     try {
@@ -164,6 +178,12 @@ export default function ClientAppointmentsPage() {
     }
   };
 
+  const calculateTotalPendingBalance = (appointments: Appointment[]) => {
+    return appointments.reduce((total, appointment) => {
+      return total + (appointment.pendingBalance || 0);
+    }, 0);
+  };
+
   const filteredAppointments = appointments
     .filter(apt => filterStatus === 'all' || apt.appointmentStatus === filterStatus)
     .filter(apt => {
@@ -220,6 +240,12 @@ export default function ClientAppointmentsPage() {
               </p>
             </div>
             <div className="text-end">
+              <div className="mb-3">
+                <div className="badge bg-danger fs-5 px-4 py-3 d-block mb-2">
+                  <i className="bi bi-exclamation-circle me-2"></i>
+                  Saldo pendiente total: ₡{calculateTotalPendingBalance(appointments).toFixed(2)}
+                </div>
+              </div>
               <div className="badge bg-primary fs-5 px-4 py-2">
                 {filteredAppointments.length} citas
               </div>

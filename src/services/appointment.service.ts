@@ -202,6 +202,7 @@ export class AppointmentService {
     }
   }
 
+<<<<<<< HEAD
   static async checkTimeSlotAvailability(
     startTime: string, 
     endTime: string, 
@@ -262,6 +263,27 @@ export class AppointmentService {
     } catch (error) {
       console.error('Error en checkTimeSlotAvailability:', error);
       throw error;
+=======
+  static async getPendingBalanceClient(appointmentId: number): Promise<number | null> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/appointments/${appointmentId}/pending-balance-client`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        console.warn(`No se pudo obtener saldo del cliente para cita ${appointmentId}`);
+        return null;
+      }
+
+      const data = await response.json();
+      return data?.pendingBalance ?? null;
+    } catch (error) {
+      console.warn(`Error en getPendingBalanceClient para cita ${appointmentId}:`, error);
+      return null;
+>>>>>>> 269fbf329f75d3039bad2133539633133797c3f1
     }
   }
 }

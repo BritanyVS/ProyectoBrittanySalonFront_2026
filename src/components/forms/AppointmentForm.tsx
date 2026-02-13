@@ -50,12 +50,10 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
   
   const [touched, setTouched] = useState<{[key: string]: boolean}>({});
   
-  // Validación de conflictos de horario
   const [timeConflicts, setTimeConflicts] = useState<{ serviceName: string; serviceId: number }[]>([]);
   const [checkingAvailability, setCheckingAvailability] = useState(false);
   const [validatingNextStep, setValidatingNextStep] = useState(false);
   
-  // Sistema de pasos
   const [currentStep, setCurrentStep] = useState(1);
   const totalSteps = 4;
   
@@ -64,7 +62,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
   };
 
-  // Funciones de cálculo que se usan en múltiples lugares
   const getHairServiceCount = () => {
     return selectedServices.filter(s => s.serviceType?.toLowerCase() === 'cabello').length;
   };
@@ -122,22 +119,18 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     const selectedDate = new Date(formData.date + 'T00:00:00');
     const dayOfWeek = selectedDate.getDay();
     
-    // Sábado 8AM a 5PM
     if (dayOfWeek === 6) {
       return generateTimeSlots(8, 17); 
     }
-    // Lunes a Viernes 8AM a 6PM
     return generateTimeSlots(8, 18); 
   };
 
-  // Obtener hora límite según el día
   const getClosingTime = (date: string) => {
     const selectedDate = new Date(date + 'T00:00:00');
     const dayOfWeek = selectedDate.getDay();
     return dayOfWeek === 6 ? 17 : 18;
   };
 
-  // No exceda el horario de cierre
   const validateAppointmentTime = () => {
     if (!formData.date || !formData.time) return { valid: false, message: 'Fecha y hora son requeridos' };
     
@@ -236,7 +229,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
           quantity: p.quantity || 1 
         })));
         
-        // Cargar los detalles completos de los productos de la cita (incluyendo desactivados)
         const appointmentProductIds = appointment.products.map(p => p.productId);
         const appointmentProductDetails = await Promise.all(
           appointmentProductIds.map(async (productId) => {
@@ -249,10 +241,8 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
           })
         );
         
-        // Filtrar productos que se cargaron exitosamente
         const validAppointmentProducts = appointmentProductDetails.filter(p => p !== null) as Product[];
         
-        // Agregar los productos de la cita a la lista de productos usando un Map para evitar duplicados
         setProducts(prevProducts => {
           const productsMap = new Map(prevProducts.map(p => [p.productId, p]));
           validAppointmentProducts.forEach(p => {
@@ -294,10 +284,8 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     }
   }, [services, isEditMode, editId]);
 
-  // Validar disponibilidad de horario en tiempo real
   useEffect(() => {
     const validateTimeSlot = async () => {
-      // Solo validar si tenemos fecha, hora y al menos un servicio
       if (!formData.date || !formData.time || selectedServices.length === 0) {
         setTimeConflicts([]);
         return;
@@ -333,7 +321,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
       }
     };
 
-    // Debounce para no hacer muchas peticiones
     const timeoutId = setTimeout(validateTimeSlot, 500);
     return () => clearTimeout(timeoutId);
   }, [formData.date, formData.time, selectedServices, isEditMode, editId]);
@@ -425,7 +412,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
   const toggleProductSelection = (productId: number) => {
     const existingProduct = selectedProducts.find(p => p.productId === productId);
     if (existingProduct) {
-      // Eliminar TODAS las entradas del mismo producto
       setSelectedProducts(selectedProducts.filter(p => p.productId !== productId));
     } else {
       setSelectedProducts([...selectedProducts, { productId, quantity: 1 }]);
@@ -434,12 +420,10 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
 
   const updateProductQuantity = (productId: number, newQuantity: number) => {
     if (newQuantity < 1) {
-      // Si la cantidad es menor a 1, eliminar todas las entradas del producto
       setSelectedProducts(selectedProducts.filter(p => p.productId !== productId));
       return;
     }
     
-    // Actualizar: mantener solo una entrada con la cantidad correcta
     const otherProducts = selectedProducts.filter(p => p.productId !== productId);
     setSelectedProducts([...otherProducts, { productId, quantity: newQuantity }]);
   };
@@ -476,7 +460,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     return '';
   };
 
-  // Funciones para navegación entre pasos
   const validateStep1 = () => {
     if (!formData.date || !formData.time) {
       setTouched({
@@ -494,7 +477,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
       return false;
     }
 
-    // Validar conflictos de horario
     if (timeConflicts.length > 0) {
       const conflictList = timeConflicts.map(c => c.serviceName).join(', ');
       AlertService.error(
@@ -527,14 +509,11 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     if (currentStep === 2 && !validateStep2()) {
       return;
     }
-    
-    // Validación especial para ir del paso 3 al paso 4 (resumen)
     if (currentStep === 3) {
-      console.log('📋 Validando disponibilidad antes de mostrar resumen (paso 4)...');
+      console.log('Validando disponibilidad antes de mostrar resumen (paso 4)...');
       
-      // Hacer validación directa en el servidor (no confiar solo en el estado)
       if (!formData.date || !formData.time || selectedServices.length === 0) {
-        console.warn('❌ Faltan datos para validar');
+        console.warn('Faltan datos para validar');
         return;
       }
       
@@ -559,7 +538,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
         
         if (!result.available && result.conflicts) {
           const conflictList = result.conflicts.map(c => c.serviceName).join(', ');
-          console.warn('❌ CONFLICTOS ENCONTRADOS AL PASAR A PASO 4:', conflictList);
+          console.warn('CONFLICTOS ENCONTRADOS AL PASAR A PASO 4:', conflictList);
           setValidatingNextStep(false);
           AlertService.error(
             `Los siguientes servicios no están disponibles en el horario seleccionado: ${conflictList}. Por favor elige otro horario o servicios diferentes.`
@@ -569,7 +548,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
           return;
         }
         
-        console.log('✅ Sin conflictos, mostrando paso 4');
+        console.log('Sin conflictos, mostrando paso 4');
         setValidatingNextStep(false);
       } catch (error) {
         console.error('Error al validar:', error);
@@ -580,7 +559,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     }
     
     if (currentStep < totalSteps) {
-      console.log(`⏭️ Avanzando del paso ${currentStep} al paso ${currentStep + 1}`);
+      console.log(`Avanzando del paso ${currentStep} al paso ${currentStep + 1}`);
       setCurrentStep(currentStep + 1);
     }
   };
@@ -595,16 +574,14 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     if (step === currentStep) return;
     
     if (step > currentStep) {
-      // Validar pasos intermedios antes de avanzar
       if (currentStep === 1 && !validateStep1()) return;
       if (currentStep === 2 && step >= 3 && !validateStep2()) return;
       
-      // Validación especial para ir al paso 4 (resumen) desde cualquier paso
       if (step === 4) {
-        console.log('📋 Intentando ir al paso 4 desde paso', currentStep);
+        console.log(' Intentando ir al paso 4 desde paso', currentStep);
         
         if (!formData.date || !formData.time || selectedServices.length === 0) {
-          console.warn('❌ Faltan datos para validar');
+          console.warn('Faltan datos para validar');
           AlertService.error('Por favor completa fecha, hora y servicios antes de continuar');
           return;
         }
@@ -628,15 +605,15 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
           
           if (!result.available && result.conflicts) {
             const conflictList = result.conflicts.map(c => c.serviceName).join(', ');
-            console.warn('❌ NO SE PUEDE IR A PASO 4 - CONFLICTOS:', conflictList);
+            console.warn('NO SE PUEDE IR A PASO 4 - CONFLICTOS:', conflictList);
             AlertService.error(
               `Los siguientes servicios no están disponibles en el horario seleccionado: ${conflictList}. Por favor elige otro horario o servicios diferentes.`
             );
-            console.log('🔙 Devolviendo al paso 1');
+            console.log(' Devolviendo al paso 1');
             setCurrentStep(1);
             return;
           }
-          console.log('✅ Sin conflictos, navegando a paso 4');
+          console.log('Sin conflictos, navegando a paso 4');
         } catch (error) {
           console.error('Error al validar:', error);
           AlertService.error('Error al validar disponibilidad. Intenta nuevamente.');
@@ -651,7 +628,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     
-    // Solo permitir submit en el último paso
     if (currentStep !== totalSteps) {
       return;
     }
@@ -677,11 +653,10 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
       return;
     }
 
-    // VALIDACIÓN FINAL: Verificar conflictos una última vez antes de crear
     if (timeConflicts.length > 0) {
       const conflictList = timeConflicts.map(c => c.serviceName).join(', ');
       AlertService.error(
-        `⚠️ Los siguientes servicios no están disponibles en el horario seleccionado: ${conflictList}. Por favor regresa al paso 1 y elige otro horario o servicios diferentes.`
+        `Los siguientes servicios no están disponibles en el horario seleccionado: ${conflictList}. Por favor regresa al paso 1 y elige otro horario o servicios diferentes.`
       );
       setCurrentStep(1);
       return;
@@ -700,8 +675,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
       const totalDurationMinutes = getTotalDuration();
       const endDateTime = new Date(appointmentDateTime.getTime() + totalDurationMinutes * 60000);
 
-      // VALIDACIÓN FINAL EN SERVIDOR: Verificar conflictos una última vez
-      console.log('🔒 Validación final de disponibilidad antes de crear/actualizar...');
+      console.log('Validación final de disponibilidad antes de crear/actualizar...');
       const serviceIds = selectedServices.map(s => s.serviceId!);
       const excludeAppointmentId = isEditMode && editId ? parseInt(editId) : undefined;
       
@@ -713,18 +687,17 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
       );
 
       if (!finalCheck.available && finalCheck.conflicts) {
-        console.warn('❌ CONFLICTO DETECTADO EN VALIDACIÓN FINAL - NO CREANDO CITA');
+        console.warn('CONFLICTO DETECTADO EN VALIDACIÓN FINAL - NO CREANDO CITA');
         const conflictList = finalCheck.conflicts.map(c => c.serviceName).join(', ');
         setLoading(false);
         AlertService.error(
-          `⚠️ El horario ya no está disponible. Los servicios "${conflictList}" han sido reservados por otro cliente. Por favor selecciona otro horario.`
+          `El horario ya no está disponible. Los servicios "${conflictList}" han sido reservados por otro cliente. Por favor selecciona otro horario.`
         );
-        // Devolver al paso 1
         setCurrentStep(1);
         return;
       }
 
-      console.log('✅ Horario confirmado disponible. Procediendo a crear/actualizar cita...');
+      console.log('Horario confirmado disponible. Procediendo a crear/actualizar cita...');
 
       const productsForBackend: any[] = selectedProducts.map(item => ({
         ProductId: item.productId,
@@ -927,10 +900,9 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
               maxWidth: '850px'
             }}
           >
-            {/* Stepper - Indicador de pasos */}
             <div className="mb-4">
               <div className="d-flex align-items-center justify-content-between position-relative" style={{ marginBottom: '40px' }}>
-                {/* Línea de progreso de fondo */}
+                
                 <div style={{
                   position: 'absolute',
                   top: '20px',
@@ -940,7 +912,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                   backgroundColor: '#e0e0e0',
                   zIndex: 0
                 }} />
-                {/* Línea de progreso activa */}
                 <div style={{
                   position: 'absolute',
                   top: '20px',
@@ -952,7 +923,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                   transition: 'width 0.3s ease'
                 }} />
                 
-                {/* Paso 1: Datos y Servicios */}
+                {/* 1*/}
                 <div className="d-flex flex-column align-items-center" style={{ flex: 1, zIndex: 2, cursor: 'pointer' }} onClick={() => goToStep(1)}>
                   <div style={{
                     width: '40px',
@@ -981,7 +952,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                   </small>
                 </div>
 
-                {/* Paso 2: Largo de Cabello */}
+                {/* 2*/}
                 <div className="d-flex flex-column align-items-center" style={{ flex: 1, zIndex: 2, cursor: 'pointer' }} onClick={() => goToStep(2)}>
                   <div style={{
                     width: '40px',
@@ -1010,7 +981,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                   </small>
                 </div>
 
-                {/* Paso 3: Productos */}
+                {/* 3*/}
                 <div className="d-flex flex-column align-items-center" style={{ flex: 1, zIndex: 2, cursor: 'pointer' }} onClick={() => goToStep(3)}>
                   <div style={{
                     width: '40px',
@@ -1039,7 +1010,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                   </small>
                 </div>
 
-                {/* Paso 4: Resumen */}
+                {/* 4*/}
                 <div className="d-flex flex-column align-items-center" style={{ flex: 1, zIndex: 2, cursor: 'pointer' }} onClick={() => goToStep(4)}>
                   <div style={{
                     width: '40px',
@@ -1073,13 +1044,11 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
             <form 
               onSubmit={handleSubmit}
               onKeyDown={(e) => {
-                // Prevenir envío del formulario con Enter excepto en el último paso
                 if (e.key === 'Enter' && currentStep !== totalSteps) {
                   e.preventDefault();
                 }
               }}
             >
-              {/* PASO 1: Datos, Fecha, Hora y Servicios */}
               {currentStep === 1 && (
                 <div style={{ animation: 'fadeIn 0.3s ease-in' }}>
               <div className="mb-4">
@@ -1243,7 +1212,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                 </div>
               </div>
 
-              {/* Alerta de conflictos de horario */}
               {timeConflicts.length > 0 && (
                 <div className="alert alert-danger d-flex align-items-start mb-4" role="alert" style={{ 
                   borderRadius: '12px',
@@ -1487,7 +1455,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                         <div className="mb-3">
                           <p className="mb-2" style={{ color: '#6b4423', fontWeight: '600', fontSize: '0.9rem' }}>Productos Seleccionados:</p>
                           {(() => {
-                            // Agrupar productos por productId y sumar cantidades
                             const groupedProducts = selectedProducts.reduce((acc, item) => {
                               const existing = acc.find(p => p.productId === item.productId);
                               if (existing) {
@@ -1544,7 +1511,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                 </div>
               )}
 
-              {/* PASO 2: Largo de Cabello */}
               {currentStep === 2 && (
                 <div style={{ animation: 'fadeIn 0.3s ease-in' }}>
                   {hasHairService() ? (
@@ -1660,7 +1626,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                 </div>
               )}
 
-              {/* PASO 3: Selección de Productos */}
               {currentStep === 3 && (
                 <div style={{ animation: 'fadeIn 0.3s ease-in' }}>
                   <div className="text-center mb-4">
@@ -1869,7 +1834,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                 </div>
               )}
 
-              {/* PASO 4: Resumen Final y Confirmación */}
               {currentStep === 4 && (
                 <div style={{ animation: 'fadeIn 0.3s ease-in' }}>
                   <div className="text-center mb-4">
@@ -1878,7 +1842,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                     <p className="text-muted">Revisa los detalles antes de confirmar</p>
                   </div>
 
-                  {/* Resumen de Información Personal */}
                   <div className="card mb-3" style={{ border: '2px solid #e8d5c4', borderRadius: '12px' }}>
                     <div className="card-body">
                       <h6 style={{ color: '#6b4423', fontWeight: '600', marginBottom: '15px' }}>
@@ -1919,7 +1882,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                     </div>
                   </div>
 
-                  {/* Resumen de Servicios */}
                   <div className="card mb-3" style={{ border: '2px solid #e8d5c4', borderRadius: '12px' }}>
                     <div className="card-body">
                       <h6 style={{ color: '#6b4423', fontWeight: '600', marginBottom: '15px' }}>
@@ -1945,7 +1907,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                     </div>
                   </div>
 
-                  {/* Resumen de Productos */}
                   {selectedProducts.length > 0 && (
                     <div className="card mb-3" style={{ border: '2px solid #e8d5c4', borderRadius: '12px' }}>
                       <div className="card-body">
@@ -1981,7 +1942,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                     </div>
                   )}
 
-                  {/* Total Final */}
                   <div className="card" style={{ border: '3px solid #6b4423', borderRadius: '12px', backgroundColor: '#f8f5f0' }}>
                     <div className="card-body">
                       <div className="d-flex justify-content-between align-items-center">
@@ -2000,7 +1960,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                 </div>
               )}
 
-              {/* Botones de Navegación */}
               <div className="d-flex gap-2 mt-4">
                 {currentStep > 1 && (
                   <button
