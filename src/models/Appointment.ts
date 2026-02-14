@@ -3,29 +3,33 @@ export interface Appointment {
   appointmentDate: string;
   startTime: string;
   endTime: string;
-  appointmentStatus: string;
-  totalCost: number;
-  pendingBalance?: number | null;
+  appointmentStatus?: string | null;
+  totalCost?: number | null;
   clientId: number;
   isActive: boolean;
   hairLengthOption?: number | null;
+
   client?: {
     clientId: number;
-    fullName: string;
-    email: string; 
+    name: string;
+    email: string;
     phone: string;
   };
+
   services?: {
     serviceId: number;
     serviceName: string;
     servicePrice: number;
   }[];
+
   products?: {
     productId: number;
     productName: string;
-    quantity?: number;
+    price: number;
+    quantity: number;
   }[];
 }
+
 
 export interface AppointmentServiceCreateDto {
   serviceId: number;
@@ -66,4 +70,5 @@ export interface AppointmentReadDto {
   isActive: boolean;
   clientId: number;
   clientName: string;
+  hairLengthOption?: number | null;
 }

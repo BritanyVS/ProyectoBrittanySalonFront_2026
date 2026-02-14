@@ -203,7 +203,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
       if (appointment.client) {
         setFormData(prev => ({
           ...prev,
-          fullName: appointment.client?.fullName || '',
+          fullName: appointment.client?.name || '',
           phone: appointment.client?.phone || '',
           email: appointment.client?.email || ''
         }));
