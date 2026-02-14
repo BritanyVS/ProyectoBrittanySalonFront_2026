@@ -25,16 +25,69 @@ export default function PaymentForm({
 		appointmentId: initialValues.appointmentId ?? 0,
 	});
 
+	const [validationError, setValidationError] = useState<string | null>(null);
+
 	const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
 		const { name, value } = e.target;
 		setForm((prev) => ({
 			...prev,
 			[name]: name === "amount" || name === "appointmentId" ? Number(value) : value,
 		}));
+		setValidationError(null);
+	};
+
+	const validateForm = (): boolean => {
+		// Validar que el monto sea positivo
+		if (!form.amount || form.amount <= 0) {
+			setValidationError("El monto debe ser mayor a 0");
+			return false;
+		}
+
+		// Validar que el estado sea válido
+		if (!["Pagado", "Pendiente", "Abono"].includes(form.paymentStatus || "")) {
+			setValidationError("Estado de pago inválido");
+			return false;
+		}
+
+		// Validar que el método de pago sea válido
+		if (!["Efectivo", "SINPE"].includes(form.paymentMethod || "")) {
+			setValidationError("El método de pago debe ser 'Efectivo' o 'SINPE'");
+			return false;
+		}
+
+		// Validar que la fecha no sea futura
+		const paymentDate = new Date(form.paymentDate);
+		const today = new Date();
+		today.setHours(0, 0, 0, 0);
+		paymentDate.setHours(0, 0, 0, 0);
+
+		if (paymentDate > today) {
+			setValidationError("La fecha de pago no puede ser futura");
+			return false;
+		}
+
+		// Validar que haya fecha de pago
+		if (!form.paymentDate) {
+			setValidationError("La fecha de pago es requerida");
+			return false;
+		}
+
+		// Validar que haya appointmentId
+		if (!form.appointmentId || form.appointmentId <= 0) {
+			setValidationError("Debe estar asociado a una cita");
+			return false;
+		}
+
+		return true;
 	};
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
+		
+		if (!validateForm()) {
+			return;
+		}
+
 		await onSubmit(form);
 	};
 
@@ -45,6 +98,14 @@ export default function PaymentForm({
 					<h2 className="mb-0" style={{ color: "#8B6F47", fontWeight: 700 }}>Registrar Pago</h2>
 				</div>
 				<form onSubmit={handleSubmit}>
+					{/* Input hidden para appointmentId */}
+					<input
+						type="hidden"
+						name="appointmentId"
+						value={form.appointmentId}
+						onChange={handleChange}
+					/>
+					
 					<div className="mb-3">
 						<label className="form-label fw-bold" style={{ color: "#8B6F47" }}>Monto</label>
 						<input
@@ -80,6 +141,7 @@ export default function PaymentForm({
 							className="form-control login-input"
 							value={form.paymentDate}
 							onChange={handleChange}
+							max={new Date().toISOString().split('T')[0]}
 							required
 							style={{ borderRadius: 8, border: "1px solid #e0e0e0", background: "#f8f9fa", fontWeight: 500 }}
 						/>
@@ -95,23 +157,10 @@ export default function PaymentForm({
 							style={{ borderRadius: 8, border: "1px solid #e0e0e0", background: "#f8f9fa", fontWeight: 500 }}
 						>
 							<option value="Efectivo">Efectivo</option>
-							<option value="Tarjeta">Tarjeta</option>
-							<option value="Transferencia">Transferencia</option>
+							<option value="SINPE">SINPE</option>
 						</select>
 					</div>
-					<div className="mb-3">
-						<label className="form-label fw-bold" style={{ color: "#8B6F47" }}>ID de Cita</label>
-						<input
-							type="number"
-							name="appointmentId"
-							className="form-control login-input"
-							min={1}
-							value={form.appointmentId}
-							onChange={handleChange}
-							required
-							style={{ borderRadius: 8, border: "1px solid #e0e0e0", background: "#f8f9fa", fontWeight: 500 }}
-						/>
-					</div>
+					{validationError && <div className="alert alert-danger mb-3">{validationError}</div>}
 					{error && <div className="alert alert-danger mb-3">{error}</div>}
 					{success && <div className="alert alert-success mb-3">Pago registrado correctamente</div>}
 					<button

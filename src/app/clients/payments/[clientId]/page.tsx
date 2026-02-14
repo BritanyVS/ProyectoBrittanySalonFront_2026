@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { ClientService } from "@/services/client.service";
 import { PaymentService } from "@/services/payment.service";
 import { AppointmentService } from "@/services/appointment.service";
@@ -15,6 +15,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 export default function ClientPaymentsPage() {
   const router = useRouter();
   const params = useParams();
+  const searchParams = useSearchParams();
   const clientId = Number(params.clientId);
 
   const [client, setClient] = useState<Client | null>(null);
@@ -26,7 +27,7 @@ export default function ClientPaymentsPage() {
 
   useEffect(() => {
     loadData();
-  }, [clientId]);
+  }, [clientId, searchParams.toString()]);
 
   const loadData = async () => {
     try {
@@ -38,7 +39,6 @@ export default function ClientPaymentsPage() {
 
       setClient(clientData);
 
-      // Cargar citas asociadas a los pagos
       if (paymentsData.length > 0) {
         const appointmentIds = [...new Set(paymentsData.map(p => p.appointmentId).filter(Boolean))];
         const appointments = await Promise.all(
@@ -171,18 +171,10 @@ export default function ClientPaymentsPage() {
                       {client.phone}
                     </p>
                   )}
-                  <hr />
-                  <p className="text-muted small fw-bold mb-2">Saldo Total Pendiente</p>
-                  <p className="fw-bold" style={{ color: "#dc3545", fontSize: "1.5rem" }}>
-                    ₡{(client.pendingBalance || 0).toLocaleString("es-CR", {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
-                  </p>
+                  <hr/>               
                 </div>
               </div>
             </div>
-
             {/* Estadísticas de Pagos */}
             <div className="col-lg-8">
               <div className="row g-3">
@@ -338,7 +330,6 @@ export default function ClientPaymentsPage() {
                   </select>
                 </div>
               </div>
-
               {/* Tabla */}
               {filteredPayments.length === 0 ? (
                 <div className="alert alert-info" role="alert">
