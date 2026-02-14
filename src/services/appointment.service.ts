@@ -209,7 +209,6 @@ export class AppointmentService {
     excludeAppointmentId?: number
   ): Promise<{ available: boolean; conflicts?: { serviceName: string; serviceId: number }[] }> {
     try {
-      // Obtener todas las citas activas
       const allAppointments = await this.getAllAppointments();
       
       const requestStart = new Date(startTime);
@@ -218,12 +217,10 @@ export class AppointmentService {
       const conflicts: { serviceName: string; serviceId: number; conflictStart: Date; conflictEnd: Date }[] = [];
       
       for (const appointment of allAppointments) {
-        // Excluir la cita que se está editando
         if (excludeAppointmentId && appointment.appointmentId === excludeAppointmentId) {
           continue;
         }
         
-        // Solo revisar citas activas y no canceladas
         if (!appointment.isActive || appointment.appointmentStatus === 'Cancelada') {
           continue;
         }
@@ -231,11 +228,9 @@ export class AppointmentService {
         const appointmentStart = new Date(appointment.startTime);
         const appointmentEnd = new Date(appointment.endTime);
         
-        // Verificar si hay solapamiento de horarios
         const hasTimeOverlap = requestStart < appointmentEnd && requestEnd > appointmentStart;
         
         if (hasTimeOverlap && appointment.services) {
-          // Verificar si alguno de los servicios solicitados está en esta cita
           for (const service of appointment.services) {
             if (serviceIds.includes(service.serviceId)) {
               const existingConflict = conflicts.find(c => c.serviceId === service.serviceId);
@@ -284,6 +279,26 @@ export class AppointmentService {
     } catch (error) {
       console.warn(`Error en getPendingBalanceClient para cita ${appointmentId}:`, error);
       return null;
+    }
+  }
+
+  static async changeAppointmentStatus(appointmentId: number, newStatus: string): Promise<void> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/appointments/${appointmentId}/change-status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ newStatus }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.message || 'Error al cambiar el estado de la cita');
+      }
+    } catch (error) {
+      console.error('Error en changeAppointmentStatus:', error);
+      throw error;
     }
   }
 }

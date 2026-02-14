@@ -90,11 +90,18 @@ export default function AppointmentPaymentPage() {
 
       setAppointmentPendingBalance(updatedAptBalance || 0);
 
+      const newStatus = (updatedAptBalance === 0 || updatedAptBalance === null) 
+        ? 'Finalizada' 
+        : 'Completada con saldo pendiente';
+      
+      await AppointmentService.changeAppointmentStatus(appointmentId, newStatus);
+      console.log('Estado de cita actualizado a:', newStatus);
+
       AlertService.success(
         "¡Éxito!",
         isFullPayment
-          ? "Pago total registrado correctamente"
-          : `Abono de ₡${amount.toLocaleString()} registrado`
+          ? "Pago total registrado. Cita finalizada."
+          : `Abono de ₡${amount.toLocaleString()} registrado. Cita completada con saldo pendiente.`
       );
 
       setAbonoAmount("");
@@ -154,7 +161,6 @@ export default function AppointmentPaymentPage() {
           </a>
 
           <div className="row g-4">
-            {/* Información de la Cita */}
             <div className="col-lg-4">
               <div className="card shadow-lg" style={{ borderRadius: "15px", border: "none" }}>
                 <div
@@ -203,7 +209,6 @@ export default function AppointmentPaymentPage() {
               </div>
             </div>
 
-            {/* Formulario de Abono */}
             <div className="col-lg-8">
               <div className="card shadow-lg" style={{ borderRadius: "15px", border: "none" }}>
                 <div
@@ -222,7 +227,6 @@ export default function AppointmentPaymentPage() {
                 </div>
 
                 <div className="card-body p-4">
-                  {/* Información de Saldos */}
                   <div className="row mb-4 g-3">
                     <div className="col-md-12">
                       <div className="p-3 rounded" style={{ backgroundColor: "#fff3cd", border: "1px solid #ffc107" }}>
@@ -241,7 +245,6 @@ export default function AppointmentPaymentPage() {
                   </div>
 
                   <form onSubmit={handleSubmit}>
-                    {/* Monto del Abono */}
                     <div className="mb-4">
                       <label className="form-label fw-bold" style={{ color: "#2c1810" }}>
                         Monto a Abonar
@@ -269,7 +272,6 @@ export default function AppointmentPaymentPage() {
                       </small>
                     </div>
 
-                    {/* Previsualización de nuevo saldo */}
                     {abonAmount && (
                       <div className="row mb-4 g-3">
                         <div className="col-md-12">
@@ -286,7 +288,6 @@ export default function AppointmentPaymentPage() {
                       </div>
                     )}
 
-                    {/* Método de Pago */}
                     <div className="mb-4">
                       <label className="form-label fw-bold" style={{ color: "#2c1810" }}>
                         Método de Pago
@@ -363,7 +364,6 @@ export default function AppointmentPaymentPage() {
                       </div>
                     </div>
 
-                    {/* Mostrar si es pago total */}
                     {abonAmount && parseFloat(abonAmount) === pendingBalance && (
                       <div className="alert alert-success mb-4" role="alert">
                         <i className="bi bi-check-circle me-2"></i>
@@ -371,7 +371,6 @@ export default function AppointmentPaymentPage() {
                       </div>
                     )}
 
-                    {/* Botones */}
                     <div className="d-flex gap-2 justify-content-end">
                       <button
                         type="button"

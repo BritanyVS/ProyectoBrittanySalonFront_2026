@@ -36,7 +36,6 @@ export default function ClientAppointmentsPage() {
     }
   }, []);
 
-  // Recargar datos cuando la página vuelve a estar visible
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
@@ -58,7 +57,6 @@ export default function ClientAppointmentsPage() {
         ClientService.getClientById(clientId)
       ]);
       
-      // Obtener saldo pendiente para cada cita
       const appointmentsWithBalance = await Promise.all(
         appointmentsData.map(async (apt) => ({
           ...apt,
@@ -97,7 +95,7 @@ export default function ClientAppointmentsPage() {
 
     if (confirmed) {
       try {
-        await AppointmentService.cancelAppointment(appointmentId);
+        await AppointmentService.changeAppointmentStatus(appointmentId, 'Cancelada');
         await AlertService.success('¡Cancelada!', 'La cita ha sido cancelada correctamente');
         loadData();
       } catch (error) {
@@ -107,23 +105,14 @@ export default function ClientAppointmentsPage() {
     }
   };
 
-  const handleCompleteAppointment = async (appointmentId: number) => {
-    const confirmed = await AlertService.confirm(
-      '¿Completar cita?',
-      '¿Estás seguro de marcar esta cita como completada?',
-      'Sí, completar',
-      'No'
-    );
-
-    if (confirmed) {
-      try {
-        await AppointmentService.updateAppointmentStatus(appointmentId, 'Completada');
-        await AlertService.success('¡Completada!', 'La cita ha sido marcada como completada');
-        loadData();
-      } catch (error) {
-        await AlertService.error('Error', 'No se pudo completar la cita');
-        console.error(error);
-      }
+  const handleConfirmAppointment = async (appointmentId: number) => {
+    try {
+      await AppointmentService.changeAppointmentStatus(appointmentId, 'Confirmada');
+      await AlertService.success('¡Confirmada!', 'La cita ha sido confirmada correctamente');
+      loadData();
+    } catch (error) {
+      await AlertService.error('Error', 'No se pudo confirmar la cita');
+      console.error(error);
     }
   };
 
@@ -135,7 +124,11 @@ export default function ClientAppointmentsPage() {
     switch (status) {
       case 'Pendiente':
         return 'bg-warning text-dark';
-      case 'Completada':
+      case 'Confirmada':
+        return 'bg-info';
+      case 'Completada con saldo pendiente':
+        return 'bg-secondary';
+      case 'Finalizada':
         return 'bg-success';
       case 'Cancelada':
         return 'bg-danger';
@@ -155,7 +148,17 @@ export default function ClientAppointmentsPage() {
 
   const formatTime = (timeString: string) => {
     if (!timeString) return '-';
-    return timeString.substring(0, 5);
+    try {
+      const date = new Date(timeString);
+      if (isNaN(date.getTime())) return '-';
+      return date.toLocaleTimeString('es-CR', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      });
+    } catch {
+      return '-';
+    }
   };
 
   const calculateDuration = (startTime: string, endTime: string) => {
@@ -268,7 +271,9 @@ export default function ClientAppointmentsPage() {
                 >
                   <option value="all">Todas las citas</option>
                   <option value="Pendiente">Pendiente</option>
-                  <option value="Completada">Completada</option>
+                  <option value="Confirmada">Confirmada</option>
+                  <option value="Completada con saldo pendiente">Saldo pendiente</option>
+                  <option value="Finalizada">Finalizada</option>
                   <option value="Cancelada">Cancelada</option>
                 </select>
               </div>
@@ -361,23 +366,29 @@ export default function ClientAppointmentsPage() {
                               <i className="bi bi-eye"></i>
                             </button>
                             
-                            <button
-                              className="btn btn-sm btn-outline-primary"
-                              onClick={() => handlePaymentClick(appointment.appointmentId!)}
-                              title="Abonar a esta cita"
-                            >
-                              <i className="bi bi-cash-coin"></i>
-                            </button>
-                            
                             {appointment.appointmentStatus === 'Pendiente' && (
-                              <>
-                                <button
-                                  className="btn btn-sm btn-outline-success"
-                                  onClick={() => handleCompleteAppointment(appointment.appointmentId!)}
-                                  title="Completar cita"
-                                >
-                                  <i className="bi bi-check-circle"></i>
-                                </button>
+                              <button
+                                className="btn btn-sm btn-outline-primary"
+                                onClick={() => handleConfirmAppointment(appointment.appointmentId!)}
+                                title="Confirmar cita"
+                              >
+                                <i className="bi bi-check2-circle"></i>
+                              </button>
+                            )}
+                            
+                            {(appointment.appointmentStatus === 'Confirmada' || appointment.appointmentStatus === 'Completada con saldo pendiente') && 
+                             appointment.pendingBalance !== null && appointment.pendingBalance !== undefined && appointment.pendingBalance > 0 && (
+                              <button
+                                className="btn btn-sm btn-outline-success"
+                                onClick={() => handlePaymentClick(appointment.appointmentId!)}
+                                title="Registrar pago/abono"
+                              >
+                                <i className="bi bi-cash-coin"></i>
+                              </button>
+                            )}
+                            
+                            {(appointment.appointmentStatus === 'Pendiente' || appointment.appointmentStatus === 'Confirmada') && 
+                             (appointment.pendingBalance === appointment.totalCost || appointment.pendingBalance === undefined || appointment.pendingBalance === null) && (
                                 <button
                                   className="btn btn-sm btn-outline-danger"
                                   onClick={() => handleCancelAppointment(appointment.appointmentId!)}
@@ -385,7 +396,6 @@ export default function ClientAppointmentsPage() {
                                 >
                                   <i className="bi bi-x-circle"></i>
                                 </button>
-                              </>
                             )}
                           </div>
                         </td>

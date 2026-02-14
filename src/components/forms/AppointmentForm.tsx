@@ -38,6 +38,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
   const [hairLength, setHairLength] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(isEditMode);
+  const [originalAppointmentStatus, setOriginalAppointmentStatus] = useState<string | null>(null);
   
   const [products, setProducts] = useState<Product[]>([]);
   const [selectedProducts, setSelectedProducts] = useState<{ productId: number; quantity: number }[]>([]);
@@ -196,6 +197,8 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
       setLoadingData(true);
       const appointment = await AppointmentService.getAppointmentById(appointmentId);
       console.log('Datos de cita cargados:', appointment);
+
+      setOriginalAppointmentStatus(appointment.appointmentStatus || null);
 
       if (appointment.client) {
         setFormData(prev => ({

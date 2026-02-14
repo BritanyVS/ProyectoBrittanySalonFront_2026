@@ -140,7 +140,9 @@ export default function EmployeeAppointmentPage() {
   const getStatusColor = (status: string) => {
     const statusMap: { [key: string]: string } = {
       'Pendiente': '#ffc107',
-      'Completada': '#28a745',
+      'Confirmada': '#17a2b8',
+      'Completada con saldo pendiente': '#6c757d',
+      'Finalizada': '#28a745',
       'Completed': '#28a745',
       'Cancelada': '#dc3545',
       'Cancelled': '#dc3545'
@@ -151,14 +153,15 @@ export default function EmployeeAppointmentPage() {
   const getStatusText = (status: string) => {
     const statusMap: { [key: string]: string } = {
       'Pendiente': 'Pendiente',
+      'Confirmada': 'Confirmada',
+      'Completada con saldo pendiente': 'Saldo pendiente',
+      'Finalizada': 'Finalizada',
       'Completed': 'Completada',
-      'Completada': 'Completada',
       'Cancelled': 'Cancelada',
       'Cancelada': 'Cancelada',
       'Scheduled': 'Pendiente',
       'Pending': 'Pendiente'
     };
-    console.log('Estado original:', status, '-> Estado mapeado:', statusMap[status] || status);
     return statusMap[status] || status;
   };
 
@@ -176,6 +179,7 @@ export default function EmployeeAppointmentPage() {
     try {
       let paymentAmount = selectedAppointment.totalCost;
       let paymentStatus = 'Pagado';
+      let newAppointmentStatus = 'Finalizada';
 
       if (paymentType === 'partial') {
         paymentAmount = parseFloat(partialAmount);
@@ -185,6 +189,7 @@ export default function EmployeeAppointmentPage() {
           return;
         }
         paymentStatus = 'Abono';
+        newAppointmentStatus = 'Completada con saldo pendiente';
       }
 
       // Crear el pago
@@ -204,10 +209,10 @@ export default function EmployeeAppointmentPage() {
         await ClientService.updateClientBalance(selectedAppointment.clientId, nuevoSaldo);
       }
 
-      // Actualizar el estado de la cita a "Completada"
-      await AppointmentService.updateAppointmentStatus(
+      // Actualizar el estado de la cita según el tipo de pago
+      await AppointmentService.changeAppointmentStatus(
         selectedAppointment.appointmentId,
-        'Completada'
+        newAppointmentStatus
       );
 
       await loadAppointments();
@@ -240,11 +245,31 @@ export default function EmployeeAppointmentPage() {
     if (!confirmed) return;
 
     try {
-      await AppointmentService.cancelAppointment(appointmentId);
+      await AppointmentService.changeAppointmentStatus(appointmentId, 'Cancelada');
       AlertService.success('Cita cancelada exitosamente');
       await loadAppointments();
     } catch (error) {
       AlertService.error('Error al cancelar la cita');
+      console.error(error);
+    }
+  };
+
+  const handleConfirmAppointment = async (appointmentId: number) => {
+    const confirmed = await AlertService.confirm(
+      '¿Confirmar cita?',
+      '¿Estás seguro de que deseas confirmar esta cita?',
+      'Sí, confirmar',
+      'No'
+    );
+
+    if (!confirmed) return;
+
+    try {
+      await AppointmentService.changeAppointmentStatus(appointmentId, 'Confirmada');
+      AlertService.success('Cita confirmada exitosamente');
+      await loadAppointments();
+    } catch (error) {
+      AlertService.error('Error al confirmar la cita');
       console.error(error);
     }
   };
@@ -281,7 +306,9 @@ export default function EmployeeAppointmentPage() {
                   >
                     <option value="all">Todos los estados</option>
                     <option value="pendiente">Pendiente</option>
-                    <option value="completada">Completada</option>
+                    <option value="confirmada">Confirmada</option>
+                    <option value="completada con saldo pendiente">Saldo pendiente</option>
+                    <option value="finalizada">Finalizada</option>
                     <option value="cancelada">Cancelada</option>
                   </select>
                 </div>
@@ -547,6 +574,43 @@ export default function EmployeeAppointmentPage() {
                               <div className="d-flex gap-2">
                                 <button
                                   className="btn btn-sm flex-fill"
+                                  onClick={() => handleConfirmAppointment(apt.appointmentId)}
+                                  style={{
+                                    backgroundColor: '#17a2b8',
+                                    color: 'white',
+                                    borderRadius: '8px',
+                                    fontWeight: '600',
+                                    border: 'none',
+                                    padding: '8px'
+                                  }}
+                                >
+                                  <i className="bi bi-check2-circle me-1"></i>
+                                  Confirmar
+                                </button>
+                                {(apt.pendingBalance === apt.totalCost || apt.pendingBalance === undefined || apt.pendingBalance === null) && (
+                                  <button
+                                    className="btn btn-sm flex-fill"
+                                    onClick={() => handleCancelAppointment(apt.appointmentId)}
+                                    style={{
+                                      backgroundColor: '#dc3545',
+                                      color: 'white',
+                                      borderRadius: '8px',
+                                      fontWeight: '600',
+                                      border: 'none',
+                                      padding: '8px'
+                                    }}
+                                  >
+                                    <i className="bi bi-x-circle me-1"></i>
+                                    Cancelar
+                                  </button>
+                                )}
+                              </div>
+                            )}
+
+                            {apt.appointmentStatus === 'Confirmada' && (
+                              <div className="d-flex gap-2">
+                                <button
+                                  className="btn btn-sm flex-fill"
                                   onClick={() => handleFinishAppointment(apt)}
                                   style={{
                                     backgroundColor: '#28a745',
@@ -560,22 +624,42 @@ export default function EmployeeAppointmentPage() {
                                   <i className="bi bi-check-circle me-1"></i>
                                   Finalizar
                                 </button>
-                                <button
-                                  className="btn btn-sm flex-fill"
-                                  onClick={() => handleCancelAppointment(apt.appointmentId)}
-                                  style={{
-                                    backgroundColor: '#dc3545',
-                                    color: 'white',
-                                    borderRadius: '8px',
-                                    fontWeight: '600',
-                                    border: 'none',
-                                    padding: '8px'
-                                  }}
-                                >
-                                  <i className="bi bi-x-circle me-1"></i>
-                                  Cancelar
-                                </button>
+                                {(apt.pendingBalance === apt.totalCost || apt.pendingBalance === undefined || apt.pendingBalance === null) && (
+                                  <button
+                                    className="btn btn-sm flex-fill"
+                                    onClick={() => handleCancelAppointment(apt.appointmentId)}
+                                    style={{
+                                      backgroundColor: '#dc3545',
+                                      color: 'white',
+                                      borderRadius: '8px',
+                                      fontWeight: '600',
+                                      border: 'none',
+                                      padding: '8px'
+                                    }}
+                                  >
+                                    <i className="bi bi-x-circle me-1"></i>
+                                    Cancelar
+                                  </button>
+                                )}
                               </div>
+                            )}
+
+                            {apt.appointmentStatus === 'Completada con saldo pendiente' && apt.pendingBalance && apt.pendingBalance > 0 && (
+                              <button
+                                className="btn btn-sm w-100"
+                                onClick={() => handleFinishAppointment(apt)}
+                                style={{
+                                  backgroundColor: '#6c757d',
+                                  color: 'white',
+                                  borderRadius: '8px',
+                                  fontWeight: '600',
+                                  border: 'none',
+                                  padding: '8px'
+                                }}
+                              >
+                                <i className="bi bi-cash me-1"></i>
+                                Registrar Abono
+                              </button>
                             )}
                           </div>
                         </div>
@@ -712,6 +796,47 @@ export default function EmployeeAppointmentPage() {
                                   <div className="d-flex gap-2">
                                     <button
                                       className="btn btn-sm"
+                                      onClick={() => handleConfirmAppointment(apt.appointmentId)}
+                                      style={{
+                                        backgroundColor: '#17a2b8',
+                                        color: 'white',
+                                        borderRadius: '8px',
+                                        fontWeight: '600',
+                                        border: 'none',
+                                        padding: '6px',
+                                        flex: '1',
+                                        fontSize: '0.8rem'
+                                      }}
+                                    >
+                                      <i className="bi bi-check2-circle me-1"></i>
+                                      Confirmar
+                                    </button>
+                                    {(apt.pendingBalance === apt.totalCost || apt.pendingBalance === undefined || apt.pendingBalance === null) && (
+                                      <button
+                                        className="btn btn-sm"
+                                        onClick={() => handleCancelAppointment(apt.appointmentId)}
+                                        style={{
+                                          backgroundColor: '#dc3545',
+                                          color: 'white',
+                                          borderRadius: '8px',
+                                          fontWeight: '600',
+                                          border: 'none',
+                                          padding: '6px',
+                                          flex: '1',
+                                          fontSize: '0.8rem'
+                                        }}
+                                      >
+                                        <i className="bi bi-x-circle me-1"></i>
+                                        Cancelar
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+
+                                {apt.appointmentStatus === 'Confirmada' && (
+                                  <div className="d-flex gap-2">
+                                    <button
+                                      className="btn btn-sm"
                                       onClick={() => handleFinishAppointment(apt)}
                                       style={{
                                         backgroundColor: '#28a745',
@@ -727,24 +852,45 @@ export default function EmployeeAppointmentPage() {
                                       <i className="bi bi-check-circle me-1"></i>
                                       Finalizar
                                     </button>
-                                    <button
-                                      className="btn btn-sm"
-                                      onClick={() => handleCancelAppointment(apt.appointmentId)}
-                                      style={{
-                                        backgroundColor: '#dc3545',
-                                        color: 'white',
-                                        borderRadius: '8px',
-                                        fontWeight: '600',
-                                        border: 'none',
-                                        padding: '6px',
-                                        flex: '1',
-                                        fontSize: '0.8rem'
-                                      }}
-                                    >
-                                      <i className="bi bi-x-circle me-1"></i>
-                                      Cancelar
-                                    </button>
+                                    {(apt.pendingBalance === apt.totalCost || apt.pendingBalance === undefined || apt.pendingBalance === null) && (
+                                      <button
+                                        className="btn btn-sm"
+                                        onClick={() => handleCancelAppointment(apt.appointmentId)}
+                                        style={{
+                                          backgroundColor: '#dc3545',
+                                          color: 'white',
+                                          borderRadius: '8px',
+                                          fontWeight: '600',
+                                          border: 'none',
+                                          padding: '6px',
+                                          flex: '1',
+                                          fontSize: '0.8rem'
+                                        }}
+                                      >
+                                        <i className="bi bi-x-circle me-1"></i>
+                                        Cancelar
+                                      </button>
+                                    )}
                                   </div>
+                                )}
+
+                                {apt.appointmentStatus === 'Completada con saldo pendiente' && apt.pendingBalance && apt.pendingBalance > 0 && (
+                                  <button
+                                    className="btn btn-sm w-100"
+                                    onClick={() => handleFinishAppointment(apt)}
+                                    style={{
+                                      backgroundColor: '#6c757d',
+                                      color: 'white',
+                                      borderRadius: '8px',
+                                      fontWeight: '600',
+                                      border: 'none',
+                                      padding: '6px',
+                                      fontSize: '0.8rem'
+                                    }}
+                                  >
+                                    <i className="bi bi-cash me-1"></i>
+                                    Registrar Abono
+                                  </button>
                                 )}
                               </div>
                             </div>
