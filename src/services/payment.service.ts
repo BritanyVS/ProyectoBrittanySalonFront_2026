@@ -132,10 +132,27 @@ export class PaymentService {
         body: JSON.stringify(payment),
       });
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Error al actualizar pago');
+        let error;
+        try {
+          error = await response.json();
+          throw new Error(error.message || 'Error al actualizar pago');
+        } catch (e) {
+          const text = await response.text();
+          throw new Error(text || 'Error al actualizar pago');
+        }
       }
-      return await response.json();
+      
+      // Intentar parsear la respuesta como JSON, si está vacía devolver el pago actualizado
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.includes('application/json')) {
+        const text = await response.text();
+        if (text) {
+          return JSON.parse(text);
+        }
+      }
+      
+      // Si no hay respuesta JSON válida, devolver el pago como se envió
+      return payment as Payment;
     } catch (error) {
       console.error('Error en actualizar pago:', error);
       throw error;

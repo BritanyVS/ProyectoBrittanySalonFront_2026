@@ -96,10 +96,6 @@ export default function PaymentListPage() {
 							<i className="bi bi-archive me-2"></i>
 							Desactivados
 						</a>
-						<a href="/payment/create" className="btn btn-primary">
-							<i className="bi bi-plus-circle me-2"></i>
-							Registrar Pago
-						</a>
 					</div>
 				</div>
 

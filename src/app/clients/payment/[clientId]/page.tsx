@@ -105,6 +105,11 @@ export default function ClientPaymentPage() {
         newBalance
       );
 
+      // Actualizar saldo pendiente del cliente
+      const currentClientBalance = client.pendingBalance || 0;
+      const newClientBalance = Math.max(0, currentClientBalance - amount);
+      await ClientService.updateClientBalance(clientId, newClientBalance);
+
       AlertService.success(
         "¡Éxito!",
         isFullPayment
@@ -113,7 +118,7 @@ export default function ClientPaymentPage() {
       );
 
       setTimeout(() => {
-        router.push(`/appointment/list/by-client/${clientId}`);
+        router.push(`/clients/payments/${clientId}?refreshed=1`);
       }, 1500);
     } catch (error: any) {
       console.error('Error completo:', error);
