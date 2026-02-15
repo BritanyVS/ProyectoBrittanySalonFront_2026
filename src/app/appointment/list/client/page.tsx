@@ -64,10 +64,11 @@ export default function ClientAppointmentsPage() {
 
   const handleViewDetails = async (appointment: Appointment) => {
     try {
-      const fullDetails = await AppointmentService.getAppointmentById(appointment.appointmentId!);
-
-      fullDetails.pendingBalance = appointment.pendingBalance;
-      setSelectedAppointment(fullDetails);
+      const [fullDetails, pendingBalance] = await Promise.all([
+        AppointmentService.getAppointmentById(appointment.appointmentId!),
+        AppointmentService.getPendingBalance(appointment.appointmentId!)
+      ]);
+      setSelectedAppointment({ ...fullDetails, pendingBalance });
       setShowDetailModal(true);
     } catch (error) {
       console.error('Error al obtener detalles:', error);
@@ -445,6 +446,26 @@ export default function ClientAppointmentsPage() {
                     </p>
                   </div>
 
+                  {selectedAppointment.hairLengthOption && (
+                    <div className="col-md-6">
+                      <label className="form-label fw-bold">
+                        <i className="bi bi-rulers me-2"></i>
+                        Largo de pelo
+                      </label>
+                      <p className="form-control-plaintext">
+                        {selectedAppointment.hairLengthOption === 1 ? 'Corto' :
+                         selectedAppointment.hairLengthOption === 2 ? 'Largo al mentón' :
+                         selectedAppointment.hairLengthOption === 3 ? 'A la altura del hombro' :
+                         selectedAppointment.hairLengthOption === 4 ? 'A la altura de la axila' :
+                         selectedAppointment.hairLengthOption === 5 ? 'A la mitad de la espalda' :
+                         selectedAppointment.hairLengthOption === 6 ? 'A la altura de la cintura' :
+                         selectedAppointment.hairLengthOption === 7 ? 'A la altura del coxis' :
+                         selectedAppointment.hairLengthOption === 8 ? 'A la altura de los glúteos' :
+                         selectedAppointment.hairLengthOption === 9 ? 'Debajo de los glúteos' : 'No especificado'}
+                      </p>
+                    </div>
+                  )}
+
                   <div className="col-md-6">
                     <label className="form-label fw-bold">
                       <i className="bi bi-exclamation-circle me-2"></i>
@@ -466,7 +487,7 @@ export default function ClientAppointmentsPage() {
                         {selectedAppointment.services.map((service: any, idx: number) => (
                           <li key={idx} className="mb-2">
                             <i className="bi bi-check-circle text-success me-2"></i>
-                            {service.serviceName} - ₡{service.servicePrice?.toFixed(2)}
+                            {service.serviceName} - ₡{service.servicePrice?.toLocaleString()}
                           </li>
                         ))}
                       </ul>
@@ -485,7 +506,7 @@ export default function ClientAppointmentsPage() {
                         {selectedAppointment.products.map((product: any, idx: number) => (
                           <li key={idx} className="mb-2">
                             <i className="bi bi-check-circle text-success me-2"></i>
-                            {product.productName} (x{product.quantity})
+                            {product.productName} (x{product.quantity}) - ₡{product.price?.toLocaleString()}
                           </li>
                         ))}
                       </ul>

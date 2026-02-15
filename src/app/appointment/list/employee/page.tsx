@@ -26,6 +26,9 @@ export default function EmployeeAppointmentPage() {
   const [filterDate, setFilterDate] = useState<string>('');
   const router = useRouter();
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [showDetailModal, setShowDetailModal] = useState(false);
+  const [detailAppointment, setDetailAppointment] = useState<any>(null);
+  const [loadingDetails, setLoadingDetails] = useState(false);
 
   useEffect(() => {
     loadAppointments();
@@ -41,7 +44,8 @@ export default function EmployeeAppointmentPage() {
 
       const mappedData = data.map(apt => {
         const clientName =
-          apt.client?.fullName ||
+          apt.client?.name ||
+          (apt.client as any)?.fullName ||
           (apt.client as any)?.Name ||
           (apt as any).clientName ||
           'Cliente sin nombre';
@@ -53,11 +57,12 @@ export default function EmployeeAppointmentPage() {
           appointmentDate: apt.appointmentDate,
           startTime: apt.startTime,
           endTime: apt.endTime,
-          appointmentStatus: apt.appointmentStatus,
-          totalCost: apt.totalCost,
+          appointmentStatus: apt.appointmentStatus || 'Pendiente',
+          totalCost: apt.totalCost || 0,
           isActive: apt.isActive,
           clientId: apt.clientId,
-          clientName: clientName
+          clientName: clientName,
+          hairLengthOption: apt.hairLengthOption
         };
       });
 
@@ -150,6 +155,39 @@ export default function EmployeeAppointmentPage() {
     return statusMap[status] || '#ffc107';
   };
 
+  const handleViewDetails = async (apt: AppointmentReadDto) => {
+    try {
+      setLoadingDetails(true);
+      const [fullDetails, pendingBalance] = await Promise.all([
+        AppointmentService.getAppointmentById(apt.appointmentId),
+        AppointmentService.getPendingBalance(apt.appointmentId)
+      ]);
+      setDetailAppointment({ ...fullDetails, pendingBalance, clientName: apt.clientName });
+      setShowDetailModal(true);
+    } catch (error) {
+      console.error('Error al obtener detalles:', error);
+      AlertService.error('Error al cargar los detalles de la cita');
+    } finally {
+      setLoadingDetails(false);
+    }
+  };
+
+  const getHairLengthLabel = (value: number | null | undefined) => {
+    if (!value) return null;
+    const labels: { [key: number]: string } = {
+      1: 'Corto',
+      2: 'Largo al mentón',
+      3: 'A la altura del hombro',
+      4: 'A la altura de la axila',
+      5: 'A la mitad de la espalda',
+      6: 'A la altura de la cintura',
+      7: 'A la altura del coxis',
+      8: 'A la altura de los glúteos',
+      9: 'Debajo de los glúteos'
+    };
+    return labels[value] || 'No especificado';
+  };
+
   const getStatusText = (status: string) => {
     const statusMap: { [key: string]: string } = {
       'Pendiente': 'Pendiente',
@@ -192,7 +230,6 @@ export default function EmployeeAppointmentPage() {
         newAppointmentStatus = 'Completada con saldo pendiente';
       }
 
-      // Crear el pago
       await PaymentService.createPayment({
         amount: paymentAmount,
         paymentStatus,
@@ -201,7 +238,6 @@ export default function EmployeeAppointmentPage() {
         appointmentId: selectedAppointment.appointmentId
       });
 
-      // Si es abono, actualizar el saldo pendiente del cliente
       if (paymentType === 'partial') {
         const abono = selectedAppointment.totalCost - paymentAmount;
         const client = await ClientService.getClientById(selectedAppointment.clientId);
@@ -209,7 +245,6 @@ export default function EmployeeAppointmentPage() {
         await ClientService.updateClientBalance(selectedAppointment.clientId, nuevoSaldo);
       }
 
-      // Actualizar el estado de la cita según el tipo de pago
       await AppointmentService.changeAppointmentStatus(
         selectedAppointment.appointmentId,
         newAppointmentStatus
@@ -570,6 +605,23 @@ export default function EmployeeAppointmentPage() {
                               </small>
                             </div>
 
+                            <button
+                              className="btn btn-sm w-100 mb-2"
+                              onClick={() => handleViewDetails(apt)}
+                              disabled={loadingDetails}
+                              style={{
+                                backgroundColor: '#e8d5c4',
+                                color: '#6b4423',
+                                borderRadius: '8px',
+                                fontWeight: '600',
+                                border: '2px solid #6b4423',
+                                padding: '8px'
+                              }}
+                            >
+                              <i className="bi bi-eye me-1"></i>
+                              Ver Detalles
+                            </button>
+
                             {(apt.appointmentStatus === 'Pendiente' || apt.appointmentStatus === 'Scheduled' || apt.appointmentStatus === 'Pending') && (
                               <div className="d-flex gap-2">
                                 <button
@@ -691,12 +743,34 @@ export default function EmployeeAppointmentPage() {
                       <div style={{
                         width: '20px',
                         height: '20px',
+                        backgroundColor: '#17a2b8',
+                        borderRadius: '6px',
+                        marginRight: '10px',
+                        boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
+                      }}></div>
+                      <span style={{ fontWeight: '600', fontSize: '0.9rem' }}>Confirmada</span>
+                    </div>
+                    <div className="d-flex align-items-center">
+                      <div style={{
+                        width: '20px',
+                        height: '20px',
                         backgroundColor: '#28a745',
                         borderRadius: '6px',
                         marginRight: '10px',
                         boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
                       }}></div>
-                      <span style={{ fontWeight: '600', fontSize: '0.9rem' }}>Completada</span>
+                      <span style={{ fontWeight: '600', fontSize: '0.9rem' }}>Finalizada</span>
+                    </div>
+                    <div className="d-flex align-items-center">
+                      <div style={{
+                        width: '20px',
+                        height: '20px',
+                        backgroundColor: '#6c757d',
+                        borderRadius: '6px',
+                        marginRight: '10px',
+                        boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
+                      }}></div>
+                      <span style={{ fontWeight: '600', fontSize: '0.9rem' }}>Saldo pendiente</span>
                     </div>
                     <div className="d-flex align-items-center">
                       <div style={{
@@ -948,6 +1022,29 @@ export default function EmployeeAppointmentPage() {
                   </div>
                 </div>
 
+                {selectedAppointment.hairLengthOption && (
+                  <div className="row mb-4">
+                    <div className="col-12">
+                      <div className="p-3 rounded" style={{ backgroundColor: '#f5ebe0' }}>
+                        <p className="mb-2 text-muted small">
+                          <i className="bi bi-rulers me-2"></i>LARGO DE PELO
+                        </p>
+                        <p className="fw-bold" style={{ color: '#6b4423', fontSize: '1.1rem' }}>
+                          {selectedAppointment.hairLengthOption === 1 ? 'Corto' :
+                           selectedAppointment.hairLengthOption === 2 ? 'Largo al mentón' :
+                           selectedAppointment.hairLengthOption === 3 ? 'A la altura del hombro' :
+                           selectedAppointment.hairLengthOption === 4 ? 'A la altura de la axila' :
+                           selectedAppointment.hairLengthOption === 5 ? 'A la mitad de la espalda' :
+                           selectedAppointment.hairLengthOption === 6 ? 'A la altura de la cintura' :
+                           selectedAppointment.hairLengthOption === 7 ? 'A la altura del coxis' :
+                           selectedAppointment.hairLengthOption === 8 ? 'A la altura de los glúteos' :
+                           selectedAppointment.hairLengthOption === 9 ? 'Debajo de los glúteos' : 'No especificado'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <div className="mb-4">
                   <h6 className="fw-bold mb-3" style={{ color: '#2c1810' }}>
                     Selecciona cómo deseas procesar el pago:
@@ -1038,7 +1135,6 @@ export default function EmployeeAppointmentPage() {
                   </div>
                 </div>
 
-                {/* Campo de monto para abono */}
                 {paymentType === 'partial' && (
                   <div className="mb-4">
                     <label className="form-label fw-bold" style={{ color: '#2c1810' }}>
@@ -1112,6 +1208,279 @@ export default function EmployeeAppointmentPage() {
                       {paymentType === 'complete' ? 'Pagar Completo' : 'Registrar Abono'}
                     </>
                   )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showDetailModal && detailAppointment && (
+        <div
+          className="modal fade show"
+          style={{ display: 'block', backgroundColor: 'rgba(0,0,0,0.5)' }}
+          onClick={() => setShowDetailModal(false)}
+        >
+          <div
+            className="modal-dialog modal-dialog-centered modal-lg"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-content" style={{ borderRadius: '20px', border: 'none' }}>
+              <div
+                className="modal-header"
+                style={{
+                  backgroundColor: '#6b4423',
+                  color: 'white',
+                  borderRadius: '20px 20px 0 0'
+                }}
+              >
+                <h5 className="modal-title fw-bold">
+                  <i className="bi bi-calendar-check me-2"></i>
+                  Detalles de la Cita
+                </h5>
+                <button
+                  type="button"
+                  className="btn-close btn-close-white"
+                  onClick={() => setShowDetailModal(false)}
+                ></button>
+              </div>
+              <div className="modal-body p-4">
+                <div className="row g-3">
+                  <div className="col-md-6">
+                    <label className="form-label fw-bold">
+                      <i className="bi bi-person me-2"></i>
+                      Cliente
+                    </label>
+                    <p className="form-control-plaintext">{detailAppointment.clientName}</p>
+                  </div>
+
+                  <div className="col-md-6">
+                    <label className="form-label fw-bold">
+                      <i className="bi bi-calendar3 me-2"></i>
+                      Fecha
+                    </label>
+                    <p className="form-control-plaintext">
+                      {new Date(detailAppointment.appointmentDate).toLocaleDateString('es-CR')}
+                    </p>
+                  </div>
+
+                  <div className="col-md-3">
+                    <label className="form-label fw-bold">
+                      <i className="bi bi-clock me-2"></i>
+                      Hora inicio
+                    </label>
+                    <p className="form-control-plaintext">
+                      {formatTime(detailAppointment.startTime)}
+                    </p>
+                  </div>
+
+                  <div className="col-md-3">
+                    <label className="form-label fw-bold">
+                      <i className="bi bi-clock-fill me-2"></i>
+                      Hora fin
+                    </label>
+                    <p className="form-control-plaintext">
+                      {formatTime(detailAppointment.endTime)}
+                    </p>
+                  </div>
+
+                  <div className="col-md-6">
+                    <label className="form-label fw-bold">
+                      <i className="bi bi-info-circle me-2"></i>
+                      Estado
+                    </label>
+                    <p>
+                      <span
+                        className="badge"
+                        style={{
+                          backgroundColor: getStatusColor(detailAppointment.appointmentStatus),
+                          fontSize: '0.9rem',
+                          padding: '8px 12px'
+                        }}
+                      >
+                        {getStatusText(detailAppointment.appointmentStatus)}
+                      </span>
+                    </p>
+                  </div>
+
+                  <div className="col-md-6">
+                    <label className="form-label fw-bold">
+                      <i className="bi bi-cash me-2"></i>
+                      Costo total
+                    </label>
+                    <p className="form-control-plaintext fs-5 text-success fw-bold">
+                      ₡{detailAppointment.totalCost?.toLocaleString()}
+                    </p>
+                  </div>
+
+                  <div className="col-md-6">
+                    <label className="form-label fw-bold">
+                      <i className="bi bi-exclamation-circle me-2"></i>
+                      Saldo pendiente
+                    </label>
+                    <p className="form-control-plaintext fs-5 text-danger fw-bold">
+                      ₡{detailAppointment.pendingBalance?.toLocaleString() || '0'}
+                    </p>
+                  </div>
+
+                  {detailAppointment.hairLengthOption && (
+                    <div className="col-md-6">
+                      <label className="form-label fw-bold">
+                        <i className="bi bi-rulers me-2"></i>
+                        Largo de pelo
+                      </label>
+                      <p className="form-control-plaintext">
+                        {getHairLengthLabel(detailAppointment.hairLengthOption)}
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="col-12">
+                    <hr />
+                    <h6 className="fw-bold">
+                      <i className="bi bi-scissors me-2"></i>
+                      Servicios
+                    </h6>
+                    {detailAppointment.services && detailAppointment.services.length > 0 ? (
+                      <ul className="list-unstyled">
+                        {detailAppointment.services.map((service: any, idx: number) => (
+                          <li key={idx} className="mb-2">
+                            <i className="bi bi-check-circle text-success me-2"></i>
+                            {service.serviceName} - ₡{service.servicePrice?.toLocaleString()}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-muted">No hay servicios registrados</p>
+                    )}
+                  </div>
+
+                  <div className="col-12">
+                    <h6 className="fw-bold">
+                      <i className="bi bi-box me-2"></i>
+                      Productos
+                    </h6>
+                    {detailAppointment.products && detailAppointment.products.length > 0 ? (
+                      <ul className="list-unstyled">
+                        {detailAppointment.products.map((product: any, idx: number) => (
+                          <li key={idx} className="mb-2">
+                            <i className="bi bi-check-circle text-success me-2"></i>
+                            {product.productName} (x{product.quantity}) - ₡{product.price?.toLocaleString()}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-muted">No hay productos registrados</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div className="modal-footer" style={{ borderTop: '2px solid #e8d5c4' }}>
+                {(detailAppointment.appointmentStatus === 'Pendiente' || detailAppointment.appointmentStatus === 'Scheduled' || detailAppointment.appointmentStatus === 'Pending') && (
+                  <>
+                    <button
+                      className="btn"
+                      onClick={async () => {
+                        await handleConfirmAppointment(detailAppointment.appointmentId);
+                        setShowDetailModal(false);
+                      }}
+                      style={{
+                        backgroundColor: '#17a2b8',
+                        color: 'white',
+                        fontWeight: '600',
+                        borderRadius: '10px'
+                      }}
+                    >
+                      <i className="bi bi-check2-circle me-2"></i>
+                      Confirmar
+                    </button>
+                    <button
+                      className="btn"
+                      onClick={async () => {
+                        await handleCancelAppointment(detailAppointment.appointmentId);
+                        setShowDetailModal(false);
+                      }}
+                      style={{
+                        backgroundColor: '#dc3545',
+                        color: 'white',
+                        fontWeight: '600',
+                        borderRadius: '10px'
+                      }}
+                    >
+                      <i className="bi bi-x-circle me-2"></i>
+                      Cancelar
+                    </button>
+                  </>
+                )}
+
+                {detailAppointment.appointmentStatus === 'Confirmada' && (
+                  <>
+                    <button
+                      className="btn"
+                      onClick={() => {
+                        setShowDetailModal(false);
+                        handleFinishAppointment(detailAppointment);
+                      }}
+                      style={{
+                        backgroundColor: '#28a745',
+                        color: 'white',
+                        fontWeight: '600',
+                        borderRadius: '10px'
+                      }}
+                    >
+                      <i className="bi bi-check-circle me-2"></i>
+                      Finalizar
+                    </button>
+                    <button
+                      className="btn"
+                      onClick={async () => {
+                        await handleCancelAppointment(detailAppointment.appointmentId);
+                        setShowDetailModal(false);
+                      }}
+                      style={{
+                        backgroundColor: '#dc3545',
+                        color: 'white',
+                        fontWeight: '600',
+                        borderRadius: '10px'
+                      }}
+                    >
+                      <i className="bi bi-x-circle me-2"></i>
+                      Cancelar
+                    </button>
+                  </>
+                )}
+
+                {detailAppointment.appointmentStatus === 'Completada con saldo pendiente' && (
+                  <button
+                    className="btn"
+                    onClick={() => {
+                      setShowDetailModal(false);
+                      handleFinishAppointment(detailAppointment);
+                    }}
+                    style={{
+                      backgroundColor: '#6c757d',
+                      color: 'white',
+                      fontWeight: '600',
+                      borderRadius: '10px'
+                    }}
+                  >
+                    <i className="bi bi-cash me-2"></i>
+                    Registrar Abono
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setShowDetailModal(false)}
+                  style={{
+                    backgroundColor: '#6b4423',
+                    color: 'white',
+                    borderRadius: '10px',
+                    fontWeight: '600'
+                  }}
+                >
+                  Cerrar
                 </button>
               </div>
             </div>

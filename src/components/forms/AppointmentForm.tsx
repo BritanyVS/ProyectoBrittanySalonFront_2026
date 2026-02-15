@@ -506,8 +506,44 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
   };
 
   const nextStep = async () => {
-    if (currentStep === 1 && !validateStep1()) {
-      return;
+    if (currentStep === 1) {
+      if (!validateStep1()) {
+        return;
+      }
+      
+      setValidatingNextStep(true);
+      
+      try {
+        const appointmentDateTime = new Date(`${formData.date}T${formData.time}:00`);
+        const totalDurationMinutes = getTotalDuration();
+        const endDateTime = new Date(appointmentDateTime.getTime() + totalDurationMinutes * 60000);
+        const serviceIds = selectedServices.map(s => s.serviceId!);
+        const excludeAppointmentId = isEditMode && editId ? parseInt(editId) : undefined;
+        
+        console.log('Verificando disponibilidad antes de avanzar al paso 2...');
+        const result = await AppointmentService.checkTimeSlotAvailability(
+          formatLocalDateTime(appointmentDateTime),
+          formatLocalDateTime(endDateTime),
+          serviceIds,
+          excludeAppointmentId
+        );
+        
+        if (!result.available && result.conflicts) {
+          const conflictList = result.conflicts.map(c => c.serviceName).join(', ');
+          setValidatingNextStep(false);
+          AlertService.error(
+            `Los siguientes servicios no están disponibles en el horario seleccionado: ${conflictList}. Por favor elige otro horario o servicios diferentes.`
+          );
+          return;
+        }
+        
+        setValidatingNextStep(false);
+      } catch (error) {
+        console.error('Error al validar disponibilidad:', error);
+        setValidatingNextStep(false);
+        AlertService.error('Error al validar disponibilidad. Intenta nuevamente.');
+        return;
+      }
     }
     if (currentStep === 2 && !validateStep2()) {
       return;
@@ -577,7 +613,41 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     if (step === currentStep) return;
     
     if (step > currentStep) {
-      if (currentStep === 1 && !validateStep1()) return;
+      if (currentStep === 1 && step > 1) {
+        if (!validateStep1()) return;
+        
+        setValidatingNextStep(true);
+        try {
+          const appointmentDateTime = new Date(`${formData.date}T${formData.time}:00`);
+          const totalDurationMinutes = getTotalDuration();
+          const endDateTime = new Date(appointmentDateTime.getTime() + totalDurationMinutes * 60000);
+          const serviceIds = selectedServices.map(s => s.serviceId!);
+          const excludeAppointmentId = isEditMode && editId ? parseInt(editId) : undefined;
+          
+          const result = await AppointmentService.checkTimeSlotAvailability(
+            formatLocalDateTime(appointmentDateTime),
+            formatLocalDateTime(endDateTime),
+            serviceIds,
+            excludeAppointmentId
+          );
+          
+          if (!result.available && result.conflicts) {
+            const conflictList = result.conflicts.map(c => c.serviceName).join(', ');
+            setValidatingNextStep(false);
+            AlertService.error(
+              `Los siguientes servicios no están disponibles en el horario seleccionado: ${conflictList}. Por favor elige otro horario o servicios diferentes.`
+            );
+            return;
+          }
+          setValidatingNextStep(false);
+        } catch (error) {
+          console.error('Error al validar disponibilidad:', error);
+          setValidatingNextStep(false);
+          AlertService.error('Error al validar disponibilidad. Intenta nuevamente.');
+          return;
+        }
+      }
+      
       if (currentStep === 2 && step >= 3 && !validateStep2()) return;
       
       if (step === 4) {

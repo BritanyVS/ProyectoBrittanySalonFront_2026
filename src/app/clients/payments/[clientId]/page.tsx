@@ -40,9 +40,9 @@ export default function ClientPaymentsPage() {
       setClient(clientData);
 
       if (paymentsData.length > 0) {
-        const appointmentIds = [...new Set(paymentsData.map(p => p.appointmentId).filter(Boolean))];
+        const appointmentIds = [...new Set(paymentsData.map(p => p.appointmentId).filter((id): id is number => id !== null && id !== undefined && id > 0))];
         const appointments = await Promise.all(
-          appointmentIds.map(id => AppointmentService.getAppointmentById(id as number).catch(() => null))
+          appointmentIds.map(id => AppointmentService.getAppointmentById(id).catch(() => null))
         );
 
         const appointmentMapData = new Map<number, Appointment>();
@@ -142,7 +142,6 @@ export default function ClientPaymentsPage() {
             Volver a Clientes
           </a>
 
-          {/* Información del Cliente */}
           <div className="row g-4 mb-5">
             <div className="col-lg-4">
               <div className="card shadow-lg" style={{ borderRadius: "15px", border: "none" }}>
@@ -175,7 +174,6 @@ export default function ClientPaymentsPage() {
                 </div>
               </div>
             </div>
-            {/* Estadísticas de Pagos */}
             <div className="col-lg-8">
               <div className="row g-3">
                 <div className="col-md-6">
@@ -271,7 +269,6 @@ export default function ClientPaymentsPage() {
             </div>
           </div>
 
-          {/* Tabla de Pagos */}
           <div className="card shadow-lg" style={{ borderRadius: "15px", border: "none" }}>
             <div
               className="card-header"

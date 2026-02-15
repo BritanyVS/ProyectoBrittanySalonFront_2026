@@ -53,45 +53,35 @@ export class AppointmentService {
   }
 
   static async getAppointmentsByClientId(clientId: number): Promise<Appointment[]> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/appointments/by-client/${clientId}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
+    const response = await fetch(`${API_BASE_URL}/appointments/by-client/${clientId}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
 
-      if (!response.ok) {
-        throw new Error('Error al obtener las citas del cliente');
-      }
-
-      const data = await response.json();
-      return Array.isArray(data) ? data : [];
-    } catch (error) {
-      console.error('Error en getAppointmentsByClientId:', error);
-      throw error;
+    if (!response.ok) {
+      return [];
     }
+
+    const data = await response.json();
+    return Array.isArray(data) ? data : [];
   }
 
   static async getAppointmentById(appointmentId: number): Promise<Appointment> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/appointments/${appointmentId}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
+    const response = await fetch(`${API_BASE_URL}/appointments/${appointmentId}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
 
-      if (!response.ok) {
-        throw new Error('Error al obtener los detalles de la cita');
-      }
-
-      const data = await response.json();
-      return data;
-    } catch (error) {
-      console.error('Error en getAppointmentById:', error);
-      throw error;
+    if (!response.ok) {
+      throw new Error('Error al obtener los detalles de la cita');
     }
+
+    const data = await response.json();
+    return data;
   }
 
   static async updateAppointment(appointmentId: number, dto: AppointmentCreateDto): Promise<void> {
@@ -214,14 +204,25 @@ export class AppointmentService {
       const requestStart = new Date(startTime);
       const requestEnd = new Date(endTime);
       
-      const conflicts: { serviceName: string; serviceId: number; conflictStart: Date; conflictEnd: Date }[] = [];
+      const conflicts: { serviceName: string; serviceId: number }[] = [];
+      
+      const validStatuses = ['Pendiente', 'Confirmada', 'Scheduled', 'Pending', 'Confirmed'];
+      
+      const appointmentsWithTimeConflict: Appointment[] = [];
       
       for (const appointment of allAppointments) {
         if (excludeAppointmentId && appointment.appointmentId === excludeAppointmentId) {
           continue;
         }
         
-        if (!appointment.isActive || appointment.appointmentStatus === 'Cancelada') {
+        if (!appointment.isActive) {
+          continue;
+        }
+        
+        const status = appointment.appointmentStatus?.toLowerCase() || '';
+        const isValidStatus = validStatuses.some(s => s.toLowerCase() === status);
+        
+        if (!isValidStatus) {
           continue;
         }
         
@@ -230,29 +231,36 @@ export class AppointmentService {
         
         const hasTimeOverlap = requestStart < appointmentEnd && requestEnd > appointmentStart;
         
-        if (hasTimeOverlap && appointment.services) {
-          for (const service of appointment.services) {
-            if (serviceIds.includes(service.serviceId)) {
-              const existingConflict = conflicts.find(c => c.serviceId === service.serviceId);
-              if (!existingConflict) {
-                conflicts.push({
-                  serviceName: service.serviceName,
-                  serviceId: service.serviceId,
-                  conflictStart: appointmentStart,
-                  conflictEnd: appointmentEnd
-                });
+        if (hasTimeOverlap) {
+          appointmentsWithTimeConflict.push(appointment);
+        }
+      }
+      
+      for (const appointment of appointmentsWithTimeConflict) {
+        try {
+          const fullAppointment = await this.getAppointmentById(appointment.appointmentId!);
+          
+          if (fullAppointment.services && fullAppointment.services.length > 0) {
+            for (const service of fullAppointment.services) {
+              if (serviceIds.includes(service.serviceId)) {
+                const existingConflict = conflicts.find(c => c.serviceId === service.serviceId);
+                if (!existingConflict) {
+                  conflicts.push({
+                    serviceName: service.serviceName,
+                    serviceId: service.serviceId
+                  });
+                }
               }
             }
           }
+        } catch (err) {
+          console.warn(`No se pudo obtener detalles de cita ${appointment.appointmentId}:`, err);
         }
       }
       
       return {
         available: conflicts.length === 0,
-        conflicts: conflicts.length > 0 ? conflicts.map(c => ({ 
-          serviceName: c.serviceName, 
-          serviceId: c.serviceId 
-        })) : undefined
+        conflicts: conflicts.length > 0 ? conflicts : undefined
       };
     } catch (error) {
       console.error('Error en checkTimeSlotAvailability:', error);

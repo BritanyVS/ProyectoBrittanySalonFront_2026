@@ -8,6 +8,7 @@ export interface Appointment {
   clientId: number;
   isActive: boolean;
   hairLengthOption?: number | null;
+  pendingBalance?: number | null;
 
   client?: {
     clientId: number;
@@ -71,4 +72,5 @@ export interface AppointmentReadDto {
   clientId: number;
   clientName: string;
   hairLengthOption?: number | null;
+  pendingBalance?: number | null;
 }

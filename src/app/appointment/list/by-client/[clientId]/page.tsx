@@ -76,8 +76,11 @@ export default function ClientAppointmentsPage() {
 
   const handleViewDetails = async (appointment: Appointment) => {
     try {
-      const fullDetails = await AppointmentService.getAppointmentById(appointment.appointmentId!);
-      setSelectedAppointment(fullDetails);
+      const [fullDetails, pendingBalance] = await Promise.all([
+        AppointmentService.getAppointmentById(appointment.appointmentId!),
+        AppointmentService.getPendingBalance(appointment.appointmentId!)
+      ]);
+      setSelectedAppointment({ ...fullDetails, pendingBalance });
       setShowDetailModal(true);
     } catch (error) {
       console.error('Error al obtener detalles:', error);
@@ -484,6 +487,36 @@ export default function ClientAppointmentsPage() {
                     </p>
                   </div>
 
+                  {selectedAppointment.hairLengthOption && (
+                    <div className="col-md-6">
+                      <label className="form-label fw-bold">
+                        <i className="bi bi-rulers me-2"></i>
+                        Largo de pelo
+                      </label>
+                      <p className="form-control-plaintext">
+                        {selectedAppointment.hairLengthOption === 1 ? 'Corto' :
+                         selectedAppointment.hairLengthOption === 2 ? 'Largo al mentón' :
+                         selectedAppointment.hairLengthOption === 3 ? 'A la altura del hombro' :
+                         selectedAppointment.hairLengthOption === 4 ? 'A la altura de la axila' :
+                         selectedAppointment.hairLengthOption === 5 ? 'A la mitad de la espalda' :
+                         selectedAppointment.hairLengthOption === 6 ? 'A la altura de la cintura' :
+                         selectedAppointment.hairLengthOption === 7 ? 'A la altura del coxis' :
+                         selectedAppointment.hairLengthOption === 8 ? 'A la altura de los glúteos' :
+                         selectedAppointment.hairLengthOption === 9 ? 'Debajo de los glúteos' : 'No especificado'}
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="col-md-6">
+                    <label className="form-label fw-bold">
+                      <i className="bi bi-exclamation-circle me-2"></i>
+                      Saldo pendiente
+                    </label>
+                    <p className="form-control-plaintext fs-5 text-danger fw-bold">
+                      ₡{selectedAppointment.pendingBalance?.toFixed(2) || '0.00'}
+                    </p>
+                  </div>
+
                   <div className="col-12">
                     <hr />
                     <h6 className="fw-bold">
@@ -491,6 +524,45 @@ export default function ClientAppointmentsPage() {
                       Cliente
                     </h6>
                     <p className="form-control-plaintext">{client?.name}</p>
+                  </div>
+
+                  <div className="col-12">
+                    <hr />
+                    <h6 className="fw-bold">
+                      <i className="bi bi-scissors me-2"></i>
+                      Servicios
+                    </h6>
+                    {selectedAppointment.services && selectedAppointment.services.length > 0 ? (
+                      <ul className="list-unstyled">
+                        {selectedAppointment.services.map((service: any, idx: number) => (
+                          <li key={idx} className="mb-2">
+                            <i className="bi bi-check-circle text-success me-2"></i>
+                            {service.serviceName} - ₡{service.servicePrice?.toLocaleString()}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-muted">No hay servicios registrados</p>
+                    )}
+                  </div>
+
+                  <div className="col-12">
+                    <h6 className="fw-bold">
+                      <i className="bi bi-box me-2"></i>
+                      Productos
+                    </h6>
+                    {selectedAppointment.products && selectedAppointment.products.length > 0 ? (
+                      <ul className="list-unstyled">
+                        {selectedAppointment.products.map((product: any, idx: number) => (
+                          <li key={idx} className="mb-2">
+                            <i className="bi bi-check-circle text-success me-2"></i>
+                            {product.productName} (x{product.quantity}) - ₡{product.price?.toLocaleString()}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-muted">No hay productos registrados</p>
+                    )}
                   </div>
                 </div>
               </div>

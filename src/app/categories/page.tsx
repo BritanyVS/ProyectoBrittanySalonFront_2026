@@ -103,10 +103,6 @@ export default function CategoriesPage() {
               <i className="bi bi-arrow-left me-2"></i>
               Volver a Productos
             </a>
-            <a href="/categories/deactivated" className="btn btn-warning">
-              <i className="bi bi-archive me-2"></i>
-              Desactivadas
-            </a>
             <a href="/categories/create" className="btn btn-primary">
               <i className="bi bi-plus-circle me-2"></i>
               Nueva Categoría
