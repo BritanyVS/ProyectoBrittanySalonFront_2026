@@ -14,7 +14,7 @@ export default function DashboardPage() {
   const [featuredServices, setFeaturedServices] = useState<Service[]>([]);
   const [currentSlide, setCurrentSlide] = useState(0);
   const { user } = useAuth();
-  const { reviews, createReview } = useReviews();
+  const { reviews, createReview, updateClient, deleteReview, addResponse, employeeUpdate, deleteResponse } = useReviews();
 
   useEffect(() => {
     require('bootstrap/dist/js/bootstrap.bundle.min.js');
@@ -365,7 +365,16 @@ export default function DashboardPage() {
             )}
             {reviews.map(r => (
               <div key={r.reviewId} className="col-12 col-md-6 col-lg-4">
-                <ReviewCard review={r} />
+                <ReviewCard
+                  review={r}
+                  currentUserId={user?.id}
+                  currentUserRole={user?.role}
+                  onEditComment={async (id, comment, rating) => { await updateClient(id, { comment, rating }); }}
+                  onDeleteReview={async (id) => { await deleteReview(id); }}
+                  onAddResponse={async (id, response) => { if (user?.id) await addResponse(id, { employeeId: user.id, response }); }}
+                  onEditResponse={async (id, response) => { await employeeUpdate(id, { response }); }}
+                  onDeleteResponse={async (id) => { await deleteResponse(id); }}
+                />
               </div>
             ))}
           </div>

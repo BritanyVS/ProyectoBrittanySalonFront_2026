@@ -24,7 +24,7 @@ export default function ReviewsSection({
   showAverage = true,
 }: Props) {
   // All hooks MUST come before any early returns (React rules of hooks)
-  const { reviews, loading, error, createReview } = useReviews();
+  const { reviews, loading, error, createReview, updateClient, deleteReview, addResponse, employeeUpdate, deleteResponse } = useReviews();
   const { user } = useAuth();
   const [uiOrderBy, setUiOrderBy] = useState<typeof orderBy>(orderBy);
   const [uiSortDir, setUiSortDir] = useState<typeof sortDir>(sortDir);
@@ -130,7 +130,16 @@ export default function ReviewsSection({
         <div className="row g-3">
           {list.map(r => (
             <div key={r.reviewId} className="col-12 col-md-6 col-lg-4">
-              <ReviewCard review={r} />
+              <ReviewCard
+                review={r}
+                currentUserId={user?.id}
+                currentUserRole={user?.role}
+                onEditComment={async (id, comment, rating) => { await updateClient(id, { comment, rating }); }}
+                onDeleteReview={async (id) => { await deleteReview(id); }}
+                onAddResponse={async (id, response) => { if (user?.id) await addResponse(id, { employeeId: user.id, response }); }}
+                onEditResponse={async (id, response) => { await employeeUpdate(id, { response }); }}
+                onDeleteResponse={async (id) => { await deleteResponse(id); }}
+              />
             </div>
           ))}
         </div>

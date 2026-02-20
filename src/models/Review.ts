@@ -15,6 +15,7 @@ export interface ReviewCreateDto {
   comment?: string | null;
   rating: number;
   clientId: number;
+  employeeId?: number;
 }
 
 export interface ReviewResponseDto {
