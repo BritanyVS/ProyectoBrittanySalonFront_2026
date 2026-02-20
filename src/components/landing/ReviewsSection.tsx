@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import useReviews from '@/hooks/useReviews';
 import ReviewCard from '@/components/ui/ReviewCard';
+import ReviewsForm from '@/components/reviews/ReviewsForm';
+import { useAuth } from '@/hooks/useAuth';
 
 interface Props {
   limit?: number;
@@ -21,7 +23,8 @@ export default function ReviewsSection({
   onlyWithImage = false,
   showAverage = true,
 }: Props) {
-  const { reviews, loading, error } = useReviews();
+  const { reviews, loading, error, createReview } = useReviews();
+  const { user } = useAuth();
 
   if (loading) return <div>Cargando reseñas...</div>;
   if (error) return <div className="text-danger">Error cargando reseñas</div>;
@@ -62,11 +65,12 @@ export default function ReviewsSection({
     : 0;
 
   return (
-    <section style={{ padding: '3rem 0' }}>
+    <section id="reviews" style={{ padding: '3rem 0' }}>
       <div className="container">
         <div className="mb-4 text-center">
-          <h2>Reseñas de clientes</h2>
-          <p className="text-muted">Lo que dicen nuestros clientes</p>
+          <h2>Reseñas</h2>
+          <h3>Qué Piensan Nuestros Clientes</h3>
+          <p className="text-muted">La satisfacción de nuestros clientes es nuestra mayor recompensa.</p>
           {showAverage && (
             <div className="mt-2">
               <strong>Valoración media:</strong> {average} / 5 ({reviews.length} reseñas)
@@ -118,6 +122,12 @@ export default function ReviewsSection({
           </div>
         </div>
 
+        {user?.role === 'CLIENT' && (
+          <div className="mb-4">
+            <ReviewsForm createReview={createReview} />
+          </div>
+        )}
+
         <div className="row g-3">
           {list.map(r => (
             <div key={r.reviewId} className="col-12 col-md-6 col-lg-4">
@@ -128,7 +138,7 @@ export default function ReviewsSection({
 
         {reviews.length > limit && (
           <div className="text-center mt-4">
-            <a href="/resenas/nueva" className="btn btn-outline-primary">Ver más reseñas</a>
+            <a href="/reviews/new" className="btn btn-outline-primary">Ver más reseñas</a>
           </div>
         )}
       </div>
