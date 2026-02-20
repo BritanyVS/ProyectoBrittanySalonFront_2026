@@ -23,18 +23,17 @@ export default function ReviewsSection({
   onlyWithImage = false,
   showAverage = true,
 }: Props) {
+  // All hooks MUST come before any early returns (React rules of hooks)
   const { reviews, loading, error, createReview } = useReviews();
   const { user } = useAuth();
-
-  if (loading) return <div>Cargando reseñas...</div>;
-  if (error) return <div className="text-danger">Error cargando reseñas</div>;
-
-  // UI controls state (initialized from props)
   const [uiOrderBy, setUiOrderBy] = useState<typeof orderBy>(orderBy);
   const [uiSortDir, setUiSortDir] = useState<typeof sortDir>(sortDir);
   const [uiMinRating, setUiMinRating] = useState<number>(minRating);
   const [uiOnlyWithImage, setUiOnlyWithImage] = useState<boolean>(onlyWithImage);
   const [uiLimit, setUiLimit] = useState<number>(limit);
+
+  if (loading) return <div>Cargando reseñas...</div>;
+  if (error) return <div className="text-danger">Error cargando reseñas</div>;
 
   // Filter (driven by UI controls)
   const filtered = reviews.filter(r => {

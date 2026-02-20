@@ -6,10 +6,6 @@ import ReviewsForm from '@/components/reviews/ReviewsForm';
 import { useAuth } from '@/hooks/useAuth';
 import useReviews from '@/hooks/useReviews';
 
-export const metadata = {
-  title: 'Dashboard - Reseñas',
-};
-
 export default function Page() {
   // Redirect to /login if not authenticated (simple client-side guard)
   useAuthGuard('/login');

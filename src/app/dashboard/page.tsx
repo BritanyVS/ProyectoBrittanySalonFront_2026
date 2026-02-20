@@ -5,10 +5,16 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { ServiceService } from '@/services/service.service';
 import { Service } from '@/models/Service';
+import { useAuth } from '@/hooks/useAuth';
+import useReviews from '@/hooks/useReviews';
+import ReviewsForm from '@/components/reviews/ReviewsForm';
+import ReviewCard from '@/components/ui/ReviewCard';
 
 export default function DashboardPage() {
   const [featuredServices, setFeaturedServices] = useState<Service[]>([]);
   const [currentSlide, setCurrentSlide] = useState(0);
+  const { user } = useAuth();
+  const { reviews, createReview } = useReviews();
 
   useEffect(() => {
     require('bootstrap/dist/js/bootstrap.bundle.min.js');
@@ -340,8 +346,28 @@ export default function DashboardPage() {
             </p>
           </div>
           
+          {/* Formulario solo para clientes */}
+          {user?.role === 'CLIENT' && (
+            <div className="row justify-content-center mb-5">
+              <div className="col-12 col-md-8 col-lg-6">
+                <div className="card shadow-sm border-0 p-4" style={{ borderRadius: '16px', background: '#fff8f0' }}>
+                  <h4 className="mb-3" style={{ color: '#6b4423' }}>Deja tu reseña</h4>
+                  <ReviewsForm createReview={createReview} />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Lista de reseñas para todos */}
           <div className="row g-4">
-            {/*Lista de reseñas*/}
+            {reviews.length === 0 && (
+              <div className="col-12 text-center text-muted">No hay reseñas aún.</div>
+            )}
+            {reviews.map(r => (
+              <div key={r.reviewId} className="col-12 col-md-6 col-lg-4">
+                <ReviewCard review={r} />
+              </div>
+            ))}
           </div>
         </div>
       </section>

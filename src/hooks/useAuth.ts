@@ -14,7 +14,7 @@ export default function useAuthGuard(redirectTo = '/login') {
   useEffect(() => {
     try {
       const hasUser = typeof window !== 'undefined' && (
-        !!localStorage.getItem('user') || !!localStorage.getItem('authToken')
+        !!localStorage.getItem('user') || !!localStorage.getItem('token')
       );
       if (!hasUser) router.push(redirectTo);
     } catch (e) {

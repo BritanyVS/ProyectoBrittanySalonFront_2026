@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { LoginResponse, AuthUser } from '@/models/Auth';
 
 interface AuthContextType {
@@ -49,6 +49,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(null);
     localStorage.clear();
   };
+
+  // initialize from localStorage (client-side only)
+  useEffect(() => {
+    try {
+      if (typeof window === 'undefined') return;
+      const storedToken = localStorage.getItem('token');
+      const storedUser = localStorage.getItem('user');
+      if (storedToken) setToken(storedToken);
+      if (storedUser) {
+        try {
+          setUser(JSON.parse(storedUser));
+        } catch (e) {
+          // ignore parse error
+        }
+      }
+    } catch (e) {
+      // ignore
+    }
+  }, []);
 
   return (
     <AuthContext.Provider value={{ user, token, login, logout }}>
