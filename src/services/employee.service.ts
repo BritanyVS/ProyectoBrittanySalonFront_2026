@@ -31,16 +31,18 @@ export class EmployeeService {
 
       return Array.isArray(result)
         ? result.map((e: any) => ({
-            employeeId: e.id,
+            employeeId: e.employeeId ?? e.id,
             name: e.name,
             email: e.email,
             phone: e.phone,
             specialty: e.specialty,
             isActive: e.isActive,
             createdAt: e.createdAt,
-            imageUrl: e.imageUrl || e.image
-              ? `${BACKEND_URL}${e.imageUrl ?? e.image}`
-              : undefined,
+            imageUrl: (() => {
+              const raw = e.imageUrl ?? e.image;
+              if (!raw) return undefined;
+              return raw.startsWith('http') ? raw : `${BACKEND_URL}${raw}`;
+            })(),
           }))
         : [];
     } catch (error) {
