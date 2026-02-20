@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from 'react';
+import { useEffect, useContext } from 'react';
 import { useRouter } from 'next/navigation';
+import { AuthContext } from '@/context/AuthContext';
 
 /**
  * Simple client-side auth guard.
@@ -21,10 +22,6 @@ export default function useAuthGuard(redirectTo = '/login') {
     }
   }, [router, redirectTo]);
 }
-'use client';
-
-import { useContext } from 'react';
-import { AuthContext } from '@/context/AuthContext';
 
 export function useAuth() {
   const context = useContext(AuthContext);
