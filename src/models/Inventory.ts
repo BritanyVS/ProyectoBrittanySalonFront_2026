@@ -26,7 +26,6 @@ export interface InventoryCreateDto {
   lastUpdatedAt?: string; 
 }
 
-
 export interface InventoryUpdateDto {
   quantity: number;
   minimumStock: number;
