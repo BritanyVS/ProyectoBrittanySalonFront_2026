@@ -5,27 +5,40 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://localhost:5001/
 export class AppointmentService {
   
   static async createAppointment(dto: AppointmentCreateDto): Promise<{ appointmentId: number }> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/appointments`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(dto),
-      });
+  try {
+    const response = await fetch(`${API_BASE_URL}/appointments`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(dto),
+    });
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => null);
-        throw new Error(errorData?.message || 'Error al crear la cita');
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => null);
+
+      let message = 'Error al crear la cita';
+
+      if (errorData) {
+        if (Array.isArray(errorData.errors) && errorData.errors.length > 0) {
+          message = `${errorData.errors.join('\n• ')}`;
+        }
+        else if (errorData.message) {
+          message = errorData.message;
+        }
       }
 
-      const data = await response.json();
-      return data;
-    } catch (error) {
-      console.error('Error en createAppointment:', error);
-      throw error;
+      throw new Error(message);
     }
+
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error en createAppointment:', error);
+    throw error;
   }
+}
+
 
   static async getAllAppointments(clientId?: number): Promise<Appointment[]> {
     try {
@@ -95,13 +108,28 @@ export class AppointmentService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => null);
-        throw new Error(errorData?.message || 'Error al actualizar la cita');
+      const errorData = await response.json().catch(() => null);
+
+      let message = 'Error al crear la cita';
+
+      if (errorData) {
+        if (Array.isArray(errorData.errors) && errorData.errors.length > 0) {
+          message = `${errorData.errors.join('\n• ')}`;
+        }
+        else if (errorData.message) {
+          message = errorData.message;
+        }
       }
-    } catch (error) {
-      console.error('Error en updateAppointment:', error);
-      throw error;
+
+      throw new Error(message);
     }
+
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error en updateAppointment:', error);
+    throw error;
+  }
   }
 
   static async updateAppointmentStatus(appointmentId: number, status: string): Promise<void> {
@@ -293,7 +321,7 @@ export class AppointmentService {
   static async changeAppointmentStatus(appointmentId: number, newStatus: string): Promise<void> {
     try {
       const response = await fetch(`${API_BASE_URL}/appointments/${appointmentId}/change-status`, {
-        method: 'PATCH',
+        method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
