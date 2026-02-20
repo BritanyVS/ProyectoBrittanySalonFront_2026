@@ -43,7 +43,9 @@ export default function ReviewsForm({ createReview }: Props) {
 
   function validate(): boolean {
     const e: Record<string, string> = {};
-    if (!selectedId)              e.employee = 'Selecciona el empleado que te atendio.';
+    const empId = selectedEmployee?.employeeId;
+    if (!selectedId || !selectedEmployee || typeof empId !== 'number' || !Number.isFinite(empId))
+      e.employee = 'Selecciona el empleado que te atendio.';
     if (rating === 0)             e.rating   = 'Selecciona una calificacion con estrellas.';
     if (!comment.trim())          e.comment  = 'El comentario no puede estar vacio.';
     else if (comment.trim().length < 10)  e.comment = 'El comentario debe tener al menos 10 caracteres.';
@@ -70,11 +72,21 @@ export default function ReviewsForm({ createReview }: Props) {
     );
     if (!confirmed) return;
 
+    // Guard: never let an undefined/NaN employeeId reach the backend
+    const empId = selectedEmployee?.employeeId;
+    if (!empId || typeof empId !== 'number' || !Number.isFinite(empId)) {
+      await AlertService.error(
+        'Empleado invalido',
+        'No se pudo obtener el ID del empleado. Recarga la pagina e intenta de nuevo.',
+      );
+      return;
+    }
+
     setLoading(true);
     try {
       await createReview({
         clientId: user.id,
-        employeeId: selectedEmployee!.employeeId,
+        employeeId: empId,
         comment: comment.trim(),
         rating,
       } as ReviewCreateDto);
