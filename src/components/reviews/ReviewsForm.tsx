@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { ReviewCreateDto } from '@/models/Review';
 import { useAuth } from '@/hooks/useAuth';
 import { AlertService } from '@/components/common/AlertService';
+import StarRating from '@/components/ui/StarRating';
 
 type Props = {
   createReview: (dto: ReviewCreateDto) => Promise<any>;
@@ -50,11 +51,10 @@ export default function ReviewsForm({ createReview }: Props) {
         <label className="form-label">Tu opinión</label>
         <textarea className="form-control" value={comment} onChange={e => setComment(e.target.value)} rows={3} placeholder="Escribe tu reseña" />
       </div>
-      <div className="mb-2">
-        <label className="form-label">Calificación</label>
-        <select className="form-select" value={rating} onChange={e => setRating(Number(e.target.value))}>
-          {[5,4,3,2,1].map(n => <option key={n} value={n}>{n} estrellas</option>)}
-        </select>
+      <div className="mb-3">
+        <label className="form-label d-block">Calificación</label>
+        <StarRating value={rating} onChange={setRating} size="lg" ariaLabel="Selecciona una calificación" />
+        <small className="text-muted ms-2">{rating} {rating === 1 ? 'estrella' : 'estrellas'}</small>
       </div>
       <button type="submit" className="btn btn-primary" disabled={loading}>{loading ? 'Enviando...' : 'Enviar reseña'}</button>
     </form>
