@@ -9,7 +9,29 @@ async function handleResponse<T>(res: Response): Promise<T> {
     // try to surface structured errors, otherwise provide status text
     throw content || { message: res.statusText || "Request failed" };
   }
-  return content as T;
+  // Normalize reviewDate fields to ISO string when present
+  const normalizeDates = (obj: any) => {
+    if (!obj || typeof obj !== 'object') return obj;
+    if (Array.isArray(obj)) {
+      return obj.map(item => normalizeDates(item));
+    }
+    const copy: any = { ...obj };
+    for (const key of Object.keys(copy)) {
+      const val = copy[key];
+      if (key.toLowerCase().includes('reviewdate') && val) {
+        try {
+          copy[key] = new Date(val).toISOString();
+        } catch (_e) {
+          // leave as-is
+        }
+      } else if (typeof val === 'object') {
+        copy[key] = normalizeDates(val);
+      }
+    }
+    return copy;
+  };
+
+  return normalizeDates(content) as T;
 }
 
 const reviewService = {
