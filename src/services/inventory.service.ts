@@ -1,5 +1,4 @@
-// src/services/inventory.service.ts
-import type { Inventory, InventoryCreateDto } from "@/models/Inventory";
+import type { Inventory, InventoryCreateDto, InventoryUpdateDto } from "@/models/Inventory";
 
 type ApiErrorBody =
   | { message?: string }
@@ -18,12 +17,12 @@ class HttpError extends Error {
   }
 }
 
+type ApiMessageResponse = { message: string };
+
 function getBaseUrl() {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL;
   if (!baseUrl) {
-    throw new Error(
-      "Falta NEXT_PUBLIC_API_URL en tu .env (ej: http://localhost:5000)"
-    );
+    throw new Error("Falta NEXT_PUBLIC_API_URL en tu .env (ej: https://localhost:7227/api)");
   }
   return baseUrl.replace(/\/$/, "");
 }
@@ -34,7 +33,7 @@ async function parseJsonSafe(res: Response) {
   try {
     return JSON.parse(text);
   } catch {
-    return text; // por si el back devuelve texto
+    return text;
   }
 }
 
@@ -47,7 +46,6 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       "Content-Type": "application/json",
       ...(init?.headers ?? {}),
     },
-    
   });
 
   if (!res.ok) {
@@ -61,43 +59,55 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new HttpError(res.status, body, msg);
   }
 
-  const data = (await parseJsonSafe(res)) as T;
-  return data;
+  return (await parseJsonSafe(res)) as T;
 }
 
 export const InventoryService = {
-  // GET api/Inventories
+  // GET /api/Inventories
   getAll(): Promise<Inventory[]> {
     return request<Inventory[]>("/Inventories", { method: "GET" });
   },
 
-  // GET api/Inventories/active
+  // GET /api/Inventories/active
   getAllActive(): Promise<Inventory[]> {
     return request<Inventory[]>("/Inventories/active", { method: "GET" });
   },
 
-  // GET api/Inventories/{id}
+  // GET /api/Inventories/{id}
   getById(id: number): Promise<Inventory> {
     return request<Inventory>(`/Inventories/${id}`, { method: "GET" });
   },
 
-  // GET api/Inventories/product/{productId}
+  // GET /api/Inventories/product/{productId}
   getByProductId(productId: number): Promise<Inventory> {
-    return request<Inventory>(`/Inventories/product/${productId}`, {
-      method: "GET",
+    return request<Inventory>(`/Inventories/product/${productId}`, { method: "GET" });
+  },
+
+  // POST /api/Inventories
+  create(dto: InventoryCreateDto): Promise<Inventory> {
+    return request<Inventory>("/Inventories", {
+      method: "POST",
+      body: JSON.stringify(dto),
     });
   },
 
-  // POST api/Inventories
-  create(dto: InventoryCreateDto): Promise<Inventory> {
-    // const payload = { ...dto, lastUpdatedAt: dto.lastUpdatedAt ?? new Date().toISOString() };
-    const payload = dto;
+  // PUT /api/Inventories/{id}
+  // Backend retorna { message: "Inventario actualizado exitosamente." }
+  update(id: number, dto: InventoryUpdateDto): Promise<ApiMessageResponse> {
+    return request<ApiMessageResponse>(`/Inventories/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(dto),
+    });
+  },
 
-    return request<Inventory>("/Inventories", {
-      method: "POST",
-      body: JSON.stringify(payload),
+  // DELETE /api/Inventories/{id}
+  // Backend retorna { message: "Inventario eliminado exitosamente." }
+  delete(id: number): Promise<ApiMessageResponse> {
+    return request<ApiMessageResponse>(`/Inventories/${id}`, {
+      method: "DELETE",
     });
   },
 };
 
 export { HttpError };
+export type { ApiMessageResponse };
