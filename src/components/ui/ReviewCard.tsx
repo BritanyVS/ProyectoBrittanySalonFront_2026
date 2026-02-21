@@ -32,8 +32,10 @@ export default function ReviewCard({
   onEditResponse,
   onDeleteResponse,
 }: Props) {
-  const isOwnReview = currentUserRole === 'CLIENT' && currentUserId === review.clientId;
-  const isEmployee  = currentUserRole === 'EMPLOYEE';
+  const isOwnReview        = currentUserRole === 'CLIENT' && currentUserId === review.clientId;
+  const isEmployee         = currentUserRole === 'EMPLOYEE';
+  // Solo el empleado mencionado en la reseña puede responder/editar/borrar respuesta
+  const isMentionedEmployee = isEmployee && currentUserId != null && currentUserId === review.employeeId;
 
   const clientName = review.clientName || `Cliente ${review.clientId}`;
   const date       = new Date(review.reviewDate).toLocaleDateString('es-CR');
@@ -258,7 +260,7 @@ export default function ReviewCard({
       </div>
 
       {/* Response thread */}
-      {(review.response || (isEmployee && onAddResponse)) && (
+      {(review.response || (isMentionedEmployee && onAddResponse)) && (
         <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid #f0ddd4' }}>
           {review.response ? (
             <div style={{ background: '#fff8f0', borderRadius: 8, padding: '10px 12px' }}>
@@ -289,7 +291,7 @@ export default function ReviewCard({
                     <p style={{ margin: '4px 0 0', fontSize: 13, color: '#3a2010', whiteSpace: 'pre-wrap' }}>{review.response}</p>
                   </div>
                 </div>
-                {isEmployee && (
+                {isMentionedEmployee && (
                   <div className="d-flex gap-1 flex-shrink-0">
                     {onEditResponse && (
                       <button type="button" className="btn btn-sm btn-outline-secondary py-0 px-1" title="Editar respuesta" onClick={handleUpsertResponse}>
@@ -306,7 +308,7 @@ export default function ReviewCard({
               </div>
             </div>
           ) : (
-            isEmployee && onAddResponse && (
+            isMentionedEmployee && onAddResponse && (
               <button type="button"
                 style={{ width: '100%', background: 'transparent', border: '1px dashed #c9874f', borderRadius: 8,
                   color: '#c9874f', padding: '7px 0', fontSize: 13, cursor: 'pointer' }}

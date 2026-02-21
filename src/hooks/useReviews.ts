@@ -54,11 +54,11 @@ export default function useReviews(initialClientId?: number) {
     }
   }, []);
 
-  const updateClient = useCallback(async (reviewId: number, dto: ReviewClientUpdateDto) => {
+  const updateClient = useCallback(async (reviewId: number, clientId: number, dto: ReviewClientUpdateDto) => {
     setLoading(true);
     setError(null);
     try {
-      await reviewService.updateClient(reviewId, dto);
+      await reviewService.updateClient(reviewId, clientId, dto);
       await fetchAll();
     } catch (err) {
       setError(err);
@@ -111,11 +111,11 @@ export default function useReviews(initialClientId?: number) {
     }
   }, [fetchAll]);
 
-  const deleteReview = useCallback(async (reviewId: number) => {
+  const deleteReview = useCallback(async (reviewId: number, clientId: number) => {
     setLoading(true);
     setError(null);
     try {
-      await reviewService.delete(reviewId);
+      await reviewService.delete(reviewId, clientId);
       setReviews((prev) => prev.filter(r => r.reviewId !== reviewId));
     } catch (err) {
       setError(err);

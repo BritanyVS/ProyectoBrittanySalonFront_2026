@@ -67,23 +67,15 @@ export default function ReviewsSection({
     <section id="reviews" style={{ padding: '4rem 0', background: '#fff' }}>
       <div className="container">
 
-        {/* ── Figma header ──────────────────────────────────────── */}
+        {/* ── Header ──────────────────────────────────────────── */}
         <div className="text-center mb-5">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginBottom: 14 }}>
-            <span style={{ flex: '0 0 70px', height: 1, background: '#b8936a' }} />
-            <span style={{ color: '#b8936a', fontSize: 12, letterSpacing: 4, fontWeight: 700, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
-              Testimonios
-            </span>
-            <span style={{ flex: '0 0 70px', height: 1, background: '#b8936a' }} />
-          </div>
-          <h2 style={{ fontWeight: 800, fontSize: 'clamp(1.8rem, 4vw, 2.8rem)', color: '#2c1810', marginBottom: 10 }}>
-            Que Piensan Nuestros Clientes
-          </h2>
-          <p style={{ color: '#888', fontSize: 15, marginBottom: 0 }}>
+          <div className="section-label">TESTIMONIOS</div>
+          <h2 className="section-title">Que Piensan Nuestros Clientes</h2>
+          <p className="section-description mx-auto">
             La satisfaccion de nuestros clientes es nuestra mayor recompensa
           </p>
           {showAverage && reviews.length > 0 && (
-            <div style={{ marginTop: 10, color: '#b8936a', fontSize: 13 }}>
+            <div style={{ marginTop: 10, fontSize: 13 }}>
               {[1,2,3,4,5].map(i => (
                 <i key={i} className={i <= Math.round(average) ? 'bi bi-star-fill' : 'bi bi-star'}
                   style={{ color: i <= Math.round(average) ? '#f5b120' : '#ddd', marginRight: 2, fontSize: 14 }} />
@@ -136,8 +128,8 @@ export default function ReviewsSection({
                   review={r}
                   currentUserId={user?.id}
                   currentUserRole={user?.role}
-                  onEditComment={async (id, comment, rating) => { await updateClient(id, { comment, rating }); }}
-                  onDeleteReview={async (id) => { await deleteReview(id); }}
+                  onEditComment={async (id, comment, rating) => { await updateClient(id, user!.id, { comment, rating }); }}
+                  onDeleteReview={async (id) => { await deleteReview(id, user!.id); }}
                   onAddResponse={async (id, response) => { if (user?.id) await addResponse(id, { employeeId: user.id, response }); }}
                   onEditResponse={async (id, response) => { await employeeUpdate(id, { response }); }}
                   onDeleteResponse={async (id) => { await deleteResponse(id); }}

@@ -1,12 +1,19 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import useReviews from "@/hooks/useReviews";
 import StarRating from "@/components/ui/StarRating";
 import { AlertService } from "@/components/common/AlertService";
 
+interface EditModal {
+  reviewId: number;
+  rating: number;
+  comment: string;
+}
+
 export default function ReviewTable() {
   const { reviews, loading, error, addResponse, deleteResponse, deleteReview, updateClient, fetchAll } = useReviews();
+  const [editModal, setEditModal] = useState<EditModal | null>(null);
 
   const handleReply = async (reviewId: number) => {
     try {
@@ -50,18 +57,20 @@ export default function ReviewTable() {
     }
   };
 
-  const handleEditClient = async (reviewId: number, currentRating: number, currentComment?: string | null) => {
+  const handleEditClient = (reviewId: number, currentRating: number, currentComment?: string | null) => {
+    setEditModal({ reviewId, rating: currentRating, comment: currentComment ?? '' });
+  };
+
+  const handleEditSave = async () => {
+    if (!editModal) return;
+    if (editModal.rating < 1 || editModal.rating > 5) {
+      await AlertService.error('Calificación inválida', 'Selecciona entre 1 y 5 estrellas');
+      return;
+    }
     try {
-      const ratingStr = window.prompt('Nueva calificación (1-5):', String(currentRating));
-      if (!ratingStr) return;
-      const rating = parseInt(ratingStr);
-      if (Number.isNaN(rating) || rating < 1 || rating > 5) {
-        await AlertService.error('Calificación inválida', 'La calificación debe ser entre 1 y 5');
-        return;
-      }
-      const comment = window.prompt('Nuevo comentario:', currentComment ?? '') || '';
-      await updateClient(reviewId, { rating, comment });
+      await updateClient(editModal.reviewId, { rating: editModal.rating, comment: editModal.comment });
       await AlertService.success('Actualizado', 'Reseña actualizada');
+      setEditModal(null);
     } catch (err: any) {
       await AlertService.error('Error', err?.message || 'No se pudo actualizar la reseña');
     }
@@ -71,7 +80,8 @@ export default function ReviewTable() {
   if (error) return <div className="text-danger">Error cargando reseñas</div>;
 
   return (
-    <div className="table-responsive">
+    <>
+      <div className="table-responsive">
       <table className="table table-striped table-hover">
         <thead>
           <tr>
@@ -113,5 +123,51 @@ export default function ReviewTable() {
         </tbody>
       </table>
     </div>
+
+      {/* Edit modal */}
+      {editModal && (
+        <div
+          className="modal d-block"
+          style={{ background: 'rgba(0,0,0,0.5)' }}
+          tabIndex={-1}
+          onClick={(e) => { if ((e.target as HTMLElement).classList.contains('modal')) setEditModal(null); }}
+        >
+          <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content">
+              <div className="modal-header">
+                <h5 className="modal-title">Editar reseña</h5>
+                <button type="button" className="btn-close" onClick={() => setEditModal(null)} />
+              </div>
+              <div className="modal-body">
+                <div className="mb-3">
+                  <label className="form-label fw-semibold">Calificación <span className="text-danger">*</span></label>
+                  <div>
+                    <StarRating
+                      value={editModal.rating}
+                      onChange={(v) => setEditModal((m) => m ? { ...m, rating: v } : m)}
+                      ariaLabel="Calificación"
+                    />
+                  </div>
+                </div>
+                <div className="mb-3">
+                  <label className="form-label fw-semibold">Comentario</label>
+                  <textarea
+                    className="form-control"
+                    rows={4}
+                    maxLength={500}
+                    value={editModal.comment}
+                    onChange={(e) => setEditModal((m) => m ? { ...m, comment: e.target.value } : m)}
+                  />
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button className="btn btn-secondary" onClick={() => setEditModal(null)}>Cancelar</button>
+                <button className="btn btn-primary" onClick={handleEditSave}>Guardar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

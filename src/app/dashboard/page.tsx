@@ -339,19 +339,11 @@ export default function DashboardPage() {
       <section id="clientes" className="testimonios-section" style={{ padding: '4rem 0', background: '#fff' }}>
         <div className="container">
 
-          {/* Header Figma */}
+          {/* Header */}
           <div className="text-center mb-5">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginBottom: 14 }}>
-              <span style={{ flex: '0 0 70px', height: 1, background: '#b8936a' }} />
-              <span style={{ color: '#b8936a', fontSize: 12, letterSpacing: 4, fontWeight: 700, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
-                Testimonios
-              </span>
-              <span style={{ flex: '0 0 70px', height: 1, background: '#b8936a' }} />
-            </div>
-            <h2 style={{ fontWeight: 800, fontSize: 'clamp(1.8rem, 4vw, 2.8rem)', color: '#2c1810', marginBottom: 10 }}>
-              Que Piensan Nuestros Clientes
-            </h2>
-            <p style={{ color: '#888', fontSize: 15, marginBottom: 0 }}>
+            <div className="section-label">TESTIMONIOS</div>
+            <h2 className="section-title">Que Piensan Nuestros Clientes</h2>
+            <p className="section-description mx-auto">
               La satisfaccion de nuestros clientes es nuestra mayor recompensa
             </p>
           </div>
@@ -382,8 +374,8 @@ export default function DashboardPage() {
                   review={r}
                   currentUserId={user?.id}
                   currentUserRole={user?.role}
-                  onEditComment={async (id, comment, rating) => { await updateClient(id, { comment, rating }); }}
-                  onDeleteReview={async (id) => { await deleteReview(id); }}
+                  onEditComment={async (id, comment, rating) => { await updateClient(id, user!.id, { comment, rating }); }}
+                  onDeleteReview={async (id) => { await deleteReview(id, user!.id); }}
                   onAddResponse={async (id, response) => { if (user?.id) await addResponse(id, { employeeId: user.id, response }); }}
                   onEditResponse={async (id, response) => { await employeeUpdate(id, { response }); }}
                   onDeleteResponse={async (id) => { await deleteResponse(id); }}
