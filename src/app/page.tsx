@@ -1,19 +1,19 @@
-import ReviewsSection from '@/components/landing/ReviewsSection';
+'use client';
+
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function Home() {
-  return (
-    <main>
-      <header style={{ padding: '2rem 0', background: '#fff' }}>
-        <div className="container">
-          <h1>Brittany Salon</h1>
-        </div>
-      </header>
+  const router = useRouter();
 
-      <ReviewsSection limit={6} />
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      router.replace('/dashboard');
+    } else {
+      router.replace('/login');
+    }
+  }, [router]);
 
-      <footer style={{ padding: '2rem 0', background: '#f8f9fa' }}>
-        <div className="container text-center text-muted">© Brittany Salon</div>
-      </footer>
-    </main>
-  );
+  return null;
 }
