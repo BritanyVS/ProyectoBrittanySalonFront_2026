@@ -4,7 +4,7 @@ import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
-import InventoryForm from '@/components/forms/InventoryForm'; // <-- ajusta la ruta si tu componente está en otro lado
+import InventoryForm from '@/components/forms/InventoryForm';
 import { AlertService } from '@/components/common/AlertService';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
@@ -15,17 +15,18 @@ export default function CreateInventoryPage() {
     require('bootstrap/dist/js/bootstrap.bundle.min.js');
   }, []);
 
-  const handleSuccess = async (message: string) => {
-    await AlertService.success('¡Éxito!', message, 2000);
-    router.push('/inventories'); // <-- cambia a /inventories si tu listado usa plural
+  // ✅ El Form ya muestra alerta de éxito. Aquí solo redirigimos.
+  const handleSuccess = async (_message: string) => {
+    router.push('/inventories');
   };
 
-  const handleError = async (error: string) => {
-    await AlertService.error('Error al registrar inventario', error);
+  // ✅ No mostrar alert aquí, para evitar doble modal (Form ya la muestra)
+  const handleError = async (_error: string) => {
+    // opcional: console.log(_error);
   };
 
   const handleCancel = () => {
-    router.push('/inventories'); // <-- cambia a /inventories si aplica
+    router.push('/inventories');
   };
 
   const handleBackClick = async (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -41,11 +42,9 @@ export default function CreateInventoryPage() {
         'No, continuar'
       );
 
-      if (result) {
-        router.push('/inventories'); // <-- cambia a /inventories si aplica
-      }
+      if (result) router.push('/inventories');
     } else {
-      router.push('/inventories'); // <-- cambia a /inventories si aplica
+      router.push('/inventories');
     }
   };
 
@@ -62,6 +61,7 @@ export default function CreateInventoryPage() {
         </div>
 
         <InventoryForm
+          mode="create"          // ✅ IMPORTANTE
           onSuccess={handleSuccess}
           onError={handleError}
           onCancel={handleCancel}
