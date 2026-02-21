@@ -1,0 +1,294 @@
+/* ═══════════════════════════════════════════════════════════
+   ReviewCard – scoped styles
+   Palette: #6b4423 · #2c1810 · #fff8f0 · #E8C4C4 · #D4A5A5
+   ═══════════════════════════════════════════════════════════ */
+
+@keyframes rcFadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Card shell ─────────────────────────────────────────────── */
+.card {
+  position: relative;
+  background: #ffffff;
+  border: 1px solid rgba(107, 68, 35, 0.13);
+  border-radius: 16px;
+  padding: 32px 24px 22px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  animation: rcFadeUp 0.4s ease both;
+  box-shadow: 0 2px 12px rgba(107, 68, 35, 0.07);
+}
+
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 30px rgba(107, 68, 35, 0.14);
+  border-color: rgba(107, 68, 35, 0.22);
+}
+
+/* ── Quote badge (circle top-right) ────────────────────────── */
+.quoteBadge {
+  position: absolute;
+  top: -20px;
+  right: 20px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6b4423, #2c1810);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+  font-family: Georgia, serif;
+  user-select: none;
+  box-shadow: 0 3px 10px rgba(44, 24, 16, 0.30);
+}
+
+.quoteBadgeInner {
+  position: relative;
+  top: 3px;
+  letter-spacing: -3px;
+}
+
+/* ── Star row ────────────────────────────────────────────────── */
+.topRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.starsRow {
+  display: flex;
+  gap: 3px;
+}
+
+.starFilled {
+  color: #f5b120;
+  font-size: 17px;
+}
+
+.starEmpty {
+  color: #e0e0e0;
+  font-size: 17px;
+}
+
+/* ── Action buttons (edit/delete) ───────────────────────────── */
+.actionGroup {
+  display: flex;
+  gap: 4px;
+}
+
+.actionBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid rgba(107, 68, 35, 0.20);
+  background: transparent;
+  color: #6b4423;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+  font-size: 13px;
+}
+
+.actionBtn:hover {
+  background: rgba(107, 68, 35, 0.09);
+  border-color: #6b4423;
+  transform: scale(1.08);
+}
+
+.actionBtnDanger {
+  color: #c0392b;
+  border-color: rgba(192, 57, 43, 0.22);
+}
+
+.actionBtnDanger:hover {
+  background: rgba(192, 57, 43, 0.08);
+  border-color: #c0392b;
+}
+
+/* ── Comment text ────────────────────────────────────────────── */
+.comment {
+  color: #3a2010;
+  font-size: 15px;
+  line-height: 1.7;
+  flex: 1;
+  margin-bottom: 18px;
+  font-style: italic;
+}
+
+/* ── Review image ────────────────────────────────────────────── */
+.reviewImg {
+  width: 100%;
+  max-height: 140px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+
+/* ── Footer (avatar + name) ──────────────────────────────────── */
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.avatarImg {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 2px solid rgba(107, 68, 35, 0.15);
+}
+
+.avatarInitials {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #6b4423, #2c1810);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.authorInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.authorName {
+  font-weight: 700;
+  color: #2c1810;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.authorEmployee {
+  color: #c9874f;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.authorDate {
+  color: #bbb;
+  font-size: 11px;
+  margin-top: 1px;
+}
+
+/* ── Response thread ─────────────────────────────────────────── */
+.responseSection {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(107, 68, 35, 0.10);
+}
+
+.responseBubble {
+  background: #fff8f0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(107, 68, 35, 0.09);
+}
+
+.responseBubbleInner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.responseContent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.responseAvatarImg {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  margin-top: 2px;
+  border: 1px solid rgba(107, 68, 35, 0.15);
+}
+
+.responseAvatarInitials {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 2px;
+  background: linear-gradient(135deg, #6b4423, #2c1810);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.responseText {
+  flex: 1;
+  min-width: 0;
+}
+
+.responseAuthor {
+  font-weight: 600;
+  font-size: 12px;
+  color: #6b4423;
+}
+
+.responseBody {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: #3a2010;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+.responseActions {
+  display: flex;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+/* ── Reply button (dashed, for employees) ────────────────────── */
+.replyBtn {
+  width: 100%;
+  background: transparent;
+  border: 1.5px dashed rgba(201, 135, 79, 0.55);
+  border-radius: 8px;
+  color: #c9874f;
+  padding: 7px 0;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.replyBtn:hover {
+  background: rgba(201, 135, 79, 0.08);
+  border-color: #c9874f;
+  color: #6b4423;
+}

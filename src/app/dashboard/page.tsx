@@ -336,22 +336,24 @@ export default function DashboardPage() {
       </section>
 
       {/*Seccion de reseñas*/}
-      <section id="clientes" className="testimonios-section py-5">
+      <section id="clientes" className="testimonios-section" style={{ padding: '4rem 0', background: '#fff' }}>
         <div className="container">
+
+          {/* Header */}
           <div className="text-center mb-5">
-            <div className="section-label">Reseñas</div>
-            <h2 className="section-title">Qué Piensan Nuestros Clientes</h2>
+            <div className="section-label">TESTIMONIOS</div>
+            <h2 className="section-title">Que Piensan Nuestros Clientes</h2>
             <p className="section-description mx-auto">
-              La satisfacción de nuestros clientes es nuestra mayor recompensa
+              La satisfaccion de nuestros clientes es nuestra mayor recompensa
             </p>
           </div>
-          
+
           {/* Formulario solo para clientes */}
           {user?.role === 'CLIENT' && (
             <div className="row justify-content-center mb-5">
               <div className="col-12 col-md-8 col-lg-6">
                 <div className="card shadow-sm border-0 p-4" style={{ borderRadius: '16px', background: '#fff8f0' }}>
-                  <h4 className="mb-3" style={{ color: '#6b4423' }}>Deja tu reseña</h4>
+                  <h4 className="mb-3" style={{ color: '#6b4423' }}>Deja tu resena</h4>
                   <ReviewsForm createReview={createReview} />
                 </div>
               </div>
@@ -359,18 +361,21 @@ export default function DashboardPage() {
           )}
 
           {/* Lista de reseñas para todos */}
-          <div className="row g-4">
+          <div className="row g-5">
             {reviews.length === 0 && (
-              <div className="col-12 text-center text-muted">No hay reseñas aún.</div>
+              <div className="col-12 text-center py-4" style={{ color: '#aaa' }}>
+                <i className="bi bi-chat-left-text" style={{ fontSize: 32, display: 'block', marginBottom: 8 }}></i>
+                Aun no hay resenas.
+              </div>
             )}
             {reviews.map(r => (
-              <div key={r.reviewId} className="col-12 col-md-6 col-lg-4">
+              <div key={r.reviewId} className="col-12 col-md-6 col-lg-4" style={{ paddingTop: 24 }}>
                 <ReviewCard
                   review={r}
                   currentUserId={user?.id}
                   currentUserRole={user?.role}
-                  onEditComment={async (id, comment, rating) => { await updateClient(id, { comment, rating }); }}
-                  onDeleteReview={async (id) => { await deleteReview(id); }}
+                  onEditComment={async (id, comment, rating) => { await updateClient(id, user!.id, { comment, rating }); }}
+                  onDeleteReview={async (id) => { await deleteReview(id, user!.id); }}
                   onAddResponse={async (id, response) => { if (user?.id) await addResponse(id, { employeeId: user.id, response }); }}
                   onEditResponse={async (id, response) => { await employeeUpdate(id, { response }); }}
                   onDeleteResponse={async (id) => { await deleteResponse(id); }}

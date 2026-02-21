@@ -59,8 +59,8 @@ const reviewService = {
     return handleResponse<Review>(res);
   },
 
-  async updateClient(reviewId: number, dto: ReviewClientUpdateDto): Promise<void> {
-    const res = await fetch(`${API_BASE}/Reviews/${reviewId}/client-update`, {
+  async updateClient(reviewId: number, clientId: number, dto: ReviewClientUpdateDto): Promise<void> {
+    const res = await fetch(`${API_BASE}/Reviews/${reviewId}/client-update?clientId=${clientId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(dto),
@@ -91,8 +91,8 @@ const reviewService = {
     return handleResponse<void>(res);
   },
 
-  async delete(reviewId: number): Promise<void> {
-    const res = await fetch(`${API_BASE}/Reviews/${reviewId}`, { method: "DELETE" });
+  async delete(reviewId: number, clientId: number): Promise<void> {
+    const res = await fetch(`${API_BASE}/Reviews/${reviewId}?clientId=${clientId}`, { method: "DELETE" });
     return handleResponse<void>(res);
   },
 };

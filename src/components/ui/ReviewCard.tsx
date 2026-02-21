@@ -3,7 +3,14 @@
 import React from 'react';
 import Swal from 'sweetalert2';
 import { Review } from '@/models/Review';
-import StarRating from './StarRating';
+import styles from './ReviewCard.module.css';
+
+const BACKEND_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5268/api').replace('/api', '');
+
+function resolveImg(url?: string | null): string | null {
+  if (!url) return null;
+  return url.startsWith('http') ? url : `${BACKEND_URL}${url}`;
+}
 
 interface Props {
   review: Review;
@@ -26,8 +33,10 @@ export default function ReviewCard({
   onEditResponse,
   onDeleteResponse,
 }: Props) {
-  const isOwnReview = currentUserRole === 'CLIENT' && currentUserId === review.clientId;
-  const isEmployee  = currentUserRole === 'EMPLOYEE';
+  const isOwnReview        = currentUserRole === 'CLIENT' && currentUserId === review.clientId;
+  const isEmployee         = currentUserRole === 'EMPLOYEE';
+  // Solo el empleado mencionado en la reseña puede responder/editar/borrar respuesta
+  const isMentionedEmployee = isEmployee && currentUserId != null && currentUserId === review.employeeId;
 
   const clientName = review.clientName || `Cliente ${review.clientId}`;
   const date       = new Date(review.reviewDate).toLocaleDateString('es-CR');
@@ -35,6 +44,9 @@ export default function ReviewCard({
 
   // ── client: edit own comment ───────────────────────────────────────────────
   const handleEditComment = async () => {
+    const starSvg = (filled: boolean) =>
+      `<svg width="28" height="28" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 .587l3.668 7.431 8.2 1.192-5.934 5.786 1.402 8.17L12 18.896l-7.336 3.87 1.402-8.17L.132 9.21l8.2-1.192L12 .587z"/></svg>`;
+
     const { value, isConfirmed } = await Swal.fire({
       title: 'Editar reseña',
       html: `
@@ -43,20 +55,47 @@ export default function ReviewCard({
           <textarea id="sw-comment" class="form-control" rows="3" maxlength="500">${review.comment ?? ''}</textarea>
         </div>
         <div class="text-start">
-          <label class="form-label fw-semibold">Calificación (1-5)</label>
-          <input id="sw-rating" type="number" class="form-control" min="1" max="5" value="${review.rating}" />
+          <label class="form-label fw-semibold d-block mb-1">Calificación</label>
+          <div id="sw-stars" style="display:inline-flex;gap:6px;cursor:pointer;">
+            ${[1, 2, 3, 4, 5].map(i =>
+              `<span data-star="${i}" style="color:${i <= review.rating ? '#f6b93b' : '#cbd5e1'};line-height:1;">${starSvg(i <= review.rating)}</span>`
+            ).join('')}
+          </div>
+          <input type="hidden" id="sw-rating" value="${review.rating}" />
         </div>`,
       showCancelButton: true,
       confirmButtonText: 'Guardar',
       cancelButtonText: 'Cancelar',
       confirmButtonColor: '#6b4423',
       cancelButtonColor: '#6c757d',
+      didOpen: (popup) => {
+        const stars = Array.from(popup.querySelectorAll<HTMLElement>('#sw-stars [data-star]'));
+        const ratingInput = popup.querySelector<HTMLInputElement>('#sw-rating')!;
+        const paintStars = (val: number) => {
+          stars.forEach(s => {
+            const n = parseInt(s.dataset.star!);
+            const filled = n <= val;
+            s.style.color = filled ? '#f6b93b' : '#cbd5e1';
+            s.innerHTML = starSvg(filled);
+          });
+        };
+        stars.forEach(star => {
+          star.style.cursor = 'pointer';
+          star.addEventListener('click', () => {
+            const v = parseInt(star.dataset.star!);
+            ratingInput.value = String(v);
+            paintStars(v);
+          });
+          star.addEventListener('mouseenter', () => paintStars(parseInt(star.dataset.star!)));
+          star.addEventListener('mouseleave', () => paintStars(parseInt(ratingInput.value)));
+        });
+      },
       preConfirm: () => {
         const comment = (document.getElementById('sw-comment') as HTMLTextAreaElement).value.trim();
         const rating  = parseInt((document.getElementById('sw-rating') as HTMLInputElement).value);
         if (!comment) { Swal.showValidationMessage('El comentario no puede estar vacío'); return false; }
         if (comment.length < 10) { Swal.showValidationMessage('Mínimo 10 caracteres'); return false; }
-        if (isNaN(rating) || rating < 1 || rating > 5) { Swal.showValidationMessage('Calificación debe ser entre 1 y 5'); return false; }
+        if (isNaN(rating) || rating < 1 || rating > 5) { Swal.showValidationMessage('Selecciona una calificación'); return false; }
         return { comment, rating };
       },
     });
@@ -144,74 +183,105 @@ export default function ReviewCard({
   };
 
   return (
-    <div className="card h-100 shadow-sm">
-      <div className="card-body d-flex flex-column">
+    <div className={styles.card}>
 
-        {/* Header */}
-        <div className="d-flex align-items-center mb-2">
-          <div style={{ width: 48, height: 48, borderRadius: 24, background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: 12, fontWeight: 700 }}>
-            {initials}
-          </div>
-          <div className="flex-grow-1">
-            <div className="fw-bold">{clientName}</div>
-            <div className="text-muted small">{date}</div>
-          </div>
-          {/* Client: edit / delete own review */}
-          {isOwnReview && (
-            <div className="d-flex gap-1 ms-2">
-              {onEditComment && (
-                <button type="button" className="btn btn-sm btn-outline-secondary" title="Editar reseña" onClick={handleEditComment}>
-                  <i className="bi bi-pencil"></i>
-                </button>
-              )}
-              {onDeleteReview && (
-                <button type="button" className="btn btn-sm btn-outline-danger" title="Eliminar reseña" onClick={handleDeleteReview}>
-                  <i className="bi bi-trash"></i>
-                </button>
-              )}
-            </div>
-          )}
+      {/* Quote badge */}
+      <div className={styles.quoteBadge}>
+        <span className={styles.quoteBadgeInner}>“”</span>
+      </div>
+
+      {/* Stars + action buttons for own review */}
+      <div className={styles.topRow}>
+        <div className={styles.starsRow}>
+          {[1,2,3,4,5].map(i => (
+            <i key={i}
+              className={i <= review.rating
+                ? `bi bi-star-fill ${styles.starFilled}`
+                : `bi bi-star ${styles.starEmpty}`}
+            />
+          ))}
         </div>
-
-        {/* Stars */}
-        <div className="mb-2">
-          <StarRating value={review.rating} readOnly size="sm" />
-        </div>
-
-        {/* Comment */}
-        <div className="mb-3" style={{ flex: 1 }}>
-          <p className="mb-0" style={{ whiteSpace: 'pre-wrap' }}>{review.comment}</p>
-        </div>
-
-        {/* Image */}
-        {review.imageUrl && (
-          <div className="mt-2">
-            <img src={review.imageUrl} alt="review" style={{ maxWidth: '100%', maxHeight: 160, objectFit: 'cover', borderRadius: 8 }} />
+        {isOwnReview && (
+          <div className={styles.actionGroup}>
+            {onEditComment && (
+              <button type="button" className={styles.actionBtn} title="Editar reseña" onClick={handleEditComment}>
+                <i className="bi bi-pencil" />
+              </button>
+            )}
+            {onDeleteReview && (
+              <button type="button" className={`${styles.actionBtn} ${styles.actionBtnDanger}`} title="Eliminar reseña" onClick={handleDeleteReview}>
+                <i className="bi bi-trash" />
+              </button>
+            )}
           </div>
         )}
+      </div>
 
-        {/* Response thread */}
-        <div className="mt-3 pt-2 border-top">
+      {/* Comment */}
+      <p className={styles.comment}>
+        &ldquo;{review.comment}&rdquo;
+      </p>
+
+      {/* Image (optional) */}
+      {resolveImg(review.imageUrl) && (
+        <img src={resolveImg(review.imageUrl)!} alt="resena" className={styles.reviewImg} />
+      )}
+
+      {/* Footer: avatar + name + employee */}
+      <div className={styles.footer}>
+        {resolveImg(review.clientImageUrl) ? (
+          <img
+            src={resolveImg(review.clientImageUrl)!}
+            alt={clientName}
+            className={styles.avatarImg}
+            onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+          />
+        ) : (
+          <div className={styles.avatarInitials}>{initials}</div>
+        )}
+        <div className={styles.authorInfo}>
+          <div className={styles.authorName}>{clientName}</div>
+          {review.employeeName && (
+            <div className={styles.authorEmployee}>{review.employeeName}</div>
+          )}
+          <div className={styles.authorDate}>{date}</div>
+        </div>
+      </div>
+
+      {/* Response thread */}
+      {(review.response || (isMentionedEmployee && onAddResponse)) && (
+        <div className={styles.responseSection}>
           {review.response ? (
-            <div className="p-2 rounded" style={{ background: '#fff8f0' }}>
-              <div className="d-flex align-items-start justify-content-between gap-2">
-                <div>
-                  <span className="fw-semibold small" style={{ color: '#6b4423' }}>
-                    <i className="bi bi-chat-left-text me-1"></i>
-                    {review.employeeName ?? 'Empleado'}
-                  </span>
-                  <p className="mb-0 small mt-1" style={{ whiteSpace: 'pre-wrap' }}>{review.response}</p>
+            <div className={styles.responseBubble}>
+              <div className={styles.responseBubbleInner}>
+                <div className={styles.responseContent}>
+                  {resolveImg(review.employeeImageUrl) ? (
+                    <img
+                      src={resolveImg(review.employeeImageUrl)!}
+                      alt={review.employeeName ?? 'Empleado'}
+                      className={styles.responseAvatarImg}
+                      onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                    />
+                  ) : (
+                    <div className={styles.responseAvatarInitials}>
+                      {(review.employeeName ?? 'E').charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div className={styles.responseText}>
+                    <span className={styles.responseAuthor}>{review.employeeName ?? 'Empleado'}</span>
+                    <p className={styles.responseBody}>{review.response}</p>
+                  </div>
                 </div>
-                {isEmployee && (
-                  <div className="d-flex gap-1 flex-shrink-0">
+                {isMentionedEmployee && (
+                  <div className={styles.responseActions}>
                     {onEditResponse && (
-                      <button type="button" className="btn btn-sm btn-outline-secondary" title="Editar respuesta" onClick={handleUpsertResponse}>
-                        <i className="bi bi-pencil"></i>
+                      <button type="button" className={styles.actionBtn} title="Editar respuesta" onClick={handleUpsertResponse}>
+                        <i className="bi bi-pencil" />
                       </button>
                     )}
                     {onDeleteResponse && (
-                      <button type="button" className="btn btn-sm btn-outline-danger" title="Eliminar respuesta" onClick={handleDeleteResponse}>
-                        <i className="bi bi-trash"></i>
+                      <button type="button" className={`${styles.actionBtn} ${styles.actionBtnDanger}`} title="Eliminar respuesta" onClick={handleDeleteResponse}>
+                        <i className="bi bi-trash" />
                       </button>
                     )}
                   </div>
@@ -219,15 +289,16 @@ export default function ReviewCard({
               </div>
             </div>
           ) : (
-            isEmployee && onAddResponse && (
-              <button type="button" className="btn btn-sm btn-outline-primary w-100" onClick={handleUpsertResponse}>
-                <i className="bi bi-reply me-1"></i>Responder
+            isMentionedEmployee && onAddResponse && (
+              <button type="button" className={styles.replyBtn} onClick={handleUpsertResponse}>
+                <i className="bi bi-reply me-1" />
+                Responder
               </button>
             )
           )}
         </div>
+      )}
 
-      </div>
     </div>
   );
 }

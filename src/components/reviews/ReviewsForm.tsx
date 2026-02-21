@@ -7,6 +7,7 @@ import { EmployeeService } from '@/services/employee.service';
 import { useAuth } from '@/hooks/useAuth';
 import { AlertService } from '@/components/common/AlertService';
 import StarRating from '@/components/ui/StarRating';
+import styles from './ReviewsForm.module.css';
 
 type Props = {
   createReview: (dto: ReviewCreateDto) => Promise<any>;
@@ -20,18 +21,30 @@ function avatarUrl(emp: Employee): string | null {
   return emp.imageUrl.startsWith('http') ? emp.imageUrl : `${BACKEND_URL}${emp.imageUrl}`;
 }
 
+const RATING_LABELS: Record<number, { text: string; color: string }> = {
+  1: { text: 'Malo',        color: '#e74c3c' },
+  2: { text: 'Regular',     color: '#e67e22' },
+  3: { text: 'Bueno',       color: '#f39c12' },
+  4: { text: 'Muy bueno',   color: '#27ae60' },
+  5: { text: '¡Excelente!', color: '#16a085' },
+};
+
 export default function ReviewsForm({ createReview }: Props) {
-  const [rating, setRating]             = useState<number>(0);
-  const [comment, setComment]           = useState('');
-  const [loading, setLoading]           = useState(false);
-  const [employees, setEmployees]       = useState<Employee[]>([]);
-  const [empLoading, setEmpLoading]     = useState(true);
-  const [selectedId, setSelectedId]     = useState<string>('');
-  const [errors, setErrors]             = useState<Record<string, string>>({});
+  const [rating, setRating]       = useState<number>(0);
+  const [comment, setComment]     = useState('');
+  const [loading, setLoading]     = useState(false);
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [empLoading, setEmpLoading] = useState(true);
+  const [selectedId, setSelectedId] = useState<string>('');
+  const [errors, setErrors]       = useState<Record<string, string>>({});
+  const [commentFocused, setCommentFocused] = useState(false);
 
   const { user } = useAuth();
-
   const selectedEmployee = employees.find(e => String(e.employeeId) === selectedId) ?? null;
+
+  // How many of the 3 steps are complete (for the progress bar)
+  const stepsComplete = [!!selectedId, rating > 0, comment.trim().length >= 10].filter(Boolean).length;
+  const progressPct   = Math.round((stepsComplete / 3) * 100);
 
   useEffect(() => {
     setEmpLoading(true);
@@ -46,10 +59,14 @@ export default function ReviewsForm({ createReview }: Props) {
     const empId = selectedEmployee?.employeeId;
     if (!selectedId || !selectedEmployee || typeof empId !== 'number' || !Number.isFinite(empId))
       e.employee = 'Selecciona el empleado que te atendio.';
-    if (rating === 0)             e.rating   = 'Selecciona una calificacion con estrellas.';
-    if (!comment.trim())          e.comment  = 'El comentario no puede estar vacio.';
-    else if (comment.trim().length < 10)  e.comment = 'El comentario debe tener al menos 10 caracteres.';
-    else if (comment.trim().length > 500) e.comment = 'El comentario no puede superar los 500 caracteres.';
+    if (rating === 0)
+      e.rating = 'Selecciona una calificacion con estrellas.';
+    if (!comment.trim())
+      e.comment = 'El comentario no puede estar vacio.';
+    else if (comment.trim().length < 10)
+      e.comment = 'El comentario debe tener al menos 10 caracteres.';
+    else if (comment.trim().length > 500)
+      e.comment = 'El comentario no puede superar los 500 caracteres.';
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -72,24 +89,15 @@ export default function ReviewsForm({ createReview }: Props) {
     );
     if (!confirmed) return;
 
-    // Guard: never let an undefined/NaN employeeId reach the backend
     const empId = selectedEmployee?.employeeId;
     if (!empId || typeof empId !== 'number' || !Number.isFinite(empId)) {
-      await AlertService.error(
-        'Empleado invalido',
-        'No se pudo obtener el ID del empleado. Recarga la pagina e intenta de nuevo.',
-      );
+      await AlertService.error('Empleado invalido', 'No se pudo obtener el ID del empleado. Recarga la pagina e intenta de nuevo.');
       return;
     }
 
     setLoading(true);
     try {
-      await createReview({
-        clientId: user.id,
-        employeeId: empId,
-        comment: comment.trim(),
-        rating,
-      } as ReviewCreateDto);
+      await createReview({ clientId: user.id, employeeId: empId, comment: comment.trim(), rating } as ReviewCreateDto);
       await AlertService.success('Resena enviada', 'Gracias por compartir tu experiencia.', 3000);
       setRating(0); setComment(''); setSelectedId(''); setErrors({});
     } catch (err: any) {
@@ -100,106 +108,174 @@ export default function ReviewsForm({ createReview }: Props) {
     }
   }
 
+  const charPct    = Math.min((comment.length / 500) * 100, 100);
+  const charColor  = comment.length > 450 ? '#e74c3c' : comment.length > 350 ? '#e67e22' : '#6b4423';
+
   return (
-    <form onSubmit={handleSubmit} noValidate>
+    <div className={styles.rfCard}>
 
-      {/* Selector de empleado */}
-      <div className="mb-3">
-        <label className="form-label fw-semibold">
-          <i className="bi bi-person-badge me-1"></i>
-          Quien te atendio?
-        </label>
+      {/* ── Header ─────────────────────────────────────────────────── */}
+      <div className={styles.rfHeader}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" className={styles.rfHeaderIcon} aria-hidden="true">
+          <path d="M12 .587l3.668 7.431 8.2 1.192-5.934 5.786 1.402 8.17L12 18.896l-7.336 3.87 1.402-8.17L.132 9.21l8.2-1.192L12 .587z"/>
+        </svg>
+        Deja tu reseña
+      </div>
 
-        {empLoading ? (
-          <div className="text-muted small"><span className="spinner-border spinner-border-sm me-1"></span>Cargando empleados...</div>
-        ) : employees.length === 0 ? (
-          <div className="text-muted small">No hay empleados disponibles.</div>
-        ) : (
-          <select
-            className={`form-select ${errors.employee ? 'is-invalid' : ''}`}
-            value={selectedId}
-            onChange={e => { setSelectedId(e.target.value); setErrors(prev => ({ ...prev, employee: '' })); }}
+      {/* ── Progress bar ───────────────────────────────────────────── */}
+      <div className={styles.rfProgressTrack} aria-label={`Progreso: ${stepsComplete} de 3 pasos`}>
+        <div className={styles.rfProgressFill} style={{ width: `${progressPct}%` }} />
+      </div>
+      <div className={styles.rfProgressLabels}>
+        {['Empleado', 'Calificación', 'Comentario'].map((label, idx) => (
+          <span
+            key={label}
+            className={`${styles.rfProgressStep}${idx < stepsComplete ? ` ${styles.rfProgressStepDone}` : ''}`}
           >
-            <option value="">-- Selecciona un empleado --</option>
-            {employees.map(emp => (
-              <option key={emp.employeeId} value={String(emp.employeeId)}>
-                {emp.name}{emp.specialty ? ` - ${emp.specialty}` : ''}
-              </option>
-            ))}
-          </select>
-        )}
-        {errors.employee && <div className="invalid-feedback d-block">{errors.employee}</div>}
+            <span className={styles.rfProgressDot}>{idx < stepsComplete ? '✓' : idx + 1}</span>
+            {label}
+          </span>
+        ))}
+      </div>
 
-        {/* Avatar del empleado seleccionado */}
-        {selectedEmployee && (
-          <div className="d-flex align-items-center gap-2 mt-2 p-2 rounded border" style={{ background: '#fff8f0' }}>
-            {avatarUrl(selectedEmployee) ? (
-              <img src={avatarUrl(selectedEmployee)!} alt={selectedEmployee.name}
-                style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover' }} />
-            ) : (
-              <div style={{ width: 36, height: 36, borderRadius: '50%', background: '#6b4423', color: '#fff',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>
-                {selectedEmployee.name.charAt(0).toUpperCase()}
-              </div>
-            )}
-            <div>
-              <div className="fw-semibold small" style={{ color: '#2c1810' }}>{selectedEmployee.name}</div>
-              {selectedEmployee.specialty && <div className="text-muted" style={{ fontSize: 11 }}>{selectedEmployee.specialty}</div>}
-            </div>
+      <form onSubmit={handleSubmit} noValidate className={styles.rfBody}>
+
+        {/* ── Step 1 – Employee ──────────────────────────────────────── */}
+        <div className={`${styles.rfSection}${errors.employee ? ` ${styles.rfSectionError}` : ''}`}>
+          <div className={styles.rfStepHeader}>
+            <span className={`${styles.rfStepBadge}${selectedId ? ` ${styles.rfStepBadgeDone}` : ''}`}>
+              {selectedId ? '✓' : '1'}
+            </span>
+            <span className={styles.rfStepTitle}>¿Quién te atendió?</span>
           </div>
-        )}
-      </div>
 
-      {/* Calificacion con estrellas */}
-      <div className="mb-3">
-        <label className="form-label fw-semibold d-block">
-          <i className="bi bi-star-fill me-1 text-warning"></i>
-          Calificacion
-        </label>
-        <StarRating
-          value={rating}
-          onChange={v => { setRating(v); setErrors(prev => ({ ...prev, rating: '' })); }}
-          size="lg"
-          ariaLabel="Selecciona una calificacion"
-        />
-        <small className="text-muted ms-2">
-          {rating > 0 ? `${rating} ${rating === 1 ? 'estrella' : 'estrellas'}` : 'Sin seleccionar'}
-        </small>
-        {errors.rating && <div className="text-danger small mt-1">{errors.rating}</div>}
-      </div>
+          {empLoading ? (
+            <div className={styles.rfLoading}>
+              <span className="spinner-border spinner-border-sm me-2" />
+              Cargando empleados...
+            </div>
+          ) : employees.length === 0 ? (
+            <div className={styles.rfEmpty}>No hay empleados disponibles.</div>
+          ) : (
+            <div className={styles.rfEmpGrid}>
+              {employees.map(emp => {
+                const isSelected = String(emp.employeeId) === selectedId;
+                const av = avatarUrl(emp);
+                return (
+                  <button
+                    key={emp.employeeId}
+                    type="button"
+                    className={`${styles.rfEmpCard}${isSelected ? ` ${styles.rfEmpCardSelected}` : ''}`}
+                    onClick={() => { setSelectedId(String(emp.employeeId)); setErrors(prev => ({ ...prev, employee: '' })); }}
+                    aria-pressed={isSelected}
+                  >
+                    {av ? (
+                      <img src={av} alt={emp.name} className={styles.rfEmpAvatar} />
+                    ) : (
+                      <div className={styles.rfEmpInitials}>
+                        {emp.name.split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase()}
+                      </div>
+                    )}
+                    <div className={styles.rfEmpName}>{emp.name}</div>
+                    {emp.specialty && <div className={styles.rfEmpSpecialty}>{emp.specialty}</div>}
+                    {isSelected && <div className={styles.rfEmpCheck}>✓</div>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-      {/* Comentario */}
-      <div className="mb-3">
-        <label className="form-label fw-semibold">
-          <i className="bi bi-chat-left-text me-1"></i>
-          Tu opinion
-        </label>
-        <textarea
-          className={`form-control ${errors.comment ? 'is-invalid' : ''}`}
-          value={comment}
-          onChange={e => { setComment(e.target.value); setErrors(prev => ({ ...prev, comment: '' })); }}
-          rows={3}
-          maxLength={500}
-          placeholder="Cuentanos tu experiencia (minimo 10 caracteres)..."
-        />
-        <div className="d-flex justify-content-between">
-          {errors.comment
-            ? <div className="invalid-feedback d-block">{errors.comment}</div>
-            : <span />}
-          <small className="text-muted">{comment.length}/500</small>
+          {errors.employee && (
+            <div className={`${styles.rfErrorMsg} ${styles.rfErrorShake}`}>{errors.employee}</div>
+          )}
         </div>
-      </div>
 
-      <button
-        type="submit"
-        className="btn btn-primary w-100"
-        disabled={loading}
-        style={{ background: '#6b4423', border: 'none' }}
-      >
-        {loading
-          ? <><span className="spinner-border spinner-border-sm me-2"></span>Enviando...</>
-          : <><i className="bi bi-send me-2"></i>Enviar resena</>}
-      </button>
-    </form>
+        {/* ── Step 2 – Rating ─────────────────────────────────────────── */}
+        <div className={`${styles.rfSection}${errors.rating ? ` ${styles.rfSectionError}` : ''}`}>
+          <div className={styles.rfStepHeader}>
+            <span className={`${styles.rfStepBadge}${rating > 0 ? ` ${styles.rfStepBadgeDone}` : ''}`}>
+              {rating > 0 ? '✓' : '2'}
+            </span>
+            <span className={styles.rfStepTitle}>Calificación</span>
+          </div>
+
+          <div className={styles.rfStarsWrapper}>
+            <StarRating
+              value={rating}
+              onChange={v => { setRating(v); setErrors(prev => ({ ...prev, rating: '' })); }}
+              size="lg"
+              ariaLabel="Selecciona una calificacion"
+            />
+            <span
+              className={styles.rfRatingLabel}
+              style={{ color: rating > 0 ? RATING_LABELS[rating].color : '#aaa' }}
+            >
+              {rating > 0 ? RATING_LABELS[rating].text : 'Sin seleccionar'}
+            </span>
+          </div>
+
+          {errors.rating && (
+            <div className={`${styles.rfErrorMsg} ${styles.rfErrorShake}`}>{errors.rating}</div>
+          )}
+        </div>
+
+        {/* ── Step 3 – Comment ─────────────────────────────────────────── */}
+        <div className={`${styles.rfSection}${errors.comment ? ` ${styles.rfSectionError}` : ''}`}>
+          <div className={styles.rfStepHeader}>
+            <span className={`${styles.rfStepBadge}${comment.trim().length >= 10 ? ` ${styles.rfStepBadgeDone}` : ''}`}>
+              {comment.trim().length >= 10 ? '✓' : '3'}
+            </span>
+            <span className={styles.rfStepTitle}>Tu opinión</span>
+          </div>
+
+          <div className={[
+            styles.rfTextareaWrap,
+            commentFocused ? styles.rfTextareaWrapFocused : '',
+            errors.comment  ? styles.rfTextareaWrapError  : '',
+          ].filter(Boolean).join(' ')}>
+            <textarea
+              className={styles.rfTextarea}
+              value={comment}
+              onChange={e => { setComment(e.target.value); setErrors(prev => ({ ...prev, comment: '' })); }}
+              onFocus={() => setCommentFocused(true)}
+              onBlur={() => setCommentFocused(false)}
+              rows={4}
+              maxLength={500}
+              placeholder="Cuéntanos tu experiencia (mínimo 10 caracteres)..."
+            />
+          </div>
+
+          <div className={styles.rfCharBarTrack}>
+            <div className={styles.rfCharBarFill} style={{ width: `${charPct}%`, background: charColor }} />
+          </div>
+          <div className={styles.rfCharCount} style={{ color: charColor }}>
+            {comment.length} / 500
+          </div>
+
+          {errors.comment && (
+            <div className={`${styles.rfErrorMsg} ${styles.rfErrorShake}`}>{errors.comment}</div>
+          )}
+        </div>
+
+        {/* ── Submit ────────────────────────────────────────────────────── */}
+        <button type="submit" className={styles.rfSubmit} disabled={loading}>
+          {loading ? (
+            <>
+              <span className="spinner-border spinner-border-sm me-2" />
+              Enviando...
+            </>
+          ) : (
+            <>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="me-2" aria-hidden="true">
+                <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+              Enviar reseña
+            </>
+          )}
+          <span className={styles.rfSubmitShine} aria-hidden="true" />
+        </button>
+
+      </form>
+    </div>
   );
 }

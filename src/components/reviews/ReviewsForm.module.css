@@ -1,0 +1,418 @@
+/* ═══════════════════════════════════════════════════════════
+   ReviewsForm – scoped styles
+   Palette: #6b4423 · #2c1810 · #fff8f0 · #E8C4C4 · #D4A5A5
+   ═══════════════════════════════════════════════════════════ */
+
+@keyframes rfFadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes rfShake {
+  0%, 100% { transform: translateX(0); }
+  20%       { transform: translateX(-6px); }
+  40%       { transform: translateX(6px); }
+  60%       { transform: translateX(-4px); }
+  80%       { transform: translateX(4px); }
+}
+
+@keyframes rfShine {
+  0%   { left: -60%; opacity: 0; }
+  30%  { opacity: 0.18; }
+  100% { left: 130%; opacity: 0; }
+}
+
+/* ── Card wrapper ─────────────────────────────────────────── */
+.rfCard {
+  background: #fff;
+  border: 1px solid rgba(107, 68, 35, 0.12);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 4px 24px rgba(107, 68, 35, 0.10);
+  animation: rfFadeUp 0.45s ease both;
+}
+
+/* ── Header ────────────────────────────────────────────────── */
+.rfHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 24px;
+  background: linear-gradient(135deg, #6b4423 0%, #2c1810 100%);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.rfHeaderIcon {
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+/* ── Progress track ─────────────────────────────────────────── */
+.rfProgressTrack {
+  height: 5px;
+  background: rgba(107, 68, 35, 0.12);
+  position: relative;
+}
+
+.rfProgressFill {
+  height: 100%;
+  background: linear-gradient(90deg, #D4A5A5, #6b4423);
+  transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 0 4px 4px 0;
+}
+
+/* ── Step labels row ────────────────────────────────────────── */
+.rfProgressLabels {
+  display: flex;
+  justify-content: space-around;
+  padding: 8px 20px 0;
+  background: #fff8f0;
+  border-bottom: 1px solid rgba(107, 68, 35, 0.08);
+}
+
+.rfProgressStep {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #aaa;
+  padding: 4px 0 6px;
+  transition: color 0.3s ease;
+  letter-spacing: 0.3px;
+}
+
+.rfProgressStepDone {
+  color: #6b4423;
+}
+
+.rfProgressDot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(107, 68, 35, 0.12);
+  font-size: 10px;
+  font-weight: 700;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+.rfProgressStepDone .rfProgressDot {
+  background: #6b4423;
+  color: #fff;
+}
+
+/* ── Form body ──────────────────────────────────────────────── */
+.rfBody {
+  padding: 20px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ── Sections ───────────────────────────────────────────────── */
+.rfSection {
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(107, 68, 35, 0.10);
+  background: #fffcfa;
+  margin-bottom: 12px;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  animation: rfFadeUp 0.4s ease both;
+}
+
+.rfSection:hover {
+  border-color: rgba(107, 68, 35, 0.22);
+  box-shadow: 0 2px 10px rgba(107, 68, 35, 0.07);
+}
+
+.rfSectionError {
+  border-color: rgba(231, 76, 60, 0.40) !important;
+  background: #fff9f9;
+}
+
+/* ── Step header ────────────────────────────────────────────── */
+.rfStepHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.rfStepBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(107, 68, 35, 0.12);
+  color: #6b4423;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+  transition: background 0.3s ease, color 0.3s ease, transform 0.25s ease;
+}
+
+.rfStepBadgeDone {
+  background: #6b4423;
+  color: #fff;
+  transform: scale(1.08);
+}
+
+.rfStepTitle {
+  font-size: 14px;
+  font-weight: 700;
+  color: #2c1810;
+  letter-spacing: 0.2px;
+}
+
+/* ── Loading / empty ────────────────────────────────────────── */
+.rfLoading {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: #888;
+  padding: 4px 0;
+}
+
+.rfEmpty {
+  font-size: 13px;
+  color: #888;
+}
+
+/* ── Employee card grid ─────────────────────────────────────── */
+.rfEmpGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.rfEmpCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 12px 14px 10px;
+  border-radius: 12px;
+  border: 2px solid rgba(107, 68, 35, 0.14);
+  background: #fff;
+  cursor: pointer;
+  min-width: 90px;
+  max-width: 110px;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.18s ease, background 0.22s ease;
+}
+
+.rfEmpCard:hover {
+  border-color: rgba(107, 68, 35, 0.40);
+  box-shadow: 0 3px 14px rgba(107, 68, 35, 0.12);
+  transform: translateY(-2px);
+}
+
+.rfEmpCardSelected {
+  border-color: #6b4423;
+  background: rgba(232, 196, 196, 0.18);
+  box-shadow: 0 4px 16px rgba(107, 68, 35, 0.18);
+  transform: translateY(-2px);
+}
+
+.rfEmpAvatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(107, 68, 35, 0.15);
+}
+
+.rfEmpInitials {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6b4423, #2c1810);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.5px;
+}
+
+.rfEmpName {
+  font-size: 12px;
+  font-weight: 600;
+  color: #2c1810;
+  text-align: center;
+  line-height: 1.2;
+  max-width: 90px;
+  word-break: break-word;
+}
+
+.rfEmpSpecialty {
+  font-size: 10px;
+  color: #888;
+  text-align: center;
+  line-height: 1.2;
+  max-width: 90px;
+}
+
+.rfEmpCheck {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #6b4423;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── Star rating area ───────────────────────────────────────── */
+.rfStarsWrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.rfRatingLabel {
+  font-size: 14px;
+  font-weight: 700;
+  transition: color 0.25s ease;
+  letter-spacing: 0.2px;
+}
+
+/* ── Textarea wrapper ───────────────────────────────────────── */
+.rfTextareaWrap {
+  border-radius: 10px;
+  border: 2px solid rgba(107, 68, 35, 0.16);
+  background: #fff;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+  overflow: hidden;
+}
+
+.rfTextareaWrapFocused {
+  border-color: #6b4423;
+  box-shadow: 0 0 0 4px rgba(107, 68, 35, 0.10);
+}
+
+.rfTextareaWrapError {
+  border-color: rgba(231, 76, 60, 0.55) !important;
+  box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.10) !important;
+}
+
+.rfTextarea {
+  width: 100%;
+  display: block;
+  border: none;
+  outline: none;
+  resize: vertical;
+  min-height: 100px;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #2c1810;
+  background: transparent;
+  font-family: inherit;
+}
+
+.rfTextarea::placeholder {
+  color: #bbb;
+}
+
+/* ── Character counter bar ──────────────────────────────────── */
+.rfCharBarTrack {
+  height: 3px;
+  background: rgba(107, 68, 35, 0.10);
+  border-radius: 2px;
+  margin-top: 6px;
+  overflow: hidden;
+}
+
+.rfCharBarFill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.2s ease, background 0.3s ease;
+}
+
+.rfCharCount {
+  font-size: 11px;
+  font-weight: 600;
+  text-align: right;
+  margin-top: 3px;
+  transition: color 0.3s ease;
+}
+
+/* ── Error messages ─────────────────────────────────────────── */
+.rfErrorMsg {
+  font-size: 12px;
+  color: #e74c3c;
+  font-weight: 500;
+  margin-top: 6px;
+}
+
+.rfErrorShake {
+  animation: rfShake 0.38s ease;
+}
+
+/* ── Submit button ──────────────────────────────────────────── */
+.rfSubmit {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 13px 24px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #6b4423 0%, #2c1810 100%);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.22s ease, opacity 0.2s ease;
+  margin-top: 4px;
+}
+
+.rfSubmit:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(107, 68, 35, 0.35);
+}
+
+.rfSubmit:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+  box-shadow: 0 2px 8px rgba(107, 68, 35, 0.20);
+}
+
+.rfSubmit:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.rfSubmitShine {
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  transform: skewX(-20deg);
+  pointer-events: none;
+}
+
+.rfSubmit:hover:not(:disabled) .rfSubmitShine {
+  animation: rfShine 0.7s ease forwards;
+}
