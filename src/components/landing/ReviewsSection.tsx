@@ -64,89 +64,98 @@ export default function ReviewsSection({
     : 0;
 
   return (
-    <section id="reviews" style={{ padding: '3rem 0' }}>
+    <section id="reviews" style={{ padding: '4rem 0', background: '#fff' }}>
       <div className="container">
-        <div className="mb-4 text-center">
-          <h2>Reseñas</h2>
-          <h3>Qué Piensan Nuestros Clientes</h3>
-          <p className="text-muted">La satisfacción de nuestros clientes es nuestra mayor recompensa.</p>
-          {showAverage && (
-            <div className="mt-2">
-              <strong>Valoración media:</strong> {average} / 5 ({reviews.length} reseñas)
+
+        {/* ── Figma header ──────────────────────────────────────── */}
+        <div className="text-center mb-5">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginBottom: 14 }}>
+            <span style={{ flex: '0 0 70px', height: 1, background: '#b8936a' }} />
+            <span style={{ color: '#b8936a', fontSize: 12, letterSpacing: 4, fontWeight: 700, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
+              Testimonios
+            </span>
+            <span style={{ flex: '0 0 70px', height: 1, background: '#b8936a' }} />
+          </div>
+          <h2 style={{ fontWeight: 800, fontSize: 'clamp(1.8rem, 4vw, 2.8rem)', color: '#2c1810', marginBottom: 10 }}>
+            Que Piensan Nuestros Clientes
+          </h2>
+          <p style={{ color: '#888', fontSize: 15, marginBottom: 0 }}>
+            La satisfaccion de nuestros clientes es nuestra mayor recompensa
+          </p>
+          {showAverage && reviews.length > 0 && (
+            <div style={{ marginTop: 10, color: '#b8936a', fontSize: 13 }}>
+              {[1,2,3,4,5].map(i => (
+                <i key={i} className={i <= Math.round(average) ? 'bi bi-star-fill' : 'bi bi-star'}
+                  style={{ color: i <= Math.round(average) ? '#f5b120' : '#ddd', marginRight: 2, fontSize: 14 }} />
+              ))}
+              <span style={{ marginLeft: 6, color: '#888' }}>{average} / 5 &mdash; {reviews.length} resena{reviews.length !== 1 ? 's' : ''}</span>
             </div>
           )}
         </div>
 
-        {/* Controls */}
-        <div className="row mb-3">
-          <div className="col-12 col-md-3 mb-2">
-            <label className="form-label">Ordenar por</label>
-            <select className="form-select" value={uiOrderBy} onChange={e => setUiOrderBy(e.target.value as any)}>
-              <option value="date">Fecha</option>
-              <option value="rating">Valoración</option>
-            </select>
-          </div>
-          <div className="col-6 col-md-2 mb-2">
-            <label className="form-label">Dirección</label>
-            <select className="form-select" value={uiSortDir} onChange={e => setUiSortDir(e.target.value as any)}>
-              <option value="desc">Desc</option>
-              <option value="asc">Asc</option>
-            </select>
-          </div>
-          <div className="col-6 col-md-2 mb-2">
-            <label className="form-label">Min. valoración</label>
-            <select className="form-select" value={uiMinRating} onChange={e => setUiMinRating(Number(e.target.value))}>
-              <option value={0}>Todas</option>
-              <option value={1}>1+</option>
-              <option value={2}>2+</option>
-              <option value={3}>3+</option>
-              <option value={4}>4+</option>
-              <option value={5}>5</option>
-            </select>
-          </div>
-          <div className="col-6 col-md-2 mb-2 d-flex align-items-end">
-            <div className="form-check">
-              <input className="form-check-input" type="checkbox" checked={uiOnlyWithImage} onChange={e => setUiOnlyWithImage(e.target.checked)} id="onlyWithImage" />
-              <label className="form-check-label" htmlFor="onlyWithImage">Solo con imagen</label>
-            </div>
-          </div>
-          <div className="col-6 col-md-3 mb-2">
-            <label className="form-label">Mostrar</label>
-            <select className="form-select" value={uiLimit} onChange={e => setUiLimit(Number(e.target.value))}>
-              <option value={3}>3</option>
-              <option value={6}>6</option>
-              <option value={9}>9</option>
-              <option value={12}>12</option>
-            </select>
-          </div>
+        {/* ── Filtros compactos ──────────────────────────────────── */}
+        <div className="d-flex flex-wrap gap-2 justify-content-center mb-4">
+          <select className="form-select form-select-sm" style={{ width: 'auto' }} value={uiOrderBy} onChange={e => setUiOrderBy(e.target.value as any)}>
+            <option value="date">Mas recientes</option>
+            <option value="rating">Mejor valoradas</option>
+          </select>
+          <select className="form-select form-select-sm" style={{ width: 'auto' }} value={uiMinRating} onChange={e => setUiMinRating(Number(e.target.value))}>
+            <option value={0}>Todas las estrellas</option>
+            <option value={4}>4+ estrellas</option>
+            <option value={5}>Solo 5 estrellas</option>
+          </select>
+          <select className="form-select form-select-sm" style={{ width: 'auto' }} value={uiLimit} onChange={e => setUiLimit(Number(e.target.value))}>
+            <option value={3}>Ver 3</option>
+            <option value={6}>Ver 6</option>
+            <option value={9}>Ver 9</option>
+          </select>
         </div>
 
+        {/* ── Formulario (solo clientes) ─────────────────────────── */}
         {user?.role === 'CLIENT' && (
-          <div className="mb-4">
+          <div className="mb-5" style={{ maxWidth: 560, margin: '0 auto 3rem' }}>
             <ReviewsForm createReview={createReview} />
           </div>
         )}
 
-        <div className="row g-3">
-          {list.map(r => (
-            <div key={r.reviewId} className="col-12 col-md-6 col-lg-4">
-              <ReviewCard
-                review={r}
-                currentUserId={user?.id}
-                currentUserRole={user?.role}
-                onEditComment={async (id, comment, rating) => { await updateClient(id, { comment, rating }); }}
-                onDeleteReview={async (id) => { await deleteReview(id); }}
-                onAddResponse={async (id, response) => { if (user?.id) await addResponse(id, { employeeId: user.id, response }); }}
-                onEditResponse={async (id, response) => { await employeeUpdate(id, { response }); }}
-                onDeleteResponse={async (id) => { await deleteResponse(id); }}
-              />
-            </div>
-          ))}
-        </div>
+        {/* ── Grid de testimonios ────────────────────────────────── */}
+        {loading ? (
+          <div className="text-center py-5" style={{ color: '#b8936a' }}>
+            <span className="spinner-border spinner-border-sm me-2"></span>Cargando resenas...
+          </div>
+        ) : list.length === 0 ? (
+          <div className="text-center py-5" style={{ color: '#aaa' }}>
+            <i className="bi bi-chat-left-text" style={{ fontSize: 32, display: 'block', marginBottom: 8 }}></i>
+            Aun no hay resenas. Se el primero en compartir tu experiencia.
+          </div>
+        ) : (
+          <div className="row g-5">
+            {list.map(r => (
+              <div key={r.reviewId} className="col-12 col-md-6 col-lg-4" style={{ paddingTop: 24 }}>
+                <ReviewCard
+                  review={r}
+                  currentUserId={user?.id}
+                  currentUserRole={user?.role}
+                  onEditComment={async (id, comment, rating) => { await updateClient(id, { comment, rating }); }}
+                  onDeleteReview={async (id) => { await deleteReview(id); }}
+                  onAddResponse={async (id, response) => { if (user?.id) await addResponse(id, { employeeId: user.id, response }); }}
+                  onEditResponse={async (id, response) => { await employeeUpdate(id, { response }); }}
+                  onDeleteResponse={async (id) => { await deleteResponse(id); }}
+                />
+              </div>
+            ))}
+          </div>
+        )}
 
-        {reviews.length > limit && (
-          <div className="text-center mt-4">
-            <a href="/reviews/new" className="btn btn-outline-primary">Ver más reseñas</a>
+        {reviews.length > uiLimit && (
+          <div className="text-center mt-5">
+            <button
+              className="btn"
+              style={{ borderColor: '#b8936a', color: '#6b4423', padding: '10px 32px', borderRadius: 8 }}
+              onClick={() => setUiLimit(l => l + 6)}
+            >
+              Ver mas resenas
+            </button>
           </div>
         )}
       </div>

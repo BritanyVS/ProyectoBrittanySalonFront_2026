@@ -9,6 +9,8 @@ export interface Review {
   employeeId?: number | null;
   clientName?: string | null;
   employeeName?: string | null;
+  clientImageUrl?: string | null;
+  employeeImageUrl?: string | null;
 }
 
 export interface ReviewCreateDto {

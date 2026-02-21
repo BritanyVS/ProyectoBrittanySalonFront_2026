@@ -3,7 +3,13 @@
 import React from 'react';
 import Swal from 'sweetalert2';
 import { Review } from '@/models/Review';
-import StarRating from './StarRating';
+
+const BACKEND_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5268/api').replace('/api', '');
+
+function resolveImg(url?: string | null): string | null {
+  if (!url) return null;
+  return url.startsWith('http') ? url : `${BACKEND_URL}${url}`;
+}
 
 interface Props {
   review: Review;
@@ -143,75 +149,156 @@ export default function ReviewCard({
     }
   };
 
+  /* ── Figma card design ──────────────────────────────────────────────── */
+  const cardStyle: React.CSSProperties = {
+    position: 'relative',
+    background: '#ffffff',
+    border: '1px solid #f0ddd4',
+    borderRadius: 14,
+    padding: '28px 24px 24px',
+    height: '100%',
+    display: 'flex',
+    flexDirection: 'column',
+  };
+
+  // Quote badge — dark circle top-right overlapping border
+  const badgeStyle: React.CSSProperties = {
+    position: 'absolute',
+    top: -20,
+    right: 20,
+    width: 44,
+    height: 44,
+    borderRadius: '50%',
+    background: '#3d2310',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    color: '#fff',
+    fontSize: 20,
+    lineHeight: 1,
+    letterSpacing: -2,
+    fontFamily: 'Georgia, serif',
+    userSelect: 'none',
+    zIndex: 1,
+  };
+
   return (
-    <div className="card h-100 shadow-sm">
-      <div className="card-body d-flex flex-column">
+    <div style={cardStyle}>
 
-        {/* Header */}
-        <div className="d-flex align-items-center mb-2">
-          <div style={{ width: 48, height: 48, borderRadius: 24, background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: 12, fontWeight: 700 }}>
-            {initials}
-          </div>
-          <div className="flex-grow-1">
-            <div className="fw-bold">{clientName}</div>
-            <div className="text-muted small">{date}</div>
-          </div>
-          {/* Client: edit / delete own review */}
-          {isOwnReview && (
-            <div className="d-flex gap-1 ms-2">
-              {onEditComment && (
-                <button type="button" className="btn btn-sm btn-outline-secondary" title="Editar reseña" onClick={handleEditComment}>
-                  <i className="bi bi-pencil"></i>
-                </button>
-              )}
-              {onDeleteReview && (
-                <button type="button" className="btn btn-sm btn-outline-danger" title="Eliminar reseña" onClick={handleDeleteReview}>
-                  <i className="bi bi-trash"></i>
-                </button>
-              )}
-            </div>
-          )}
+      {/* Quote badge */}
+      <div style={badgeStyle}>
+        <span style={{ position: 'relative', top: 3 }}>“”</span>
+      </div>
+
+      {/* Stars + action buttons for own review */}
+      <div className="d-flex align-items-center justify-content-between mb-3">
+        <div style={{ display: 'flex', gap: 4 }}>
+          {[1,2,3,4,5].map(i => (
+            <i key={i}
+              className={i <= review.rating ? 'bi bi-star-fill' : 'bi bi-star'}
+              style={{ color: i <= review.rating ? '#f5b120' : '#ddd', fontSize: 18 }}
+            />
+          ))}
         </div>
-
-        {/* Stars */}
-        <div className="mb-2">
-          <StarRating value={review.rating} readOnly size="sm" />
-        </div>
-
-        {/* Comment */}
-        <div className="mb-3" style={{ flex: 1 }}>
-          <p className="mb-0" style={{ whiteSpace: 'pre-wrap' }}>{review.comment}</p>
-        </div>
-
-        {/* Image */}
-        {review.imageUrl && (
-          <div className="mt-2">
-            <img src={review.imageUrl} alt="review" style={{ maxWidth: '100%', maxHeight: 160, objectFit: 'cover', borderRadius: 8 }} />
+        {isOwnReview && (
+          <div className="d-flex gap-1">
+            {onEditComment && (
+              <button type="button" className="btn btn-sm btn-outline-secondary py-0 px-1" title="Editar reseña" onClick={handleEditComment}>
+                <i className="bi bi-pencil" style={{ fontSize: 13 }}></i>
+              </button>
+            )}
+            {onDeleteReview && (
+              <button type="button" className="btn btn-sm btn-outline-danger py-0 px-1" title="Eliminar reseña" onClick={handleDeleteReview}>
+                <i className="bi bi-trash" style={{ fontSize: 13 }}></i>
+              </button>
+            )}
           </div>
         )}
+      </div>
 
-        {/* Response thread */}
-        <div className="mt-3 pt-2 border-top">
+      {/* Comment */}
+      <p style={{ color: '#3a2010', fontSize: 15, lineHeight: 1.65, flex: 1, marginBottom: 20 }}>
+        &ldquo;{review.comment}&rdquo;
+      </p>
+
+      {/* Image (optional) */}
+      {resolveImg(review.imageUrl) && (
+        <img src={resolveImg(review.imageUrl)!} alt="resena" style={{ width: '100%', maxHeight: 140, objectFit: 'cover', borderRadius: 8, marginBottom: 16 }} />
+      )}
+
+      {/* Footer: avatar + name + employee */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        {/* Client avatar */}
+        {resolveImg(review.clientImageUrl) ? (
+          <img
+            src={resolveImg(review.clientImageUrl)!}
+            alt={clientName}
+            style={{ width: 48, height: 48, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+            onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+          />
+        ) : (
+          <div style={{
+            width: 48, height: 48, borderRadius: '50%', flexShrink: 0,
+            background: '#6b4423', color: '#fff',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontWeight: 700, fontSize: 17,
+          }}>
+            {initials}
+          </div>
+        )}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontWeight: 700, color: '#2c1810', fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {clientName}
+          </div>
+          {review.employeeName && (
+            <div style={{ color: '#c9874f', fontSize: 13, fontWeight: 500 }}>{review.employeeName}</div>
+          )}
+          <div style={{ color: '#aaa', fontSize: 12 }}>{date}</div>
+        </div>
+      </div>
+
+      {/* Response thread */}
+      {(review.response || (isEmployee && onAddResponse)) && (
+        <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid #f0ddd4' }}>
           {review.response ? (
-            <div className="p-2 rounded" style={{ background: '#fff8f0' }}>
+            <div style={{ background: '#fff8f0', borderRadius: 8, padding: '10px 12px' }}>
               <div className="d-flex align-items-start justify-content-between gap-2">
-                <div>
-                  <span className="fw-semibold small" style={{ color: '#6b4423' }}>
-                    <i className="bi bi-chat-left-text me-1"></i>
-                    {review.employeeName ?? 'Empleado'}
-                  </span>
-                  <p className="mb-0 small mt-1" style={{ whiteSpace: 'pre-wrap' }}>{review.response}</p>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, flex: 1, minWidth: 0 }}>
+                  {/* Employee avatar small */}
+                  {resolveImg(review.employeeImageUrl) ? (
+                    <img
+                      src={resolveImg(review.employeeImageUrl)!}
+                      alt={review.employeeName ?? 'Empleado'}
+                      style={{ width: 30, height: 30, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, marginTop: 2 }}
+                      onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                    />
+                  ) : (
+                    <div style={{
+                      width: 30, height: 30, borderRadius: '50%', flexShrink: 0, marginTop: 2,
+                      background: '#6b4423', color: '#fff',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontWeight: 700, fontSize: 12,
+                    }}>
+                      {(review.employeeName ?? 'E').charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ fontWeight: 600, fontSize: 13, color: '#6b4423' }}>
+                      {review.employeeName ?? 'Empleado'}
+                    </span>
+                    <p style={{ margin: '4px 0 0', fontSize: 13, color: '#3a2010', whiteSpace: 'pre-wrap' }}>{review.response}</p>
+                  </div>
                 </div>
                 {isEmployee && (
                   <div className="d-flex gap-1 flex-shrink-0">
                     {onEditResponse && (
-                      <button type="button" className="btn btn-sm btn-outline-secondary" title="Editar respuesta" onClick={handleUpsertResponse}>
-                        <i className="bi bi-pencil"></i>
+                      <button type="button" className="btn btn-sm btn-outline-secondary py-0 px-1" title="Editar respuesta" onClick={handleUpsertResponse}>
+                        <i className="bi bi-pencil" style={{ fontSize: 12 }}></i>
                       </button>
                     )}
                     {onDeleteResponse && (
-                      <button type="button" className="btn btn-sm btn-outline-danger" title="Eliminar respuesta" onClick={handleDeleteResponse}>
-                        <i className="bi bi-trash"></i>
+                      <button type="button" className="btn btn-sm btn-outline-danger py-0 px-1" title="Eliminar respuesta" onClick={handleDeleteResponse}>
+                        <i className="bi bi-trash" style={{ fontSize: 12 }}></i>
                       </button>
                     )}
                   </div>
@@ -220,14 +307,17 @@ export default function ReviewCard({
             </div>
           ) : (
             isEmployee && onAddResponse && (
-              <button type="button" className="btn btn-sm btn-outline-primary w-100" onClick={handleUpsertResponse}>
+              <button type="button"
+                style={{ width: '100%', background: 'transparent', border: '1px dashed #c9874f', borderRadius: 8,
+                  color: '#c9874f', padding: '7px 0', fontSize: 13, cursor: 'pointer' }}
+                onClick={handleUpsertResponse}>
                 <i className="bi bi-reply me-1"></i>Responder
               </button>
             )
           )}
         </div>
+      )}
 
-      </div>
     </div>
   );
 }
