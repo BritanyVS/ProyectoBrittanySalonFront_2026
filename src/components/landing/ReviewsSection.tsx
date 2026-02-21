@@ -5,6 +5,7 @@ import useReviews from '@/hooks/useReviews';
 import ReviewCard from '@/components/ui/ReviewCard';
 import ReviewsForm from '@/components/reviews/ReviewsForm';
 import { useAuth } from '@/hooks/useAuth';
+import styles from './ReviewsSection.module.css';
 
 interface Props {
   limit?: number;
@@ -64,39 +65,44 @@ export default function ReviewsSection({
     : 0;
 
   return (
-    <section id="reviews" style={{ padding: '4rem 0', background: '#fff' }}>
+    <section id="reviews" className={styles.section}>
       <div className="container">
 
         {/* ── Header ──────────────────────────────────────────── */}
-        <div className="text-center mb-5">
+        <div className={styles.headerBlock}>
           <div className="section-label">TESTIMONIOS</div>
           <h2 className="section-title">Que Piensan Nuestros Clientes</h2>
           <p className="section-description mx-auto">
             La satisfaccion de nuestros clientes es nuestra mayor recompensa
           </p>
           {showAverage && reviews.length > 0 && (
-            <div style={{ marginTop: 10, fontSize: 13 }}>
+            <div className={styles.averageRow}>
               {[1,2,3,4,5].map(i => (
-                <i key={i} className={i <= Math.round(average) ? 'bi bi-star-fill' : 'bi bi-star'}
-                  style={{ color: i <= Math.round(average) ? '#f5b120' : '#ddd', marginRight: 2, fontSize: 14 }} />
+                <i key={i}
+                  className={i <= Math.round(average)
+                    ? `bi bi-star-fill ${styles.averageStar}`
+                    : `bi bi-star ${styles.averageStarEmpty}`}
+                />
               ))}
-              <span style={{ marginLeft: 6, color: '#888' }}>{average} / 5 &mdash; {reviews.length} resena{reviews.length !== 1 ? 's' : ''}</span>
+              <span className={styles.averageText}>
+                {average} / 5 &mdash; {reviews.length} resena{reviews.length !== 1 ? 's' : ''}
+              </span>
             </div>
           )}
         </div>
 
         {/* ── Filtros compactos ──────────────────────────────────── */}
-        <div className="d-flex flex-wrap gap-2 justify-content-center mb-4">
-          <select className="form-select form-select-sm" style={{ width: 'auto' }} value={uiOrderBy} onChange={e => setUiOrderBy(e.target.value as any)}>
+        <div className={styles.filterBar}>
+          <select className={styles.filterSelect} value={uiOrderBy} onChange={e => setUiOrderBy(e.target.value as any)}>
             <option value="date">Mas recientes</option>
             <option value="rating">Mejor valoradas</option>
           </select>
-          <select className="form-select form-select-sm" style={{ width: 'auto' }} value={uiMinRating} onChange={e => setUiMinRating(Number(e.target.value))}>
+          <select className={styles.filterSelect} value={uiMinRating} onChange={e => setUiMinRating(Number(e.target.value))}>
             <option value={0}>Todas las estrellas</option>
             <option value={4}>4+ estrellas</option>
             <option value={5}>Solo 5 estrellas</option>
           </select>
-          <select className="form-select form-select-sm" style={{ width: 'auto' }} value={uiLimit} onChange={e => setUiLimit(Number(e.target.value))}>
+          <select className={styles.filterSelect} value={uiLimit} onChange={e => setUiLimit(Number(e.target.value))}>
             <option value={3}>Ver 3</option>
             <option value={6}>Ver 6</option>
             <option value={9}>Ver 9</option>
@@ -105,47 +111,44 @@ export default function ReviewsSection({
 
         {/* ── Formulario (solo clientes) ─────────────────────────── */}
         {user?.role === 'CLIENT' && (
-          <div className="mb-5" style={{ maxWidth: 560, margin: '0 auto 3rem' }}>
+          <div style={{ maxWidth: 560, margin: '0 auto 3rem' }}>
             <ReviewsForm createReview={createReview} />
           </div>
         )}
 
         {/* ── Grid de testimonios ────────────────────────────────── */}
         {loading ? (
-          <div className="text-center py-5" style={{ color: '#b8936a' }}>
-            <span className="spinner-border spinner-border-sm me-2"></span>Cargando resenas...
+          <div className={styles.stateBox}>
+            <span className="spinner-border spinner-border-sm me-2" style={{ color: '#b8936a' }} />
+            Cargando resenas...
           </div>
         ) : list.length === 0 ? (
-          <div className="text-center py-5" style={{ color: '#aaa' }}>
-            <i className="bi bi-chat-left-text" style={{ fontSize: 32, display: 'block', marginBottom: 8 }}></i>
+          <div className={styles.stateBox}>
+            <i className={`bi bi-chat-left-text ${styles.stateIcon}`} />
             Aun no hay resenas. Se el primero en compartir tu experiencia.
           </div>
         ) : (
-          <div className="row g-5">
+          <div className={styles.grid}>
             {list.map(r => (
-              <div key={r.reviewId} className="col-12 col-md-6 col-lg-4" style={{ paddingTop: 24 }}>
-                <ReviewCard
-                  review={r}
-                  currentUserId={user?.id}
-                  currentUserRole={user?.role}
-                  onEditComment={async (id, comment, rating) => { await updateClient(id, user!.id, { comment, rating }); }}
-                  onDeleteReview={async (id) => { await deleteReview(id, user!.id); }}
-                  onAddResponse={async (id, response) => { if (user?.id) await addResponse(id, { employeeId: user.id, response }); }}
-                  onEditResponse={async (id, response) => { await employeeUpdate(id, { response }); }}
-                  onDeleteResponse={async (id) => { await deleteResponse(id); }}
-                />
-              </div>
+              <ReviewCard
+                key={r.reviewId}
+                review={r}
+                currentUserId={user?.id}
+                currentUserRole={user?.role}
+                onEditComment={async (id, comment, rating) => { await updateClient(id, user!.id, { comment, rating }); }}
+                onDeleteReview={async (id) => { await deleteReview(id, user!.id); }}
+                onAddResponse={async (id, response) => { if (user?.id) await addResponse(id, { employeeId: user.id, response }); }}
+                onEditResponse={async (id, response) => { await employeeUpdate(id, { response }); }}
+                onDeleteResponse={async (id) => { await deleteResponse(id); }}
+              />
             ))}
           </div>
         )}
 
         {reviews.length > uiLimit && (
-          <div className="text-center mt-5">
-            <button
-              className="btn"
-              style={{ borderColor: '#b8936a', color: '#6b4423', padding: '10px 32px', borderRadius: 8 }}
-              onClick={() => setUiLimit(l => l + 6)}
-            >
+          <div className={styles.loadMoreWrap}>
+            <button className={styles.loadMoreBtn} onClick={() => setUiLimit(l => l + 6)}>
+              <i className="bi bi-arrow-down-circle" />
               Ver mas resenas
             </button>
           </div>
