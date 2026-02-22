@@ -77,9 +77,29 @@ export default function InventoriesPage() {
     router.push('/inventories/create');
   };
 
-  // Si luego hacen update, puedes habilitarlo:
-  // const handleEdit = (inventoryId: number) => router.push(`/inventories/update/${inventoryId}`);
+  const handleEdit = (inventoryId: number) => {
+  router.push(`/inventories/update/${inventoryId}`);
+};
 
+const handleDeactivate = async (inv: InventoryRow) => {
+  const confirmed = await AlertService.confirm(
+    '¿Desactivar inventario?',
+    `Se desactivará el inventario de "${inv.productName ?? `Producto #${inv.productId}`}".`,
+    'Sí, desactivar',
+    'Cancelar'
+  );
+
+  if (!confirmed) return;
+
+  try {
+    await InventoryService.delete(inv.inventoryId); // tu DELETE desactiva
+    AlertService.success('Inventario desactivado exitosamente.');
+    await loadData(); // recargar tabla
+  } catch (error: any) {
+    AlertService.error(error?.message || 'No se pudo desactivar el inventario');
+    console.error(error);
+  }
+};
   const formatDateTime = (dateString?: string) => {
     if (!dateString) return 'N/A';
     const d = new Date(dateString);
@@ -137,6 +157,10 @@ export default function InventoriesPage() {
         <div className="d-flex justify-content-between align-items-center mb-4">
           <h1>Inventario</h1>
           <div className="d-flex gap-2">
+            <a href="/inventories/deactivated" className="btn btn-secondary">
+              <i className="bi bi-archive me-2"></i>
+              Desactivados
+            </a>
             <button className="btn btn-primary" onClick={handleCreate}>
               <i className="bi bi-plus-circle me-2"></i>
               Nuevo Inventario
@@ -302,6 +326,7 @@ export default function InventoriesPage() {
 
                           <td>
                             <div className="d-flex gap-2 justify-content-center">
+                              {/* Ver */}
                               <button
                                 className="btn btn-sm btn-outline-info"
                                 onClick={() => handleViewDetails(inv)}
@@ -310,23 +335,23 @@ export default function InventoriesPage() {
                                 <i className="bi bi-eye"></i>
                               </button>
 
-                              {/* Si luego implementas editar: */}
-                              {/* <button
+                              {/* Editar */}
+                              <button
                                 className="btn btn-sm btn-outline-warning"
                                 onClick={() => handleEdit(inv.inventoryId)}
                                 title="Editar"
                               >
                                 <i className="bi bi-pencil"></i>
-                              </button> */}
+                              </button>
 
-                              {/* Si luego implementas desactivar: */}
-                              {/* <button
+                              {/* Eliminar (desactivar) */}
+                              <button
                                 className="btn btn-sm btn-outline-danger"
                                 onClick={() => handleDeactivate(inv)}
                                 title="Desactivar"
                               >
                                 <i className="bi bi-trash"></i>
-                              </button> */}
+                              </button>
                             </div>
                           </td>
                         </tr>

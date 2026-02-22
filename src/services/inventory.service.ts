@@ -107,7 +107,17 @@ export const InventoryService = {
       method: "DELETE",
     });
   },
+
+  // PUT /api/Inventories/{id}/reactivate
+  // Backend retorna { message: "Inventario reactivado exitosamente." }
+  reactivate(id: number): Promise<ApiMessageResponse> {
+    return request<ApiMessageResponse>(`/Inventories/${id}/reactivate`, {
+      method: "PUT",
+    });
+  },
 };
+
+
 
 export { HttpError };
 export type { ApiMessageResponse };
