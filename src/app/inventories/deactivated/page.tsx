@@ -38,8 +38,8 @@ export default function InactiveInventoriesPage() {
       setError('');
 
       const [invData, prodData] = await Promise.all([
-        InventoryService.getAll(), // 👈 necesitamos todos para filtrar inactivos
-        ProductService.getAllProducts(true),
+        InventoryService.getAll(),
+        ProductService.getProducts(),
       ]);
 
       setProducts(prodData);

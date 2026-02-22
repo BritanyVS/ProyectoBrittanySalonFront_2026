@@ -35,6 +35,38 @@ export class ProductService {
     }
   }
 
+  static async getProducts(): Promise<Product[]> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/products`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error('Error al obtener productos');
+      }
+      
+      const data = await response.json();
+      
+      let products: Product[] = Array.isArray(data) ? data : (Array.isArray(data.data) ? data.data : []);
+      
+      products = products.map(product => ({
+        ...product,
+        imageUrl: product.imageUrl ? `${BACKEND_URL}${product.imageUrl}` : undefined
+      }));
+      
+      return products;
+    } catch (error) {
+      console.error('Error en getAllProducts:', error);
+      throw error;
+    }
+  }
+
+  
+
   static async getProductById(productId: number): Promise<Product> {
     try {
       const response = await fetch(`${API_BASE_URL}/products/${productId}`, {

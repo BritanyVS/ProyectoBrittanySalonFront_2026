@@ -100,10 +100,6 @@ const handleDeactivate = async (inv: InventoryRow) => {
     console.error(error);
   }
 };
-
-  // Si luego hacen update, puedes habilitarlo:
-  // const handleEdit = (inventoryId: number) => router.push(`/inventories/update/${inventoryId}`);
-
   const formatDateTime = (dateString?: string) => {
     if (!dateString) return 'N/A';
     const d = new Date(dateString);

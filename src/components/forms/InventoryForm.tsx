@@ -253,7 +253,7 @@ export default function InventoryForm({
 
         const payload: InventoryUpdateDto | any = {
           ...formData,
-          lastUpdatedAt: new Date().toISOString(), // opcional
+          lastUpdatedAt: new Date().toISOString(), 
         };
 
         await InventoryService.update(initialData.inventoryId, payload);
@@ -314,7 +314,7 @@ export default function InventoryForm({
                   </label>
 
                   <select
-                    disabled={mode === 'edit'} // en edit no se cambia el producto
+                    disabled={mode === 'edit'} 
                     className={`form-select ${
                       touched.productId && validationErrors.productId ? 'is-invalid' : ''
                     } ${

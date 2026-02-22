@@ -15,14 +15,13 @@ export default function CreateInventoryPage() {
     require('bootstrap/dist/js/bootstrap.bundle.min.js');
   }, []);
 
-  // ✅ El Form ya muestra alerta de éxito. Aquí solo redirigimos.
   const handleSuccess = async (_message: string) => {
     router.push('/inventories');
   };
 
-  // ✅ No mostrar alert aquí, para evitar doble modal (Form ya la muestra)
+  
   const handleError = async (_error: string) => {
-    // opcional: console.log(_error);
+    
   };
 
   const handleCancel = () => {
@@ -61,7 +60,7 @@ export default function CreateInventoryPage() {
         </div>
 
         <InventoryForm
-          mode="create"          // ✅ IMPORTANTE
+          mode="create"        
           onSuccess={handleSuccess}
           onError={handleError}
           onCancel={handleCancel}
