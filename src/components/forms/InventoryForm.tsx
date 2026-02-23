@@ -299,7 +299,7 @@ export default function InventoryForm({
       <div className="row justify-content-center">
         <div className="col-lg-8">
           <div className="card shadow-lg">
-            <div className="card-header card-header-pink">
+            <div className={`card-header ${mode === 'edit' ? 'bg-warning text-dark' : 'card-header-pink'}`}>
               <h3 className="card-title mb-0">
                 {mode === 'edit' ? 'Editar Inventario' : 'Registrar Inventario'}
               </h3>
