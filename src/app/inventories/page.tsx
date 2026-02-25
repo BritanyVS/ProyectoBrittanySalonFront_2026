@@ -27,6 +27,7 @@ export default function InventoriesPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
   const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [outOfStockOnly, setOutOfStockOnly] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -127,13 +128,15 @@ const handleDeactivate = async (inv: InventoryRow) => {
       const matchesLocation =
         !loc || (inv.location ?? '').toLowerCase().includes(loc);
 
-      const isLowStock = inv.quantity <= inv.minimumStock;
+      const isOutOfStock = inv.quantity === 0;
+      const isLowStock = !isOutOfStock && inv.quantity <= inv.minimumStock;
 
-      const matchesLowStock = !lowStockOnly || isLowStock;
+        const matchesLowStock = !lowStockOnly || isLowStock;
+        const matchesOutOfStock = !outOfStockOnly || isOutOfStock;
 
-      return matchesSearch && matchesLocation && matchesLowStock;
+        return matchesSearch && matchesLocation && matchesLowStock && matchesOutOfStock;
     });
-  }, [inventories, searchTerm, locationFilter, lowStockOnly]);
+  }, [inventories, searchTerm, locationFilter, lowStockOnly, outOfStockOnly]);
 
   if (loading) {
     return (
@@ -209,19 +212,42 @@ const handleDeactivate = async (inv: InventoryRow) => {
               </div>
 
               <div className="col-md-2 d-flex align-items-end">
-                <div className="form-check">
-                  <input
-                    className="form-check-input"
-                    type="checkbox"
-                    id="lowStockOnly"
-                    checked={lowStockOnly}
-                    onChange={(e) => setLowStockOnly(e.target.checked)}
-                  />
-                  <label className="form-check-label" htmlFor="lowStockOnly">
-                    Bajo stock
-                  </label>
+                  <div className="d-flex flex-column gap-2">
+                    <div className="form-check">
+                      <input
+                        className="form-check-input"
+                        type="checkbox"
+                        id="lowStockOnly"
+                        checked={lowStockOnly}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setLowStockOnly(checked);
+                          if (checked) setOutOfStockOnly(false); // exclusión
+                        }}
+                      />
+                      <label className="form-check-label" htmlFor="lowStockOnly">
+                        Bajo stock
+                      </label>
+                    </div>
+
+                    <div className="form-check">
+                      <input
+                        className="form-check-input"
+                        type="checkbox"
+                        id="outOfStockOnly"
+                        checked={outOfStockOnly}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setOutOfStockOnly(checked);
+                          if (checked) setLowStockOnly(false); // exclusión
+                        }}
+                      />
+                      <label className="form-check-label" htmlFor="outOfStockOnly">
+                        Solo agotados
+                      </label>
+                    </div>
+                  </div>
                 </div>
-              </div>
             </div>
 
             {(searchTerm || locationFilter || lowStockOnly) && (
@@ -280,7 +306,8 @@ const handleDeactivate = async (inv: InventoryRow) => {
                     </tr>
                   ) : (
                     filteredInventories.map((inv, index) => {
-                      const isLow = inv.quantity <= inv.minimumStock;
+                      const isOut = inv.quantity === 0;
+                      const isLow = !isOut && inv.quantity <= inv.minimumStock;
 
                       return (
                         <tr key={inv.inventoryId}>
@@ -295,7 +322,7 @@ const handleDeactivate = async (inv: InventoryRow) => {
                             )}
                           </td>
 
-                          <td className={`fw-semibold ${isLow ? 'text-danger' : ''}`}>
+                          <td className={`fw-semibold ${isOut ? 'text-danger' : isLow ? 'text-warning' : ''}`}>
                             {inv.quantity}
                           </td>
                           
@@ -314,16 +341,22 @@ const handleDeactivate = async (inv: InventoryRow) => {
                               <i className={`bi ${inv.isActive ? 'bi-check-circle' : 'bi-x-circle'} me-1`}></i>
                               {inv.isActive ? 'Activo' : 'Inactivo'}
                             </span>
-                            {isLow && (
+                            {isOut ? (
+                              <div>
+                                <span className="badge bg-danger mt-1">
+                                  <i className="bi bi-x-octagon me-1"></i>
+                                  Agotado
+                                </span>
+                              </div>
+                            ) : isLow ? (
                               <div>
                                 <span className="badge bg-warning text-dark mt-1">
                                   <i className="bi bi-exclamation-triangle me-1"></i>
                                   Bajo stock
                                 </span>
                               </div>
-                            )}
+                            ) : null}
                           </td>
-
                           <td>
                             <div className="d-flex gap-2 justify-content-center">
                               {/* Ver */}
@@ -425,14 +458,21 @@ const handleDeactivate = async (inv: InventoryRow) => {
                         <i className={`bi ${selectedInventory.isActive ? 'bi-check-circle' : 'bi-x-circle'} me-1`}></i>
                         {selectedInventory.isActive ? 'Activo' : 'Inactivo'}
                       </span>
-                      {selectedInventory.quantity <= selectedInventory.minimumStock && (
-                        <div>
-                        <span className="badge bg-warning text-dark mt-1">
-                            <i className="bi bi-exclamation-triangle me-1"></i>
-                            Bajo stock
-                        </span>
-                        </div>
-                    )}      
+                      {selectedInventory.quantity === 0 ? (
+                    <div>
+                      <span className="badge bg-danger mt-1">
+                        <i className="bi bi-x-octagon me-1"></i>
+                        Agotado
+                      </span>
+                    </div>
+                  ) : selectedInventory.quantity <= selectedInventory.minimumStock ? (
+                    <div>
+                      <span className="badge bg-warning text-dark mt-1">
+                        <i className="bi bi-exclamation-triangle me-1"></i>
+                        Bajo stock
+                      </span>
+                    </div>
+                  ) : null} 
                     </p>
                   </div>
 
