@@ -1,31 +1,72 @@
-import { LoginRequest, LoginResponse } from '@/models/Auth';
+import {
+  LoginRequest,
+  BFFLoginResponse,
+  BFFRefreshResponse,
+  BackendErrorResponse,
+} from '@/models/Auth';
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5268/api';
+/** Extrae el mensaje de error (soporta JSON { message, errors[] } y texto plano) */
+async function parseErrorMessage(response: Response): Promise<string> {
+  const text = await response.text();
+  try {
+    const json: BackendErrorResponse = JSON.parse(text);
+    if (json.errors && json.errors.length > 0) return json.errors.join(', ');
+    return json.message || 'Error desconocido';
+  } catch {
+    return text || 'Error desconocido';
+  }
+}
 
 export class AuthService {
-  static async login(data: LoginRequest): Promise<LoginResponse> {
-    console.log(' Enviando credenciales:', data);
-
-    const response = await fetch(`${API_URL}/Authentication/login`, {
+  /**
+   * POST /api/auth/login  (BFF)
+   * El refreshToken queda en cookie httpOnly — el cliente solo recibe
+   * el accessToken y los datos del usuario.
+   */
+  static async login(data: LoginRequest): Promise<BFFLoginResponse> {
+    const response = await fetch('/api/auth/login', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     });
 
-    console.log('Status HTTP:', response.status);
-
     if (!response.ok) {
-      const error = await response.text();
-      console.error(' Error backend:', error);
-      throw new Error(error || 'Credenciales inválidas');
+      const message = await parseErrorMessage(response);
+      throw new Error(message);
     }
 
-    const json = await response.json();
-    console.log('Login correcto:', json);
+    return response.json();
+  }
 
-    return json;
+  /**
+   * POST /api/auth/refresh  (BFF)
+   * El BFF lee la cookie httpOnly y devuelve un nuevo accessToken.
+   * No requiere parámetros — la cookie viaja automáticamente.
+   */
+  static async refreshToken(): Promise<BFFRefreshResponse> {
+    const response = await fetch('/api/auth/refresh', {
+      method: 'POST',
+    });
+
+    if (!response.ok) {
+      const message = await parseErrorMessage(response);
+      throw new Error(message);
+    }
+
+    return response.json();
+  }
+
+  /**
+   * POST /api/auth/logout  (BFF)
+   * El BFF revoca el refreshToken en el backend y borra la cookie.
+   */
+  static async logout(accessToken: string | null): Promise<void> {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      headers: {
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+    });
+    // No lanzamos error — el cliente limpia estado de todas formas
   }
 }

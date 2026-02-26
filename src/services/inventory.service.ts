@@ -40,10 +40,13 @@ async function parseJsonSafe(res: Response) {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const url = `${getBaseUrl()}${path}`;
 
+  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+
   const res = await fetch(url, {
     ...init,
     headers: {
       "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(init?.headers ?? {}),
     },
   });
