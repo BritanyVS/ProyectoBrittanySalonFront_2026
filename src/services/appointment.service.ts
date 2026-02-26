@@ -1,6 +1,11 @@
 import { AppointmentCreateDto, Appointment } from '@/models/Appointment';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://localhost:5001/api';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://localhost:7227/api';
+
+function authHeaders(): Record<string, string> {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
 
 export class AppointmentService {
   
@@ -10,6 +15,7 @@ export class AppointmentService {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        ...authHeaders(),
       },
       body: JSON.stringify(dto),
     });
@@ -50,6 +56,7 @@ export class AppointmentService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders(),
         },
       });
 
@@ -70,6 +77,7 @@ export class AppointmentService {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
+        ...authHeaders(),
       },
     });
 
@@ -86,6 +94,7 @@ export class AppointmentService {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
+        ...authHeaders(),
       },
     });
 
@@ -103,6 +112,7 @@ export class AppointmentService {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders(),
         },
         body: JSON.stringify(dto),
       });
@@ -141,6 +151,7 @@ export class AppointmentService {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
+            ...authHeaders(),
           },
         });
 
@@ -167,6 +178,7 @@ export class AppointmentService {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders(),
         },
       });
 
@@ -185,6 +197,7 @@ export class AppointmentService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders(),
         },
       });
 
@@ -207,6 +220,7 @@ export class AppointmentService {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders(),
         },
         body: JSON.stringify({ pendingBalance }),
       });
@@ -302,6 +316,7 @@ export class AppointmentService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders(),
         },
       });
 
@@ -324,6 +339,7 @@ export class AppointmentService {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders(),
         },
         body: JSON.stringify({ newStatus }),
       });

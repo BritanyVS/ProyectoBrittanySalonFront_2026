@@ -36,10 +36,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     setUser(userData);
-    // accessToken solo vive en memoria React — nunca toca localStorage
     setToken(data.accessToken);
-    // Datos no-sensibles del usuario en localStorage para UX (nombre, rol, etc.)
+    // Datos del usuario y token en localStorage para que los servicios puedan usarlos
     localStorage.setItem('user', JSON.stringify(userData));
+    localStorage.setItem('token', data.accessToken);
   };
 
   const logout = async () => {
@@ -51,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
       setToken(null);
       localStorage.removeItem('user');
+      localStorage.removeItem('token');
     }
   };
 
@@ -71,11 +72,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(parsed);
         }
         setToken(data.accessToken);
+        localStorage.setItem('token', data.accessToken);
       } catch {
         // Sin sesión activa — estado vacío es correcto
         setUser(null);
         setToken(null);
         localStorage.removeItem('user');
+        localStorage.removeItem('token');
       } finally {
         setIsLoading(false);
       }
