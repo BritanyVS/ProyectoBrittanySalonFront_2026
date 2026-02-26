@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+// API_INTERNAL_URL solo es accesible server-side (no expuesta al navegador)
 const BACKEND_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5268/api';
+  process.env.API_INTERNAL_URL || 'http://localhost:5268/api';
 
 /**
  * POST /api/auth/refresh
