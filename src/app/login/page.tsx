@@ -1,14 +1,23 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { AuthService } from '@/services/auth.service';
 import { useAuth } from '@/hooks/useAuth';
+import { BFFLoginResponse } from '@/models/Auth';
+import { getRoleHomePath } from '@/utils/auth';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { login } = useAuth();
+  const { login, user, token, isLoading } = useAuth();
+
+  // Redirigir si ya hay sesión activa (evita que usuario logueado vea el login)
+  useEffect(() => {
+    if (!isLoading && (token || user)) {
+      router.replace(getRoleHomePath(user?.role));
+    }
+  }, [isLoading, token, user, router]);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -25,17 +34,12 @@ export default function LoginPage() {
         throw new Error('Complete todos los campos');
       }
 
-     const response = await AuthService.login({
-  email,
-  password,
-});
-
-login(response);
-
-router.push('/dashboard');
-
-    } catch (err: any) {
-      setError(err.message || 'Error al iniciar sesión');
+      const response = await AuthService.login({ email, password });
+      login(response);
+      router.push(getRoleHomePath(response.role));
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Error al iniciar sesión';
+      setError(message);
     } finally {
       setLoading(false);
     }

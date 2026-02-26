@@ -1,12 +1,16 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { LoginResponse, AuthUser } from '@/models/Auth';
+import { createContext, useState, useEffect, ReactNode } from 'react';
+import { BFFLoginResponse, AuthUser } from '@/models/Auth';
+import { AuthService } from '@/services/auth.service';
 
 interface AuthContextType {
   user: AuthUser | null;
+  /** Access token JWT — solo en memoria, nunca en localStorage */
   token: string | null;
-  login: (data: LoginResponse) => void;
+  /** true mientras se verifica la sesión al iniciar la app */
+  isLoading: boolean;
+  login: (data: BFFLoginResponse) => void;
   logout: () => void;
 }
 
@@ -15,12 +19,9 @@ export const AuthContext = createContext<AuthContextType | undefined>(undefined)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const login = (data: LoginResponse) => {
-    console.log('=== LOGIN EN AUTHCONTEXT ===');
-    console.log('Data recibida:', data);
-    console.log('Token en data:', data.token);
-    
+  const login = (data: BFFLoginResponse) => {
     const userData: AuthUser = {
       id: data.userId,
       name: data.name,
@@ -31,46 +32,60 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       pendingBalance: data.pendingBalance,
       imageUrl: data.imageUrl,
       isActive: data.isActive,
-      createdAt: data.createdAt
+      createdAt: data.createdAt,
     };
 
     setUser(userData);
-    setToken(data.token);
-
-    localStorage.setItem('token', data.token);
+    // accessToken solo vive en memoria React — nunca toca localStorage
+    setToken(data.accessToken);
+    // Datos no-sensibles del usuario en localStorage para UX (nombre, rol, etc.)
     localStorage.setItem('user', JSON.stringify(userData));
-    
-    console.log('Token guardado en localStorage:', localStorage.getItem('token'));
-    console.log('User guardado en localStorage:', localStorage.getItem('user'));
   };
 
-  const logout = () => {
-    setUser(null);
-    setToken(null);
-    localStorage.clear();
-  };
-
-  // initialize from localStorage (client-side only)
-  useEffect(() => {
+  const logout = async () => {
     try {
-      if (typeof window === 'undefined') return;
-      const storedToken = localStorage.getItem('token');
-      const storedUser = localStorage.getItem('user');
-      if (storedToken) setToken(storedToken);
-      if (storedUser) {
-        try {
-          setUser(JSON.parse(storedUser));
-        } catch (e) {
-          // ignore parse error
-        }
-      }
-    } catch (e) {
-      // ignore
+      await AuthService.logout(token);
+    } catch {
+      // ignorar errores de red
+    } finally {
+      setUser(null);
+      setToken(null);
+      localStorage.removeItem('user');
     }
+  };
+
+  /**
+   * Al montar la app, intentar renovar el accessToken usando la cookie httpOnly.
+   * Si la cookie existe y es válida el usuario queda autenticado sin volver a logearse.
+   * Si no existe o está expirada, la sesión queda vacía y se redirige al login.
+   */
+  useEffect(() => {
+    const restoreSession = async () => {
+      try {
+        const data = await AuthService.refreshToken();
+        // El refresh BFF devuelve userId y role; restaurar datos de usuario
+        // desde localStorage para no perder nombre/imagen, etc.
+        const storedUser = localStorage.getItem('user');
+        if (storedUser) {
+          const parsed: AuthUser = JSON.parse(storedUser);
+          setUser(parsed);
+        }
+        setToken(data.accessToken);
+      } catch {
+        // Sin sesión activa — estado vacío es correcto
+        setUser(null);
+        setToken(null);
+        localStorage.removeItem('user');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    restoreSession();
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, token, login, logout }}>
+    <AuthContext.Provider value={{ user, token, isLoading, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
