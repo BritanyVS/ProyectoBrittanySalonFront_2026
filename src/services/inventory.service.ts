@@ -1,4 +1,5 @@
-import type { Inventory, InventoryCreateDto, InventoryUpdateDto } from "@/models/Inventory";
+﻿import type { Inventory, InventoryCreateDto, InventoryUpdateDto } from "@/models/Inventory";
+import { apiFetch } from '@/utils/apiFetch';
 
 type ApiErrorBody =
   | { message?: string }
@@ -42,7 +43,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
 
-  const res = await fetch(url, {
+  const res = await apiFetch(url, {
     ...init,
     headers: {
       "Content-Type": "application/json",

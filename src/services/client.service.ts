@@ -1,4 +1,5 @@
-import { Client, CreateClientRequest, UpdateClientRequest, ClientResponse } from '../models/Client';
+﻿import { Client, CreateClientRequest, UpdateClientRequest, ClientResponse } from '../models/Client';
+import { apiFetch } from '@/utils/apiFetch';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5268/api';
 const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:5268';
@@ -6,7 +7,7 @@ export class ClientService {
 
     static async getAllClients(): Promise<Client[]> {
         try {
-            const response = await fetch(`${API_BASE_URL}/clients`, {
+            const response = await apiFetch(`${API_BASE_URL}/clients`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -40,7 +41,7 @@ export class ClientService {
 
     static async getClientById(ClientId: number): Promise<Client> {
         try {
-            const response = await fetch(`${API_BASE_URL}/clients/${ClientId}`, {
+            const response = await apiFetch(`${API_BASE_URL}/clients/${ClientId}`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -78,7 +79,7 @@ export class ClientService {
             if (photoFile) {
                 formData.append('image', photoFile);
             }
-            const response = await fetch(`${API_BASE_URL}/clients`, {
+            const response = await apiFetch(`${API_BASE_URL}/clients`, {
                 method: 'POST',
                 headers: {
                     Authorization: `Bearer ${localStorage.getItem('token')}`,
@@ -116,7 +117,7 @@ export class ClientService {
                 formData.append('image', photoFile);
             }
 
-            const response = await fetch(
+            const response = await apiFetch(
                 `${API_BASE_URL}/clients/${clientId}`,
                 {
                     method: 'PUT',
@@ -150,7 +151,7 @@ export class ClientService {
     }
     static async deleteClient(clientId: number): Promise<void> {
         try {
-            const response = await fetch(`${API_BASE_URL}/clients/${clientId}`, {
+            const response = await apiFetch(`${API_BASE_URL}/clients/${clientId}`, {
                 method: 'DELETE',
                 headers: {
                     Authorization: `Bearer ${localStorage.getItem('token')}`,
@@ -167,7 +168,7 @@ export class ClientService {
     }
     static async deactivateClient(clientId: number): Promise<Client> {
         try {
-            const response = await fetch(
+            const response = await apiFetch(
                 `${API_BASE_URL}/clients/${clientId}/deactivate`,
                 {
                     method: 'PATCH',
@@ -197,7 +198,7 @@ export class ClientService {
     static async updateClientBalance(clientId: number, pendingBalance: number): Promise<void> {
         try {
             
-            const response = await fetch(
+            const response = await apiFetch(
                 `${API_BASE_URL}/clients/${clientId}/balance`,
                 {
                     method: 'PATCH',

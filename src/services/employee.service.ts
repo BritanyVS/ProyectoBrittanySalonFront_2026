@@ -1,9 +1,10 @@
-import {
+﻿import {
   Employee,
   CreateEmployeeRequest,
   UpdateEmployeeRequest,
   EmployeeResponse,
 } from '@/models/Employee';
+import { apiFetch } from '@/utils/apiFetch';
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5268/api';
@@ -15,7 +16,7 @@ export class EmployeeService {
 
   static async getAllEmployees(): Promise<Employee[]> {
     try {
-      const response = await fetch(`${API_BASE_URL}/employees`, {
+      const response = await apiFetch(`${API_BASE_URL}/employees`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -53,7 +54,7 @@ export class EmployeeService {
 
   static async getEmployeeById(employeeId: number): Promise<Employee> {
     try {
-      const response = await fetch(`${API_BASE_URL}/employees/${employeeId}`, {
+      const response = await apiFetch(`${API_BASE_URL}/employees/${employeeId}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -102,7 +103,7 @@ export class EmployeeService {
         formData.append('image', photoFile);
       }
 
-      const response = await fetch(`${API_BASE_URL}/employees`, {
+      const response = await apiFetch(`${API_BASE_URL}/employees`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${localStorage.getItem('token')}`,
@@ -141,7 +142,7 @@ export class EmployeeService {
         formData.append('image', photoFile);
       }
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/employees/${employeeId}`,
         {
           method: 'PUT',
@@ -176,7 +177,7 @@ export class EmployeeService {
 
   static async deleteEmployee(employeeId: number): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE_URL}/employees/${employeeId}`, {
+      const response = await apiFetch(`${API_BASE_URL}/employees/${employeeId}`, {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${localStorage.getItem('token')}`,
@@ -194,7 +195,7 @@ export class EmployeeService {
 
   static async deactivateEmployee(employeeId: number): Promise<Employee> {
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_BASE_URL}/employees/${employeeId}/deactivate`,
         {
           method: 'PATCH',

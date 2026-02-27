@@ -1,4 +1,5 @@
-import { Product, CreateProductRequest, UpdateProductRequest, ProductResponse } from '@/models/Product';
+﻿import { Product, CreateProductRequest, UpdateProductRequest, ProductResponse } from '@/models/Product';
+import { apiFetch } from '@/utils/apiFetch';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://localhost:5001/api';
 const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'https://localhost:5001';
@@ -7,7 +8,7 @@ export class ProductService {
 
   static async getAllProducts(onlyActive: boolean = true): Promise<Product[]> {
     try {
-      const response = await fetch(`${API_BASE_URL}/products?onlyActive=${onlyActive}`, {
+      const response = await apiFetch(`${API_BASE_URL}/products?onlyActive=${onlyActive}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -37,7 +38,7 @@ export class ProductService {
 
   static async getProducts(): Promise<Product[]> {
     try {
-      const response = await fetch(`${API_BASE_URL}/products`, {
+      const response = await apiFetch(`${API_BASE_URL}/products`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -69,7 +70,7 @@ export class ProductService {
 
   static async getProductById(productId: number): Promise<Product> {
     try {
-      const response = await fetch(`${API_BASE_URL}/products/${productId}`, {
+      const response = await apiFetch(`${API_BASE_URL}/products/${productId}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -116,7 +117,7 @@ export class ProductService {
         formData.append('image', product.image);
       }
 
-      const response = await fetch(`${API_BASE_URL}/products`, {
+      const response = await apiFetch(`${API_BASE_URL}/products`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${localStorage.getItem('token')}`,
@@ -163,7 +164,7 @@ export class ProductService {
         formData.append('image', product.image);
       }
 
-      const response = await fetch(`${API_BASE_URL}/products/${productId}`, {
+      const response = await apiFetch(`${API_BASE_URL}/products/${productId}`, {
         method: 'PUT',
         headers: {
           Authorization: `Bearer ${localStorage.getItem('token')}`,
@@ -186,7 +187,7 @@ export class ProductService {
 
   static async deactivateProduct(productId: number): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE_URL}/products/${productId}/deactivate`, {
+      const response = await apiFetch(`${API_BASE_URL}/products/${productId}/deactivate`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -233,7 +234,7 @@ export class ProductService {
 
   static async reactivateProduct(productId: number): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE_URL}/products/${productId}/reactivate`, {
+      const response = await apiFetch(`${API_BASE_URL}/products/${productId}/reactivate`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
