@@ -1,4 +1,5 @@
-import { Service, CreateServiceRequest, UpdateServiceRequest, ServiceResponse } from '@/models/Service';
+﻿import { Service, CreateServiceRequest, UpdateServiceRequest, ServiceResponse } from '@/models/Service';
+import { apiFetch } from '@/utils/apiFetch';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://localhost:5001/api';
 const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'https://localhost:5001';
@@ -7,7 +8,7 @@ export class ServiceService {
 
   static async getFeaturedServices(): Promise<Service[]> {
     try {
-      const response = await fetch(`${API_BASE_URL}/services/featured`, {
+      const response = await apiFetch(`${API_BASE_URL}/services/featured`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -36,7 +37,7 @@ export class ServiceService {
 
   static async getAllServices(onlyActive: boolean = true): Promise<Service[]> {
     try {
-      const response = await fetch(`${API_BASE_URL}/services?onlyActive=${onlyActive}`, {
+      const response = await apiFetch(`${API_BASE_URL}/services?onlyActive=${onlyActive}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -66,7 +67,7 @@ export class ServiceService {
 
   static async getServiceById(serviceId: number): Promise<Service> {
     try {
-      const response = await fetch(`${API_BASE_URL}/services/${serviceId}`, {
+      const response = await apiFetch(`${API_BASE_URL}/services/${serviceId}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -108,7 +109,7 @@ export class ServiceService {
         formData.append('image', service.image);
       }
 
-      const response = await fetch(`${API_BASE_URL}/services`, {
+      const response = await apiFetch(`${API_BASE_URL}/services`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${localStorage.getItem('token')}`,
@@ -163,7 +164,7 @@ export class ServiceService {
         formData.append('image', service.image);
       }
 
-      const response = await fetch(`${API_BASE_URL}/services/${serviceId}`, {
+      const response = await apiFetch(`${API_BASE_URL}/services/${serviceId}`, {
         method: 'PUT',
         headers: {
           Authorization: `Bearer ${localStorage.getItem('token')}`,
@@ -197,7 +198,7 @@ export class ServiceService {
 
   static async deleteService(serviceId: number): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE_URL}/services/${serviceId}`, {
+      const response = await apiFetch(`${API_BASE_URL}/services/${serviceId}`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
@@ -216,7 +217,7 @@ export class ServiceService {
 
   static async deactivateService(serviceId: number): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE_URL}/services/${serviceId}/deactivate`, {
+      const response = await apiFetch(`${API_BASE_URL}/services/${serviceId}/deactivate`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -237,7 +238,7 @@ export class ServiceService {
 
   static async activateService(serviceId: number): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE_URL}/services/${serviceId}/activate`, {
+      const response = await apiFetch(`${API_BASE_URL}/services/${serviceId}/activate`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',

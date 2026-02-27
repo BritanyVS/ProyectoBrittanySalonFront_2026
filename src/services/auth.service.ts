@@ -5,6 +5,20 @@ import {
   BackendErrorResponse,
 } from '@/models/Auth';
 
+/**
+ * Error de autenticación con código HTTP para que las pantallas puedan
+ * mostrar mensajes específicos según el tipo de fallo.
+ */
+export class AuthError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+  ) {
+    super(message);
+    this.name = 'AuthError';
+  }
+}
+
 /** Extrae el mensaje de error (soporta JSON { message, errors[] } y texto plano) */
 async function parseErrorMessage(response: Response): Promise<string> {
   const text = await response.text();
@@ -32,7 +46,7 @@ export class AuthService {
 
     if (!response.ok) {
       const message = await parseErrorMessage(response);
-      throw new Error(message);
+      throw new AuthError(message, response.status);
     }
 
     return response.json();
@@ -50,7 +64,7 @@ export class AuthService {
 
     if (!response.ok) {
       const message = await parseErrorMessage(response);
-      throw new Error(message);
+      throw new AuthError(message, response.status);
     }
 
     return response.json();

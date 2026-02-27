@@ -1,4 +1,5 @@
-import { Category, CreateCategoryRequest, UpdateCategoryRequest, CategoryResponse } from '@/models/Category';
+﻿import { Category, CreateCategoryRequest, UpdateCategoryRequest, CategoryResponse } from '@/models/Category';
+import { apiFetch } from '@/utils/apiFetch';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://localhost:5001/api';
 
@@ -6,7 +7,7 @@ export class CategoryService {
 
   static async getAllCategories(onlyActive: boolean = true): Promise<Category[]> {
     try {
-      const response = await fetch(`${API_BASE_URL}/categories?onlyActive=${onlyActive}`, {
+      const response = await apiFetch(`${API_BASE_URL}/categories?onlyActive=${onlyActive}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -31,7 +32,7 @@ export class CategoryService {
 
   static async getCategoryById(categoryId: number): Promise<Category> {
     try {
-      const response = await fetch(`${API_BASE_URL}/categories/${categoryId}`, {
+      const response = await apiFetch(`${API_BASE_URL}/categories/${categoryId}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -53,7 +54,7 @@ export class CategoryService {
 
   static async createCategory(category: CreateCategoryRequest): Promise<Category> {
     try {
-      const response = await fetch(`${API_BASE_URL}/categories`, {
+      const response = await apiFetch(`${API_BASE_URL}/categories`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -77,7 +78,7 @@ export class CategoryService {
 
   static async updateCategory(categoryId: number, category: UpdateCategoryRequest): Promise<Category> {
     try {
-      const response = await fetch(`${API_BASE_URL}/categories/${categoryId}`, {
+      const response = await apiFetch(`${API_BASE_URL}/categories/${categoryId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -101,7 +102,7 @@ export class CategoryService {
 
   static async deactivateCategory(categoryId: number): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE_URL}/categories/${categoryId}/deactivate`, {
+      const response = await apiFetch(`${API_BASE_URL}/categories/${categoryId}/deactivate`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -127,7 +128,7 @@ export class CategoryService {
 
   static async reactivateCategory(categoryId: number): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE_URL}/categories/${categoryId}/reactivate`, {
+      const response = await apiFetch(`${API_BASE_URL}/categories/${categoryId}/reactivate`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',

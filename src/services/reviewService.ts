@@ -1,4 +1,5 @@
-import { Review, ReviewsList, ReviewCreateDto, ReviewClientUpdateDto, ReviewResponseDto, ReviewUpdateDto } from "../models/Review";
+﻿import { Review, ReviewsList, ReviewCreateDto, ReviewClientUpdateDto, ReviewResponseDto, ReviewUpdateDto } from "../models/Review";
+import { apiFetch } from '@/utils/apiFetch';
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
 
@@ -36,22 +37,22 @@ async function handleResponse<T>(res: Response): Promise<T> {
 
 const reviewService = {
   async getAll(): Promise<ReviewsList> {
-    const res = await fetch(`${API_BASE}/Reviews`, { method: "GET" });
+    const res = await apiFetch(`${API_BASE}/Reviews`, { method: "GET" });
     return handleResponse<ReviewsList>(res);
   },
 
   async getByClient(clientId: number): Promise<ReviewsList> {
-    const res = await fetch(`${API_BASE}/Reviews/by-client/${clientId}`, { method: "GET" });
+    const res = await apiFetch(`${API_BASE}/Reviews/by-client/${clientId}`, { method: "GET" });
     return handleResponse<ReviewsList>(res);
   },
 
   async getByClientAndReview(clientId: number, reviewId: number): Promise<Review> {
-    const res = await fetch(`${API_BASE}/Reviews/by-client/${clientId}/review/${reviewId}`, { method: "GET" });
+    const res = await apiFetch(`${API_BASE}/Reviews/by-client/${clientId}/review/${reviewId}`, { method: "GET" });
     return handleResponse<Review>(res);
   },
 
   async create(dto: ReviewCreateDto): Promise<Review> {
-    const res = await fetch(`${API_BASE}/Reviews`, {
+    const res = await apiFetch(`${API_BASE}/Reviews`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(dto),
@@ -60,7 +61,7 @@ const reviewService = {
   },
 
   async updateClient(reviewId: number, clientId: number, dto: ReviewClientUpdateDto): Promise<void> {
-    const res = await fetch(`${API_BASE}/Reviews/${reviewId}/client-update?clientId=${clientId}`, {
+    const res = await apiFetch(`${API_BASE}/Reviews/${reviewId}/client-update?clientId=${clientId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(dto),
@@ -69,7 +70,7 @@ const reviewService = {
   },
 
   async employeeUpdate(reviewId: number, dto: ReviewUpdateDto): Promise<void> {
-    const res = await fetch(`${API_BASE}/Reviews/${reviewId}/employee-update`, {
+    const res = await apiFetch(`${API_BASE}/Reviews/${reviewId}/employee-update`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(dto),
@@ -78,7 +79,7 @@ const reviewService = {
   },
 
   async addResponse(reviewId: number, dto: ReviewResponseDto): Promise<Review> {
-    const res = await fetch(`${API_BASE}/Reviews/${reviewId}/response`, {
+    const res = await apiFetch(`${API_BASE}/Reviews/${reviewId}/response`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(dto),
@@ -87,12 +88,12 @@ const reviewService = {
   },
 
   async deleteResponse(reviewId: number): Promise<void> {
-    const res = await fetch(`${API_BASE}/Reviews/${reviewId}/response`, { method: "DELETE" });
+    const res = await apiFetch(`${API_BASE}/Reviews/${reviewId}/response`, { method: "DELETE" });
     return handleResponse<void>(res);
   },
 
   async delete(reviewId: number, clientId: number): Promise<void> {
-    const res = await fetch(`${API_BASE}/Reviews/${reviewId}?clientId=${clientId}`, { method: "DELETE" });
+    const res = await apiFetch(`${API_BASE}/Reviews/${reviewId}?clientId=${clientId}`, { method: "DELETE" });
     return handleResponse<void>(res);
   },
 };

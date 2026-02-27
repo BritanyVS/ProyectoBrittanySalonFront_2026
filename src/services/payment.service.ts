@@ -1,11 +1,12 @@
-import { Payment, PaymentCreateDto, PaymentUpdateDto } from '../models/Payment';
+﻿import { Payment, PaymentCreateDto, PaymentUpdateDto } from '../models/Payment';
+import { apiFetch } from '@/utils/apiFetch';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5268/api';
 
 export class PaymentService {
   static async getAllPayments(): Promise<Payment[]> {
     try {
-      const response = await fetch(`${API_BASE_URL}/payments`, {
+      const response = await apiFetch(`${API_BASE_URL}/payments`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -24,7 +25,7 @@ export class PaymentService {
 
   static async getPaymentsByStatus(active: boolean): Promise<Payment[]> {
     try {
-      const response = await fetch(`${API_BASE_URL}/payments/by-status?active=${active}`, {
+      const response = await apiFetch(`${API_BASE_URL}/payments/by-status?active=${active}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -43,7 +44,7 @@ export class PaymentService {
 
   static async getPaymentById(paymentId: number): Promise<Payment> {
     try {
-      const response = await fetch(`${API_BASE_URL}/payments/${paymentId}`, {
+      const response = await apiFetch(`${API_BASE_URL}/payments/${paymentId}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -62,7 +63,7 @@ export class PaymentService {
 
   static async getPaymentsByClientId(clientId: number): Promise<Payment[]> {
     try {
-      const response = await fetch(`${API_BASE_URL}/payments/by-client/${clientId}`, {
+      const response = await apiFetch(`${API_BASE_URL}/payments/by-client/${clientId}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -83,7 +84,7 @@ export class PaymentService {
     try {
       console.log('Enviando pago:', JSON.stringify(payment));
       
-      const response = await fetch(`${API_BASE_URL}/payments`, {
+      const response = await apiFetch(`${API_BASE_URL}/payments`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -123,7 +124,7 @@ export class PaymentService {
 
   static async updatePayment(paymentId: number, payment: PaymentUpdateDto): Promise<Payment> {
     try {
-      const response = await fetch(`${API_BASE_URL}/payments/${paymentId}`, {
+      const response = await apiFetch(`${API_BASE_URL}/payments/${paymentId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -161,7 +162,7 @@ export class PaymentService {
 
   static async deletePayment(paymentId: number): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE_URL}/payments/${paymentId}`, {
+      const response = await apiFetch(`${API_BASE_URL}/payments/${paymentId}`, {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${localStorage.getItem('token')}`,
@@ -178,7 +179,7 @@ export class PaymentService {
 
   static async deactivatePayment(paymentId: number): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE_URL}/payments/${paymentId}`, {
+      const response = await apiFetch(`${API_BASE_URL}/payments/${paymentId}`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',

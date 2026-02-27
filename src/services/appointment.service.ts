@@ -1,4 +1,5 @@
-import { AppointmentCreateDto, Appointment } from '@/models/Appointment';
+﻿import { AppointmentCreateDto, Appointment } from '@/models/Appointment';
+import { apiFetch } from '@/utils/apiFetch';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://localhost:7227/api';
 
@@ -11,7 +12,7 @@ export class AppointmentService {
   
   static async createAppointment(dto: AppointmentCreateDto): Promise<{ appointmentId: number }> {
   try {
-    const response = await fetch(`${API_BASE_URL}/appointments`, {
+    const response = await apiFetch(`${API_BASE_URL}/appointments`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -52,7 +53,7 @@ export class AppointmentService {
         ? `${API_BASE_URL}/appointments?clientId=${clientId}`
         : `${API_BASE_URL}/appointments`;
       
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -73,7 +74,7 @@ export class AppointmentService {
   }
 
   static async getAppointmentsByClientId(clientId: number): Promise<Appointment[]> {
-    const response = await fetch(`${API_BASE_URL}/appointments/by-client/${clientId}`, {
+    const response = await apiFetch(`${API_BASE_URL}/appointments/by-client/${clientId}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -90,7 +91,7 @@ export class AppointmentService {
   }
 
   static async getAppointmentById(appointmentId: number): Promise<Appointment> {
-    const response = await fetch(`${API_BASE_URL}/appointments/${appointmentId}`, {
+    const response = await apiFetch(`${API_BASE_URL}/appointments/${appointmentId}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -108,7 +109,7 @@ export class AppointmentService {
 
   static async updateAppointment(appointmentId: number, dto: AppointmentCreateDto): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE_URL}/appointments/${appointmentId}`, {
+      const response = await apiFetch(`${API_BASE_URL}/appointments/${appointmentId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -147,7 +148,7 @@ export class AppointmentService {
       console.log('Actualizando cita', appointmentId, 'a estado:', status);
       
       if (status === 'Completada' || status === 'Completed') {
-        const response = await fetch(`${API_BASE_URL}/appointments/${appointmentId}/complete`, {
+        const response = await apiFetch(`${API_BASE_URL}/appointments/${appointmentId}/complete`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -174,7 +175,7 @@ export class AppointmentService {
 
   static async cancelAppointment(appointmentId: number): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE_URL}/appointments/${appointmentId}/cancel`, {
+      const response = await apiFetch(`${API_BASE_URL}/appointments/${appointmentId}/cancel`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -193,7 +194,7 @@ export class AppointmentService {
 
   static async getPendingBalance(appointmentId: number): Promise<number | null> {
     try {
-      const response = await fetch(`${API_BASE_URL}/appointments/${appointmentId}/pending-balance`, {
+      const response = await apiFetch(`${API_BASE_URL}/appointments/${appointmentId}/pending-balance`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -216,7 +217,7 @@ export class AppointmentService {
 
   static async updateAppointmentPendingBalance(appointmentId: number, pendingBalance: number): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE_URL}/appointments/${appointmentId}/pending-balance`, {
+      const response = await apiFetch(`${API_BASE_URL}/appointments/${appointmentId}/pending-balance`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -312,7 +313,7 @@ export class AppointmentService {
 
   static async getPendingBalanceClient(appointmentId: number): Promise<number | null> {
     try {
-      const response = await fetch(`${API_BASE_URL}/appointments/${appointmentId}/pending-balance-client`, {
+      const response = await apiFetch(`${API_BASE_URL}/appointments/${appointmentId}/pending-balance-client`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -335,7 +336,7 @@ export class AppointmentService {
 
   static async changeAppointmentStatus(appointmentId: number, newStatus: string): Promise<void> {
     try {
-      const response = await fetch(`${API_BASE_URL}/appointments/${appointmentId}/change-status`, {
+      const response = await apiFetch(`${API_BASE_URL}/appointments/${appointmentId}/change-status`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

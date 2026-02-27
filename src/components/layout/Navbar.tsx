@@ -1,33 +1,24 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:5268';
 
 export const Navbar: React.FC = () => {
-  const [userRole, setUserRole] = useState<string>('');
-  const [userImage, setUserImage] = useState<string>('');
+  const { user, logout } = useAuth();
 
-  useEffect(() => {
-    const userStr = localStorage.getItem('user');
-    if (userStr) {
-      try {
-        const user = JSON.parse(userStr);
-        setUserRole(user.role || '');
-        
-        if (user.imageUrl) {
-          if (user.imageUrl.startsWith('http://') || user.imageUrl.startsWith('https://')) {
-            setUserImage(user.imageUrl);
-          } else {
-            setUserImage(`${BACKEND_URL}${user.imageUrl}`);
-          }
-        }
-      } catch (error) {
-        console.error('Error al parsear usuario:', error);
-      }
-    }
-  }, []);
+  const userRole = user?.role ?? '';
+  const rawImage = user?.imageUrl ?? '';
+  const userImage = rawImage
+    ? rawImage.startsWith('http://') || rawImage.startsWith('https://')
+      ? rawImage
+      : `${BACKEND_URL}${rawImage}`
+    : '';
+
+  const handleLogout = () => {
+    logout();
+  };
 
   const getAppointmentsLink = () => {
     if (userRole === 'EMPLOYEE') {
@@ -146,6 +137,30 @@ export const Navbar: React.FC = () => {
                 </svg>
               )}
             </Link>
+            <button
+              onClick={handleLogout}
+              className="btn btn-outline-secondary d-flex align-items-center gap-1"
+              title="Cerrar sesión"
+              style={{ borderRadius: '8px', fontSize: '0.875rem' }}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                fill="currentColor"
+                viewBox="0 0 16 16"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0v2z"
+                />
+                <path
+                  fillRule="evenodd"
+                  d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708l3-3z"
+                />
+              </svg>
+              Salir
+            </button>
           </div>
         </div>
       </div>
