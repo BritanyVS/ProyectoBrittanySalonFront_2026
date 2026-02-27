@@ -8,6 +8,9 @@ import SummaryCards from "@/components/dashboard/SummaryCards";
 import TopLoyalClientsChart from "@/components/dashboard/TopLoyalClientsChart";
 import TopSellingProductsDonut from "@/components/dashboard/TopSellingProductsDonut";
 import DashboardCard from "@/components/ui/DashboardCard";
+import DailyPaymentsTable from "@/components/dashboard/DailyPaymentsTable";
+import DailyTotalCard from "@/components/dashboard/DailyTotalCard";
+import MonthlyRevenueChart from "@/components/dashboard/MonthlyRevenueChart";
 
 export default function ReportsDashboardPage() {
   const [loading, setLoading] = useState(true);
@@ -43,47 +46,53 @@ export default function ReportsDashboardPage() {
               <SummaryCards />
             </DashboardCard>
 
-            {/* Fila 2: grid grande */}
+            {/* ✅ Un solo grid (se elimina el hueco) */}
             <div
               style={{
                 display: "grid",
                 gap: 16,
                 gridTemplateColumns: "minmax(0, 2fr) minmax(0, 1fr)",
                 alignItems: "start",
+                alignContent: "start",
               }}
             >
-              <DashboardCard title="Clientes más fieles" subtitle="Top 5 por citas completadas">
-                <TopLoyalClientsChart />
-              </DashboardCard>
+              {/* IZQUIERDA */}
+              <div style={{ display: "grid", gap: 16, alignContent: "start" }}>
+                <DashboardCard
+                  title="Clientes más fieles"
+                  subtitle="Top 5 por citas completadas"
+                >
+                  <TopLoyalClientsChart />
+                </DashboardCard>
 
-              <div style={{ display: "grid", gap: 16 }}>
-                <DashboardCard title="Top productos" subtitle="Distribución por cantidad vendida">
+                <DashboardCard
+                  title="Pagos del día"
+                  subtitle="Detalle de pagos (filtrable por fecha)"
+                >
+                  <DailyPaymentsTable />
+                </DashboardCard>
+              </div>
+
+              {/* DERECHA */}
+              <div style={{ display: "grid", gap: 16, alignContent: "start" }}>
+                <DashboardCard
+                  title="Top productos"
+                  subtitle="Distribución por cantidad vendida"
+                >
                   <TopSellingProductsDonut />
                 </DashboardCard>
 
-                <DashboardCard title="Próximo módulo" subtitle="Aquí va otra gráfica o tabla">
-                  <div style={{ opacity: 0.7 }}>
-                    Espacio reservado para: ingresos mensuales / citas por estado / etc.
-                  </div>
+                <DashboardCard
+                  title="Total de pagos"
+                  subtitle="Resumen del día (filtrable por fecha)"
+                >
+                  <DailyTotalCard />
                 </DashboardCard>
+
+               <DashboardCard title="Ingresos mensuales" subtitle="Tendencia por mes (filtrable por año)">
+                <MonthlyRevenueChart />
+               </DashboardCard>
               </div>
-            </div>
-
-            {/* Fila 3: dos cards */}
-            <div
-              style={{
-                display: "grid",
-                gap: 16,
-                gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
-              }}
-            >
-              <DashboardCard title="Otra tarjeta" subtitle="Ej: ingresos mensuales">
-                <div style={{ opacity: 0.7 }}>Aquí va tu próxima gráfica</div>
-              </DashboardCard>
-
-              <DashboardCard title="Otra tarjeta" subtitle="Ej: pagos del día">
-                <div style={{ opacity: 0.7 }}>Aquí va tu próxima tabla</div>
-              </DashboardCard>
             </div>
           </div>
         )}

@@ -3,6 +3,7 @@ import type { TopProduct } from "@/models/reports/TopProduct";
 import type { DailyPayment } from "@/models/reports/DailyPayment";
 import type { DailyTotal } from "@/models/reports/DailyTotal";
 import type { MonthlyRevenue } from "@/models/reports/MonthlyRevenue";
+import type { BusinessSummary } from "@/models/reports/BusinessSummary";
 
 type ApiErrorBody =
   | { message?: string }
@@ -101,6 +102,11 @@ export const ReportService = {
   getMonthlyRevenue(year?: number): Promise<MonthlyRevenue[]> {
     const qs = toQuery({ year });
     return request<MonthlyRevenue[]>(`/Reports/monthly-revenue${qs}`, { method: "GET" });
+  },
+
+  // GET api/Reports/business-summary
+  getBusinessSummary(): Promise<BusinessSummary> {
+    return request<BusinessSummary>("/Reports/business-summary", { method: "GET" });
   },
 };
 

@@ -72,13 +72,12 @@ export default function TopLoyalClientsChart() {
       };
     });
 
-    // (Opcional) ordena descendente por citas para que se vea más “ranking”
+    
     base.sort((a, b) => b.citas - a.citas);
 
     return base;
   }, [data]);
 
-  // ✅ “Limpio”: SIN card externa (sin border/shadow), solo contenido
   if (loading) return <div style={{ padding: 8 }}>Cargando...</div>;
   if (error) return <div style={{ padding: 8, color: "crimson" }}>{error}</div>;
   if (chartData.length === 0) return <div style={{ padding: 8, opacity: 0.75 }}>No hay datos para mostrar.</div>;
