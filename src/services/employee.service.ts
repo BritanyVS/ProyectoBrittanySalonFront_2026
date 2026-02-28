@@ -208,7 +208,7 @@ export class EmployeeService {
       if (!text) {
         return { employeeId, isActive: false } as unknown as Employee;
       }
-
+      
       const result: EmployeeResponse = JSON.parse(text);
       return result.data as Employee;
     } catch (error) {

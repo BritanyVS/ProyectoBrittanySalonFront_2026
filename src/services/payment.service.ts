@@ -96,12 +96,10 @@ export class PaymentService {
           const errorText = await response.text();
           console.log('Error response body:', errorText);
           
-          // Intentar parsear como JSON
           if (errorText.trim().startsWith('{')) {
             const error = JSON.parse(errorText);
             errorMessage = error.message || error.title || errorMessage;
           } else {
-            // Es texto plano o HTML
             errorMessage = errorText || errorMessage;
           }
         } catch (e) {
