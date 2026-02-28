@@ -15,7 +15,7 @@ export class CategoryService {
       });
       
       if (!response.ok) {
-        throw new Error('Error al obtener categorías');
+        throw new Error('Error al obtener categorÃ­as');
       }
       
       const data = await response.json();
@@ -39,7 +39,7 @@ export class CategoryService {
       });
 
       if (!response.ok) {
-        throw new Error('Error al obtener categoría');
+        throw new Error('Error al obtener categorÃ­a');
       }
 
       const category = await response.json();
@@ -62,7 +62,7 @@ export class CategoryService {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || 'Error al crear categoría');
+        throw new Error(errorData.message || 'Error al crear categorÃ­a');
       }
 
       const result = await response.json();
@@ -85,7 +85,7 @@ export class CategoryService {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || 'Error al actualizar categoría');
+        throw new Error(errorData.message || 'Error al actualizar categorÃ­a');
       }
 
       const result = await response.json();
@@ -106,12 +106,11 @@ export class CategoryService {
       });
 
       if (!response.ok) {
-        let errorMessage = 'Error al desactivar categoría';
+        let errorMessage = 'Error al desactivar categorÃ­a';
         try {
           const errorData = await response.json();
           errorMessage = errorData.message || errorData.title || errorMessage;
         } catch {
-          // Si no se puede parsear el JSON, usar mensaje genérico
         }
         throw new Error(errorMessage);
       }
@@ -131,12 +130,12 @@ export class CategoryService {
       });
 
       if (!response.ok) {
-        let errorMessage = 'Error al reactivar categoría';
+        let errorMessage = 'Error al reactivar categorï¿½a';
         try {
           const errorData = await response.json();
           errorMessage = errorData.message || errorData.title || errorMessage;
         } catch {
-          // Si no se puede parsear el JSON, usar mensaje genérico
+          // Si no se puede parsear el JSON, usar mensaje genï¿½rico
         }
         throw new Error(errorMessage);
       }

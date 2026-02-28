@@ -204,10 +204,8 @@ export class EmployeeService {
         throw new Error('Error al desactivar empleado');
       }
 
-      // Verificar si hay contenido antes de parsear JSON
       const text = await response.text();
       if (!text) {
-        // Si no hay respuesta, retornar null o un objeto básico
         return { employeeId, isActive: false } as unknown as Employee;
       }
 

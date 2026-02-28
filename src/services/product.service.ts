@@ -1,5 +1,4 @@
 import { Product, CreateProductRequest, UpdateProductRequest, ProductResponse } from '@/models/Product';
-import { apiFetch } from '@/utils/apiFetch';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://localhost:5001/api';
 const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'https://localhost:5001';
@@ -8,10 +7,11 @@ export class ProductService {
 
   static async getAllProducts(onlyActive: boolean = true): Promise<Product[]> {
     try {
-      const response = await apiFetch(`${API_BASE_URL}/products?onlyActive=${onlyActive}`, {
+      const response = await fetch(`${API_BASE_URL}/products?onlyActive=${onlyActive}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
       
@@ -34,44 +34,14 @@ export class ProductService {
       throw error;
     }
   }
-
-  static async getProducts(): Promise<Product[]> {
-    try {
-      const response = await apiFetch(`${API_BASE_URL}/products`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-      
-      if (!response.ok) {
-        throw new Error('Error al obtener productos');
-      }
-      
-      const data = await response.json();
-      
-      let products: Product[] = Array.isArray(data) ? data : (Array.isArray(data.data) ? data.data : []);
-      
-      products = products.map(product => ({
-        ...product,
-        imageUrl: product.imageUrl ? `${BACKEND_URL}${product.imageUrl}` : undefined
-      }));
-      
-      return products;
-    } catch (error) {
-      console.error('Error en getAllProducts:', error);
-      throw error;
-    }
-  }
-
-  
 
   static async getProductById(productId: number): Promise<Product> {
     try {
-      const response = await apiFetch(`${API_BASE_URL}/products/${productId}`, {
+      const response = await fetch(`${API_BASE_URL}/products/${productId}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
 
@@ -114,9 +84,10 @@ export class ProductService {
         formData.append('image', product.image);
       }
 
-      const response = await apiFetch(`${API_BASE_URL}/products`, {
+      const response = await fetch(`${API_BASE_URL}/products`, {
         method: 'POST',
         headers: {
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
         body: formData,
       });
@@ -160,9 +131,10 @@ export class ProductService {
         formData.append('image', product.image);
       }
 
-      const response = await apiFetch(`${API_BASE_URL}/products/${productId}`, {
+      const response = await fetch(`${API_BASE_URL}/products/${productId}`, {
         method: 'PUT',
         headers: {
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
         body: formData,
       });
@@ -182,10 +154,11 @@ export class ProductService {
 
   static async deactivateProduct(productId: number): Promise<void> {
     try {
-      const response = await apiFetch(`${API_BASE_URL}/products/${productId}/deactivate`, {
+      const response = await fetch(`${API_BASE_URL}/products/${productId}/deactivate`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
 
@@ -193,29 +166,25 @@ export class ProductService {
         let errorMessage = 'Error al desactivar producto';
         
         try {
-          // Primero intentar leer como texto plano
           const responseText = await response.text();
           console.log('Respuesta del backend:', responseText);
           
           try {
-            // Intentar parsear como JSON
             const errorData = JSON.parse(responseText);
             console.log('Error parseado:', errorData);
             errorMessage = errorData.message || errorData.title || errorData.error || errorData.Message || errorData;
           } catch {
-            // Si no es JSON, usar el texto directamente
             errorMessage = responseText;
           }
           
-          // Si el mensaje contiene información sobre citas, asegurarnos de que sea claro
           const lowerMessage = errorMessage.toLowerCase();
           if (lowerMessage.includes('cita') || lowerMessage.includes('appointment') || lowerMessage.includes('asociado')) {
-            // Mensaje claro y específico en español
-            errorMessage = 'No se puede desactivar el producto porque está asociado a una o más citas. Debe completar o cancelar las citas relacionadas antes de desactivarlo.';
+            
+            errorMessage = 'No se puede desactivar el producto porque estÃ¡ asociado a una o mÃ¡s citas. Debe completar o cancelar las citas relacionadas antes de desactivarlo.';
           }
         } catch (parseError) {
           console.error('Error al leer respuesta:', parseError);
-          errorMessage = 'No se puede desactivar el producto porque está asociado a citas. Debe completar o cancelar las citas relacionadas antes de desactivarlo.';
+          errorMessage = 'No se puede desactivar el producto porque estÃ¡ asociado a citas. Debe completar o cancelar las citas relacionadas antes de desactivarlo.';
         }
         
         throw new Error(errorMessage);
@@ -228,10 +197,11 @@ export class ProductService {
 
   static async reactivateProduct(productId: number): Promise<void> {
     try {
-      const response = await apiFetch(`${API_BASE_URL}/products/${productId}/reactivate`, {
+      const response = await fetch(`${API_BASE_URL}/products/${productId}/reactivate`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
 
@@ -241,7 +211,6 @@ export class ProductService {
           const errorData = await response.json();
           errorMessage = errorData.message || errorData.title || errorMessage;
         } catch {
-          // Si no se puede parsear el JSON, usar mensaje genérico
         }
         throw new Error(errorMessage);
       }

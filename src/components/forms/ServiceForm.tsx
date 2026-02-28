@@ -53,6 +53,9 @@ export default function ServiceForm({
 
   useEffect(() => {
     if (mode === 'edit' && initialData) {
+      console.log('Cargando datos del servicio:', initialData);
+      console.log('Tipo de servicio:', initialData.serviceType);
+      
       const initData = {
         serviceName: initialData.serviceName,
         serviceDescription: initialData.serviceDescription || '',
@@ -70,7 +73,7 @@ export default function ServiceForm({
         setInitialImagePreview(initialData.imageUrl);
       }
     }
-  }, [mode, initialData]);
+  }, [mode, initialData?.serviceId, initialData?.serviceName, initialData?.serviceType]);
 
   useEffect(() => {
     const hasChanges = 
@@ -231,6 +234,11 @@ export default function ServiceForm({
     }
   }, [isDirty]);
 
+  // Log para debugging
+  useEffect(() => {
+    console.log('FormData actualizado - serviceType:', formData.serviceType);
+  }, [formData.serviceType]);
+
   return (
     <div className="container">
       <div className="row justify-content-center">
@@ -338,7 +346,7 @@ export default function ServiceForm({
                     className="form-select"
                     id="serviceType"
                     name="serviceType"
-                    value={formData.serviceType}
+                    value={formData.serviceType || ''}
                     onChange={handleChange}
                   >
                     <option value="">Seleccionar tipo</option>
@@ -346,6 +354,11 @@ export default function ServiceForm({
                     <option value="Pestañas">Pestañas</option>
                     <option value="Barbería">Barbería</option>
                   </select>
+                  {mode === 'edit' && (
+                    <small className="text-muted d-block mt-1">
+                      Tipo actual: {formData.serviceType || 'No especificado'}
+                    </small>
+                  )}
                 </div>
 
                 <div className="mb-3">
