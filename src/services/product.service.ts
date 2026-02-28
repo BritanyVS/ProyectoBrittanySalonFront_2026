@@ -207,15 +207,15 @@ export class ProductService {
             errorMessage = responseText;
           }
           
-          // Si el mensaje contiene información sobre citas, asegurarnos de que sea claro
+          // Si el mensaje contiene informacin sobre citas, asegurarnos de que sea claro
           const lowerMessage = errorMessage.toLowerCase();
           if (lowerMessage.includes('cita') || lowerMessage.includes('appointment') || lowerMessage.includes('asociado')) {
-            // Mensaje claro y específico en español
-            errorMessage = 'No se puede desactivar el producto porque está asociado a una o más citas. Debe completar o cancelar las citas relacionadas antes de desactivarlo.';
+            // Mensaje claro y especï¿½fico en espaol
+            errorMessage = 'No se puede desactivar el producto porque estï¿½ asociado a una o mï¿½s citas. Debe completar o cancelar las citas relacionadas antes de desactivarlo.';
           }
         } catch (parseError) {
           console.error('Error al leer respuesta:', parseError);
-          errorMessage = 'No se puede desactivar el producto porque está asociado a citas. Debe completar o cancelar las citas relacionadas antes de desactivarlo.';
+          errorMessage = 'No se puede desactivar el producto porque estï¿½ asociado a citas. Debe completar o cancelar las citas relacionadas antes de desactivarlo.';
         }
         
         throw new Error(errorMessage);
@@ -241,7 +241,7 @@ export class ProductService {
           const errorData = await response.json();
           errorMessage = errorData.message || errorData.title || errorMessage;
         } catch {
-          // Si no se puede parsear el JSON, usar mensaje genérico
+          // Si no se puede parsear el JSON, usar mensaje genrico
         }
         throw new Error(errorMessage);
       }

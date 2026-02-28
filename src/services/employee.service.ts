@@ -207,10 +207,10 @@ export class EmployeeService {
       // Verificar si hay contenido antes de parsear JSON
       const text = await response.text();
       if (!text) {
-        // Si no hay respuesta, retornar null o un objeto básico
+        // Si no hay respuesta, retornar null o un objeto bsico
         return { employeeId, isActive: false } as unknown as Employee;
       }
-
+      
       const result: EmployeeResponse = JSON.parse(text);
       return result.data as Employee;
     } catch (error) {

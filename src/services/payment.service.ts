@@ -137,7 +137,7 @@ export class PaymentService {
         }
       }
       
-      // Intentar parsear la respuesta como JSON, si está vacía devolver el pago actualizado
+      // Intentar parsear la respuesta como JSON, si est vaca devolver el pago actualizado
       const contentType = response.headers.get('content-type');
       if (contentType && contentType.includes('application/json')) {
         const text = await response.text();
@@ -146,7 +146,7 @@ export class PaymentService {
         }
       }
       
-      // Si no hay respuesta JSON válida, devolver el pago como se envió
+      // Si no hay respuesta JSON vlida, devolver el pago como se envi
       return payment as Payment;
     } catch (error) {
       console.error('Error en actualizar pago:', error);
