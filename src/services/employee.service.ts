@@ -1,4 +1,4 @@
-﻿import {
+import {
   Employee,
   CreateEmployeeRequest,
   UpdateEmployeeRequest,
@@ -20,7 +20,6 @@ export class EmployeeService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
 
@@ -58,7 +57,6 @@ export class EmployeeService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
 
@@ -106,7 +104,6 @@ export class EmployeeService {
       const response = await apiFetch(`${API_BASE_URL}/employees`, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
         body: formData,
       });
@@ -147,7 +144,6 @@ export class EmployeeService {
         {
           method: 'PUT',
           headers: {
-            Authorization: `Bearer ${localStorage.getItem('token')}`,
           },
           body: formData,
         }
@@ -180,7 +176,6 @@ export class EmployeeService {
       const response = await apiFetch(`${API_BASE_URL}/employees/${employeeId}`, {
         method: 'DELETE',
         headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
 
@@ -201,7 +196,6 @@ export class EmployeeService {
           method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${localStorage.getItem('token')}`,
           },
         }
       );
@@ -213,7 +207,7 @@ export class EmployeeService {
       // Verificar si hay contenido antes de parsear JSON
       const text = await response.text();
       if (!text) {
-        // Si no hay respuesta, retornar null o un objeto básico
+        // Si no hay respuesta, retornar null o un objeto b�sico
         return { employeeId, isActive: false } as unknown as Employee;
       }
 

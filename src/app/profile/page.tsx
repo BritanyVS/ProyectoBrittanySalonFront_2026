@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
+import ProtectedRoute from '@/components/common/ProtectedRoute';
 import { useRouter } from 'next/navigation';
 import { AlertService } from '@/components/common/AlertService';
 import { ClientService } from '@/services/client.service';
@@ -233,7 +234,7 @@ export default function ProfilePage() {
   };
 
   return (
-    <>
+    <ProtectedRoute>
       <Navbar />
       <div style={{ 
         backgroundColor: '#f5ebe0', 
@@ -593,6 +594,6 @@ export default function ProfilePage() {
         </div>
       </div>
       <Footer />
-    </>
+    </ProtectedRoute>
   );
 }

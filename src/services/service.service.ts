@@ -1,4 +1,4 @@
-﻿import { Service, CreateServiceRequest, UpdateServiceRequest, ServiceResponse } from '@/models/Service';
+import { Service, CreateServiceRequest, UpdateServiceRequest, ServiceResponse } from '@/models/Service';
 import { apiFetch } from '@/utils/apiFetch';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://localhost:5001/api';
@@ -41,7 +41,6 @@ export class ServiceService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
       
@@ -71,7 +70,6 @@ export class ServiceService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
 
@@ -112,7 +110,6 @@ export class ServiceService {
       const response = await apiFetch(`${API_BASE_URL}/services`, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
         body: formData,
       });
@@ -167,7 +164,6 @@ export class ServiceService {
       const response = await apiFetch(`${API_BASE_URL}/services/${serviceId}`, {
         method: 'PUT',
         headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
         body: formData,
       });
@@ -202,7 +198,6 @@ export class ServiceService {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
 
@@ -221,7 +216,6 @@ export class ServiceService {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
 
@@ -242,7 +236,6 @@ export class ServiceService {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
 

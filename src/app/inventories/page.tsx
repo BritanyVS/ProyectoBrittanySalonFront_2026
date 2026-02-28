@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
+import ProtectedRoute from '@/components/common/ProtectedRoute';
 import { AlertService } from '@/components/common/AlertService';
 import { InventoryService } from '@/services/inventory.service';
 import { ProductService } from '@/services/product.service';
@@ -153,7 +154,7 @@ const handleDeactivate = async (inv: InventoryRow) => {
   }
 
   return (
-    <>
+    <ProtectedRoute>
       <Navbar />
 
       <main className="container py-5">
@@ -494,6 +495,6 @@ const handleDeactivate = async (inv: InventoryRow) => {
       )}
 
       <Footer />
-    </>
+    </ProtectedRoute>
   );
 }

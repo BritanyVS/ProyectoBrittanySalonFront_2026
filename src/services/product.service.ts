@@ -1,4 +1,4 @@
-Ôªøimport { Product, CreateProductRequest, UpdateProductRequest, ProductResponse } from '@/models/Product';
+import { Product, CreateProductRequest, UpdateProductRequest, ProductResponse } from '@/models/Product';
 import { apiFetch } from '@/utils/apiFetch';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://localhost:5001/api';
@@ -12,7 +12,6 @@ export class ProductService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
       
@@ -42,7 +41,6 @@ export class ProductService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
       
@@ -74,7 +72,6 @@ export class ProductService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
 
@@ -120,7 +117,6 @@ export class ProductService {
       const response = await apiFetch(`${API_BASE_URL}/products`, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
         body: formData,
       });
@@ -167,7 +163,6 @@ export class ProductService {
       const response = await apiFetch(`${API_BASE_URL}/products/${productId}`, {
         method: 'PUT',
         headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
         body: formData,
       });
@@ -191,7 +186,6 @@ export class ProductService {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
 
@@ -213,15 +207,15 @@ export class ProductService {
             errorMessage = responseText;
           }
           
-          // Si el mensaje contiene informaci√≥n sobre citas, asegurarnos de que sea claro
+          // Si el mensaje contiene informaciÛn sobre citas, asegurarnos de que sea claro
           const lowerMessage = errorMessage.toLowerCase();
           if (lowerMessage.includes('cita') || lowerMessage.includes('appointment') || lowerMessage.includes('asociado')) {
-            // Mensaje claro y espec√≠fico en espa√±ol
-            errorMessage = 'No se puede desactivar el producto porque est√° asociado a una o m√°s citas. Debe completar o cancelar las citas relacionadas antes de desactivarlo.';
+            // Mensaje claro y especÌfico en espaÒol
+            errorMessage = 'No se puede desactivar el producto porque est· asociado a una o m·s citas. Debe completar o cancelar las citas relacionadas antes de desactivarlo.';
           }
         } catch (parseError) {
           console.error('Error al leer respuesta:', parseError);
-          errorMessage = 'No se puede desactivar el producto porque est√° asociado a citas. Debe completar o cancelar las citas relacionadas antes de desactivarlo.';
+          errorMessage = 'No se puede desactivar el producto porque est· asociado a citas. Debe completar o cancelar las citas relacionadas antes de desactivarlo.';
         }
         
         throw new Error(errorMessage);
@@ -238,7 +232,6 @@ export class ProductService {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
 
@@ -248,7 +241,7 @@ export class ProductService {
           const errorData = await response.json();
           errorMessage = errorData.message || errorData.title || errorMessage;
         } catch {
-          // Si no se puede parsear el JSON, usar mensaje gen√©rico
+          // Si no se puede parsear el JSON, usar mensaje genÈrico
         }
         throw new Error(errorMessage);
       }

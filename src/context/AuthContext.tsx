@@ -1,9 +1,10 @@
 'use client';
 
-import { createContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useState, useEffect, useRef, useCallback, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { BFFLoginResponse, AuthUser } from '@/models/Auth';
 import { AuthService } from '@/services/auth.service';
+import { msUntilRefresh } from '@/utils/jwt';
 
 interface AuthContextType {
   user: AuthUser | null;
@@ -22,6 +23,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  /**
+   * Programa un setTimeout para renovar el token ~60 s antes de que expire.
+   * Cancela cualquier timer previo para evitar renovaciones duplicadas.
+   */
+  const scheduleTokenRefresh = useCallback((accessToken: string) => {
+    // Limpiar timer anterior
+    if (refreshTimerRef.current !== null) {
+      clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = null;
+    }
+
+    const delay = msUntilRefresh(accessToken);
+    if (delay === null) return; // token sin claim exp o ya expirado
+
+    refreshTimerRef.current = setTimeout(async () => {
+      refreshTimerRef.current = null;
+      try {
+        const data = await AuthService.refreshToken();
+        setToken(data.accessToken);
+        localStorage.setItem('token', data.accessToken);
+        // Notificar a apiFetch para que use el nuevo token
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('auth:token-refreshed', { detail: { accessToken: data.accessToken } }),
+          );
+        }
+        // Programar el siguiente refresco
+        scheduleTokenRefresh(data.accessToken);
+      } catch {
+        // El siguiente request fallará con 401 y apiFetch lo manejará
+      }
+    }, delay);
+  }, []);
 
   const login = (data: BFFLoginResponse) => {
     const userData: AuthUser = {
@@ -42,6 +78,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Datos del usuario y token en localStorage para que los servicios puedan usarlos
     localStorage.setItem('user', JSON.stringify(userData));
     localStorage.setItem('token', data.accessToken);
+    // Programar renovación automática antes de que expire
+    scheduleTokenRefresh(data.accessToken);
   };
 
   const logout = async (): Promise<void> => {
@@ -50,6 +88,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // ignorar errores de red
     } finally {
+      // Cancelar el timer de renovación al cerrar sesión
+      if (refreshTimerRef.current !== null) {
+        clearTimeout(refreshTimerRef.current);
+        refreshTimerRef.current = null;
+      }
       setUser(null);
       setToken(null);
       localStorage.removeItem('user');
@@ -67,6 +110,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const handleTokenRefreshed = (e: Event) => {
       const { accessToken } = (e as CustomEvent<{ accessToken: string }>).detail;
       setToken(accessToken);
+      localStorage.setItem('token', accessToken);
+      // Reprogramar el timer con el nuevo token
+      scheduleTokenRefresh(accessToken);
     };
 
     const handleUnauthorized = () => {
@@ -82,7 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('auth:token-refreshed', handleTokenRefreshed);
       window.removeEventListener('auth:unauthorized', handleUnauthorized);
     };
-  }, [router]);
+  }, [router, scheduleTokenRefresh]);
 
   /**
    * Al montar la app, intentar renovar el accessToken usando la cookie httpOnly.
@@ -102,6 +148,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         setToken(data.accessToken);
         localStorage.setItem('token', data.accessToken);
+        // Programar renovación automática
+        scheduleTokenRefresh(data.accessToken);
       } catch {
         // Sin sesión activa — estado vacío es correcto
         const hadSession = !!localStorage.getItem('user');
@@ -119,7 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     restoreSession();
-  }, []);
+  }, [router, scheduleTokenRefresh]);
 
   return (
     <AuthContext.Provider value={{ user, token, isLoading, login, logout }}>

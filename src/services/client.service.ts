@@ -1,4 +1,4 @@
-﻿import { Client, CreateClientRequest, UpdateClientRequest, ClientResponse } from '../models/Client';
+import { Client, CreateClientRequest, UpdateClientRequest, ClientResponse } from '../models/Client';
 import { apiFetch } from '@/utils/apiFetch';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5268/api';
@@ -11,7 +11,6 @@ export class ClientService {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    Authorization: `Bearer ${localStorage.getItem('token')}`,
                 }, 
             });
             if (!response.ok) {
@@ -45,7 +44,6 @@ export class ClientService {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
-                    Authorization: `Bearer ${localStorage.getItem('token')}`,
                 },
             });
             if (!response.ok) {
@@ -82,7 +80,6 @@ export class ClientService {
             const response = await apiFetch(`${API_BASE_URL}/clients`, {
                 method: 'POST',
                 headers: {
-                    Authorization: `Bearer ${localStorage.getItem('token')}`,
                 },
                 body: formData
             });
@@ -122,7 +119,6 @@ export class ClientService {
                 {
                     method: 'PUT',
                     headers: {
-                        Authorization: `Bearer ${localStorage.getItem('token')}`,
                     },
                     body: formData,
                 }
@@ -154,7 +150,6 @@ export class ClientService {
             const response = await apiFetch(`${API_BASE_URL}/clients/${clientId}`, {
                 method: 'DELETE',
                 headers: {
-                    Authorization: `Bearer ${localStorage.getItem('token')}`,
                 },
             });
 
@@ -174,7 +169,6 @@ export class ClientService {
                     method: 'PATCH',
                     headers: {
                         'Content-Type': 'application/json',
-                        Authorization: `Bearer ${localStorage.getItem('token')}`,
                     },
                 }
             );
@@ -204,7 +198,6 @@ export class ClientService {
                     method: 'PATCH',
                     headers: {
                         'Content-Type': 'application/json',
-                        Authorization: `Bearer ${localStorage.getItem('token')}`,
                     },
                     body: JSON.stringify(pendingBalance),
                 }

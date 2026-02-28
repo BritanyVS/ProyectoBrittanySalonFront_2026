@@ -1,4 +1,4 @@
-Ôªøimport { Payment, PaymentCreateDto, PaymentUpdateDto } from '../models/Payment';
+import { Payment, PaymentCreateDto, PaymentUpdateDto } from '../models/Payment';
 import { apiFetch } from '@/utils/apiFetch';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5268/api';
@@ -10,7 +10,6 @@ export class PaymentService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
       if (!response.ok) {
@@ -29,7 +28,6 @@ export class PaymentService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
       if (!response.ok) {
@@ -48,7 +46,6 @@ export class PaymentService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
       if (!response.ok) {
@@ -67,7 +64,6 @@ export class PaymentService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
       if (!response.ok) {
@@ -88,7 +84,6 @@ export class PaymentService {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
         body: JSON.stringify(payment),
       });
@@ -128,7 +123,6 @@ export class PaymentService {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
         body: JSON.stringify(payment),
       });
@@ -143,7 +137,7 @@ export class PaymentService {
         }
       }
       
-      // Intentar parsear la respuesta como JSON, si est√° vac√≠a devolver el pago actualizado
+      // Intentar parsear la respuesta como JSON, si est· vacÌa devolver el pago actualizado
       const contentType = response.headers.get('content-type');
       if (contentType && contentType.includes('application/json')) {
         const text = await response.text();
@@ -152,7 +146,7 @@ export class PaymentService {
         }
       }
       
-      // Si no hay respuesta JSON v√°lida, devolver el pago como se envi√≥
+      // Si no hay respuesta JSON v·lida, devolver el pago como se enviÛ
       return payment as Payment;
     } catch (error) {
       console.error('Error en actualizar pago:', error);
@@ -165,7 +159,6 @@ export class PaymentService {
       const response = await apiFetch(`${API_BASE_URL}/payments/${paymentId}`, {
         method: 'DELETE',
         headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
       if (!response.ok) {
@@ -183,7 +176,6 @@ export class PaymentService {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
       if (!response.ok) {

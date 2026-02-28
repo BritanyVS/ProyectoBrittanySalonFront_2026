@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
+import ProtectedRoute from '@/components/common/ProtectedRoute';
 import { ServiceService } from '@/services/service.service';
 import { Service } from '@/models/Service';
 import { useAuth } from '@/hooks/useAuth';
@@ -59,7 +60,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <>
+    <ProtectedRoute>
       <Navbar />
 
       <section className="hero-section">
@@ -387,6 +388,6 @@ export default function DashboardPage() {
       </section>
 
       <Footer />
-    </>
+    </ProtectedRoute>
   );
 }
