@@ -5,6 +5,7 @@ import { ClientService } from '@/services/client.service';
 import { Client } from '@/models/Client';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
+import ProtectedRoute from '@/components/common/ProtectedRoute';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import { AlertService } from '@/components/common/AlertService';
 import { useRouter } from "next/navigation";
@@ -111,7 +112,7 @@ export default function ClientsPage() {
   }
 
   return (
-    <>
+    <ProtectedRoute>
       <Navbar />
 
       <main className="container py-5">
@@ -280,6 +281,6 @@ export default function ClientsPage() {
       )}
 
       <Footer />
-    </>
+    </ProtectedRoute>
   );
 }

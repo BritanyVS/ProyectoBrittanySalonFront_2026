@@ -5,6 +5,7 @@ import { EmployeeService } from '@/services/employee.service';
 import { Employee } from '@/models/Employee';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
+import ProtectedRoute from '@/components/common/ProtectedRoute';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import { AlertService } from '@/components/common/AlertService';
 import { Hanalei } from 'next/font/google';
@@ -84,7 +85,7 @@ export default function EmployeesPage() {
   }
 
   return (
-    <>
+    <ProtectedRoute>
       <Navbar />
 
       <main className="container py-5">
@@ -247,6 +248,6 @@ export default function EmployeesPage() {
       )}
 
       <Footer />
-    </>
+    </ProtectedRoute>
   );
 }

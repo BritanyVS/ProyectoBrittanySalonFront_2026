@@ -1,23 +1,23 @@
 /**
  * apiFetch — envoltorio de fetch para todas las peticiones a la API.
  *
- * Comportamiento ante un 401:
- *  1. Intenta renovar el accessToken llamando al BFF /api/auth/refresh (una sola vez).
- *  2. Si el refresh tiene éxito:
- *     - Actualiza el token en localStorage.
- *     - Despacha el evento `auth:token-refreshed` para que AuthContext
- *       actualice el estado en memoria.
- *     - Reintenta la petición original con el nuevo token.
- *  3. Si el refresh falla (sesión caducada o revocada):
- *     - Limpia localStorage.
- *     - Despacha el evento `auth:unauthorized` para que AuthContext
- *       limpie el estado y redirija a /login.
- *     - Devuelve la respuesta original 401 para que el código llamante
- *       pueda manejarla si lo necesita.
+ * Estrategia de renovación del token (doble capa):
  *
- * IMPORTANTE: auth.service.ts sigue usando `fetch` nativo para las rutas
- * /api/auth/* y así evitar bucles infinitos de reintento.
+ * 1. PROACTIVA — antes de enviar la petición:
+ *    Si el accessToken expira en menos de 60 s se renueva silenciosamente
+ *    antes de adjuntarlo. Así la petición nunca llega al backend con un
+ *    token caducado.
+ *
+ * 2. REACTIVA — si la respuesta es 401:
+ *    Intenta renovar el token una única vez y reintenta la petición.
+ *    Si el refresh también falla se despacha `auth:unauthorized` para
+ *    que AuthContext limpie el estado y redirija al login.
+ *
+ * IMPORTANTE: auth.service.ts usa `fetch` nativo para /api/auth/*
+ * y así evitar bucles infinitos de reintento.
  */
+
+import { isTokenExpiringSoon } from '@/utils/jwt';
 
 /** Promesa compartida para evitar múltiples refreshes simultáneos */
 let refreshPromise: Promise<string | null> | null = null;
@@ -64,17 +64,41 @@ function dispatchUnauthorized(): void {
 /**
  * Sustituye a `fetch` en todos los servicios de dominio.
  * Acepta exactamente los mismos parámetros que el `fetch` nativo.
+ *
+ * Inyección automática del token:
+ *  - Lee el accessToken de localStorage y lo agrega al header Authorization.
+ *  - Antes de adjuntarlo comprueba si está a punto de expirar y lo renueva
+ *    de forma proactiva para que la petición nunca salga con un token caducado.
  */
 export async function apiFetch(
   input: RequestInfo | URL,
   init?: RequestInit,
 ): Promise<Response> {
-  const response = await fetch(input, init);
+  // Leer token actual
+  let token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+
+  // ── Renovación PROACTIVA ─────────────────────────────────────────────────
+  // Si el token existe y expira en menos de 60 s, renovar antes de enviar.
+  if (token && isTokenExpiringSoon(token)) {
+    const refreshed = await attemptTokenRefresh();
+    if (refreshed) token = refreshed;
+  }
+
+  // Construir headers con el token (posiblemente renovado)
+  const headers = new Headers(init?.headers);
+  if (token && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+  const initWithAuth: RequestInit = { ...init, headers };
+
+  const response = await fetch(input, initWithAuth);
 
   // Si no es 401, devolver directamente
   if (response.status !== 401) return response;
 
-  // Intentar renovar el token silenciosamente
+  // ── Renovación REACTIVA ──────────────────────────────────────────────────
+  // El servidor devolvió 401 (token inválido o expirado en la ventana entre
+  // la comprobación proactiva y la recepción de la respuesta).
   const newToken = await attemptTokenRefresh();
 
   if (!newToken) {
@@ -83,10 +107,10 @@ export async function apiFetch(
     return response; // devolver la respuesta 401 original
   }
 
-  // Construir headers con el nuevo token y reintentar
-  const oldHeaders = new Headers(init?.headers);
-  oldHeaders.set('Authorization', `Bearer ${newToken}`);
+  // Reintentar con el nuevo token
+  const retryHeaders = new Headers(initWithAuth.headers);
+  retryHeaders.set('Authorization', `Bearer ${newToken}`);
 
-  const retryInit: RequestInit = { ...init, headers: oldHeaders };
+  const retryInit: RequestInit = { ...initWithAuth, headers: retryHeaders };
   return fetch(input, retryInit);
 }

@@ -3,11 +3,13 @@
 import { useState, useEffect } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
+import ProtectedRoute from '@/components/common/ProtectedRoute';
 import { useRouter } from 'next/navigation';
 import { AlertService } from '@/components/common/AlertService';
 import { ClientService } from '@/services/client.service';
 import { EmployeeService } from '@/services/employee.service';
 import 'bootstrap/dist/css/bootstrap.min.css';
+import { useAuth } from '@/hooks/useAuth';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:5268';
 
@@ -35,6 +37,7 @@ export default function ProfilePage() {
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const [saving, setSaving] = useState(false);
   const router = useRouter();
+  const { logout } = useAuth();
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -202,14 +205,9 @@ export default function ProfilePage() {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('userId');
-    localStorage.removeItem('userName');
-    localStorage.removeItem('userEmail');
-    localStorage.removeItem('userRole');
-    router.push('/login');
-  };
+ const handleLogout = async () => {
+    await logout(); 
+ }
 
   if (loading) {
     return (
@@ -233,7 +231,7 @@ export default function ProfilePage() {
   };
 
   return (
-    <>
+    <ProtectedRoute>
       <Navbar />
       <div style={{ 
         backgroundColor: '#f5ebe0', 
@@ -593,6 +591,6 @@ export default function ProfilePage() {
         </div>
       </div>
       <Footer />
-    </>
+    </ProtectedRoute>
   );
 }

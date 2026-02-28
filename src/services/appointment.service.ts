@@ -1,12 +1,7 @@
-﻿import { AppointmentCreateDto, Appointment } from '@/models/Appointment';
+import { AppointmentCreateDto, Appointment } from '@/models/Appointment';
 import { apiFetch } from '@/utils/apiFetch';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://localhost:7227/api';
-
-function authHeaders(): Record<string, string> {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
 
 export class AppointmentService {
   
@@ -16,7 +11,6 @@ export class AppointmentService {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...authHeaders(),
       },
       body: JSON.stringify(dto),
     });
@@ -28,7 +22,7 @@ export class AppointmentService {
 
       if (errorData) {
         if (Array.isArray(errorData.errors) && errorData.errors.length > 0) {
-          message = `${errorData.errors.join('\n• ')}`;
+          message = `${errorData.errors.join('\n� ')}`;
         }
         else if (errorData.message) {
           message = errorData.message;
@@ -57,7 +51,6 @@ export class AppointmentService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          ...authHeaders(),
         },
       });
 
@@ -78,7 +71,6 @@ export class AppointmentService {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
-        ...authHeaders(),
       },
     });
 
@@ -95,7 +87,6 @@ export class AppointmentService {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
-        ...authHeaders(),
       },
     });
 
@@ -113,7 +104,6 @@ export class AppointmentService {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          ...authHeaders(),
         },
         body: JSON.stringify(dto),
       });
@@ -125,7 +115,7 @@ export class AppointmentService {
 
       if (errorData) {
         if (Array.isArray(errorData.errors) && errorData.errors.length > 0) {
-          message = `${errorData.errors.join('\n• ')}`;
+          message = `${errorData.errors.join('\n� ')}`;
         }
         else if (errorData.message) {
           message = errorData.message;
@@ -152,7 +142,6 @@ export class AppointmentService {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
-            ...authHeaders(),
           },
         });
 
@@ -166,7 +155,7 @@ export class AppointmentService {
         return;
       }
       
-      throw new Error('Operación no soportada para este estado');
+      throw new Error('Operaci�n no soportada para este estado');
     } catch (error) {
       console.error('Error en updateAppointmentStatus:', error);
       throw error;
@@ -179,7 +168,6 @@ export class AppointmentService {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          ...authHeaders(),
         },
       });
 
@@ -198,7 +186,6 @@ export class AppointmentService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          ...authHeaders(),
         },
       });
 
@@ -221,7 +208,6 @@ export class AppointmentService {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          ...authHeaders(),
         },
         body: JSON.stringify({ pendingBalance }),
       });
@@ -317,7 +303,6 @@ export class AppointmentService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          ...authHeaders(),
         },
       });
 
@@ -340,7 +325,6 @@ export class AppointmentService {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          ...authHeaders(),
         },
         body: JSON.stringify({ newStatus }),
       });

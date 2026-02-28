@@ -7,6 +7,7 @@ import { Product } from '@/models/Product';
 import { AlertService } from '@/components/common/AlertService';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
+import ProtectedRoute from '@/components/common/ProtectedRoute';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
 export default function ProductsPage() {
@@ -137,7 +138,7 @@ export default function ProductsPage() {
   }
 
   return (
-    <>
+    <ProtectedRoute>
       <Navbar />
       <main className="container py-5">
         <div className="d-flex justify-content-between align-items-center mb-4">
@@ -438,6 +439,6 @@ export default function ProductsPage() {
       )}
 
       <Footer />
-    </>
+    </ProtectedRoute>
   );
 }

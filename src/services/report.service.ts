@@ -1,3 +1,4 @@
+import { apiFetch } from '@/utils/apiFetch';
 import type { TopClient } from "@/models/reports/TopClient";
 import type { TopProduct } from "@/models/reports/TopProduct";
 import type { DailyPayment } from "@/models/reports/DailyPayment";
@@ -45,7 +46,7 @@ async function parseJsonSafe(res: Response) {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const url = `${getBaseUrl()}${path}`;
 
-  const res = await fetch(url, {
+  const res = await apiFetch(url, {
     ...init,
     headers: {
       "Content-Type": "application/json",

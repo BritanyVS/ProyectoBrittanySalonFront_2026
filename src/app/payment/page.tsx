@@ -6,6 +6,7 @@ import { PaymentService } from "@/services/payment.service";
 import { Payment } from "@/models/Payment";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import ProtectedRoute from "@/components/common/ProtectedRoute";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { AlertService } from "@/components/common/AlertService";
 
@@ -85,7 +86,7 @@ export default function PaymentListPage() {
 	}
 
 	return (
-		<>
+		<ProtectedRoute>
 			<Navbar />
 
 			<main className="container py-5">
@@ -220,7 +221,7 @@ export default function PaymentListPage() {
 			)}
 
 			<Footer />
-		</>
+		</ProtectedRoute>
 	);
 }
  

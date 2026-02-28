@@ -7,6 +7,7 @@ import { Payment } from "@/models/Payment";
 import { Appointment } from "@/models/Appointment";
 import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
+import ProtectedRoute from "@/components/common/ProtectedRoute";
 import { AlertService } from "@/components/common/AlertService";
 import "bootstrap/dist/css/bootstrap.min.css";
 
@@ -105,7 +106,7 @@ export default function MyPaymentsPage() {
   }
 
   return (
-    <>
+    <ProtectedRoute>
       <Navbar />
 
       <main className="py-5" style={{ backgroundColor: "#f8f9fa", minHeight: "calc(100vh - 120px)" }}>
@@ -349,6 +350,6 @@ export default function MyPaymentsPage() {
       </main>
 
       <Footer />
-    </>
+    </ProtectedRoute>
   );
 }

@@ -1,4 +1,4 @@
-ï»¿import { Category, CreateCategoryRequest, UpdateCategoryRequest, CategoryResponse } from '@/models/Category';
+import { Category, CreateCategoryRequest, UpdateCategoryRequest, CategoryResponse } from '@/models/Category';
 import { apiFetch } from '@/utils/apiFetch';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://localhost:5001/api';
@@ -11,12 +11,11 @@ export class CategoryService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
       
       if (!response.ok) {
-        throw new Error('Error al obtener categorÃ­as');
+        throw new Error('Error al obtener categorías');
       }
       
       const data = await response.json();
@@ -36,12 +35,11 @@ export class CategoryService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
 
       if (!response.ok) {
-        throw new Error('Error al obtener categorÃ­a');
+        throw new Error('Error al obtener categoría');
       }
 
       const category = await response.json();
@@ -58,14 +56,13 @@ export class CategoryService {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
         body: JSON.stringify(category),
       });
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || 'Error al crear categorÃ­a');
+        throw new Error(errorData.message || 'Error al crear categoría');
       }
 
       const result = await response.json();
@@ -82,14 +79,13 @@ export class CategoryService {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
         body: JSON.stringify(category),
       });
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || 'Error al actualizar categorÃ­a');
+        throw new Error(errorData.message || 'Error al actualizar categoría');
       }
 
       const result = await response.json();
@@ -106,17 +102,16 @@ export class CategoryService {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
 
       if (!response.ok) {
-        let errorMessage = 'Error al desactivar categorÃ­a';
+        let errorMessage = 'Error al desactivar categoría';
         try {
           const errorData = await response.json();
           errorMessage = errorData.message || errorData.title || errorMessage;
         } catch {
-          // Si no se puede parsear el JSON, usar mensaje genÃ©rico
+          // Si no se puede parsear el JSON, usar mensaje genérico
         }
         throw new Error(errorMessage);
       }
@@ -132,17 +127,16 @@ export class CategoryService {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
       });
 
       if (!response.ok) {
-        let errorMessage = 'Error al reactivar categorÃ­a';
+        let errorMessage = 'Error al reactivar categoría';
         try {
           const errorData = await response.json();
           errorMessage = errorData.message || errorData.title || errorMessage;
         } catch {
-          // Si no se puede parsear el JSON, usar mensaje genÃ©rico
+          // Si no se puede parsear el JSON, usar mensaje genérico
         }
         throw new Error(errorMessage);
       }
