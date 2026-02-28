@@ -11,6 +11,7 @@ import DashboardCard from "@/components/ui/DashboardCard";
 import DailyPaymentsTable from "@/components/dashboard/DailyPaymentsTable";
 import DailyTotalCard from "@/components/dashboard/DailyTotalCard";
 import MonthlyRevenueChart from "@/components/dashboard/MonthlyRevenueChart";
+import TopServicesChart from "@/components/dashboard/TopServicesChart";
 
 export default function ReportsDashboardPage() {
   const [loading, setLoading] = useState(true);
@@ -70,6 +71,10 @@ export default function ReportsDashboardPage() {
                   subtitle="Detalle de pagos (filtrable por fecha)"
                 >
                   <DailyPaymentsTable />
+                </DashboardCard>
+
+                <DashboardCard title="Top servicios" subtitle="Citas completadas e ingresos (con minutos en tooltip)">
+                  <TopServicesChart />
                 </DashboardCard>
               </div>
 
