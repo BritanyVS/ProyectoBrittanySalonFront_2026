@@ -7,7 +7,6 @@ import { useAuth } from '@/hooks/useAuth';
 import useReviews from '@/hooks/useReviews';
 
 export default function Page() {
-  // Redirect to /login if not authenticated (simple client-side guard)
   useAuthGuard('/login');
 
   const { user } = useAuth();

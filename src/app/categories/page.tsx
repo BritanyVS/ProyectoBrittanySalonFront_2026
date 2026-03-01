@@ -62,7 +62,6 @@ export default function CategoriesPage() {
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : 'No se pudo desactivar la categoría';
         await AlertService.error('Error al desactivar', errorMessage);
-        console.error(err);
       }
     }
   };
@@ -283,17 +282,6 @@ export default function CategoriesPage() {
                   onClick={closeModal}
                 >
                   Cerrar
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-warning"
-                  onClick={() => {
-                    closeModal();
-                    handleEdit(selectedCategory.categoryId!);
-                  }}
-                >
-                  <i className="bi bi-pencil me-2"></i>
-                  Editar
                 </button>
               </div>
             </div>

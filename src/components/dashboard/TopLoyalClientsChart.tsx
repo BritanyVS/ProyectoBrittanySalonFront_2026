@@ -19,8 +19,8 @@ const COLORS = ["#6b4423", "#b06d3b", "#d4b5a0", "#2c1810", "#8b5a3c"];
 
 type ChartRow = {
   clientId: number;
-  name: string;      // nombre para mostrar
-  label: string;     // label único para el eje Y (evita que se combinen)
+  name: string;    
+  label: string;     
   citas: number;
 };
 
@@ -66,7 +66,7 @@ export default function TopLoyalClientsChart() {
       return {
         clientId: c.clientId,
         name,
-        label: `${name}`, //(#${c.clientId})`,
+        label: `${name}`, 
         citas: c.completedAppointments ?? 0,
       };
     });
@@ -83,7 +83,6 @@ export default function TopLoyalClientsChart() {
 
   return (
     <div>
-      {/* Chart */}
       <div style={{ width: "100%", minWidth: 0, height: 320 }}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
@@ -94,7 +93,6 @@ export default function TopLoyalClientsChart() {
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis type="number" allowDecimals={false} />
 
-            {/* Usamos label único, NO name */}
             <YAxis
               type="category"
               dataKey="label"
@@ -117,7 +115,6 @@ export default function TopLoyalClientsChart() {
         </ResponsiveContainer>
       </div>
 
-      {/* Lista debajo */}
       <div style={{ marginTop: 14, display: "grid", gap: 10 }}>
         {chartData.map((row, idx) => (
           <div

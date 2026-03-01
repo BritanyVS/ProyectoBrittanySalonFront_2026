@@ -32,7 +32,6 @@ export default function UpdatePaymentPage() {
       const paymentData = await PaymentService.getPaymentById(paymentId);
       setPayment(paymentData);
 
-      // Cargar datos de la cita y cliente si existen
       if (paymentData.appointmentId) {
         const appointment = await AppointmentService.getAppointmentById(paymentData.appointmentId);
         setAppointmentTotal(appointment.totalCost);

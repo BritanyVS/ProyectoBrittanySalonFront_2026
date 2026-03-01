@@ -150,7 +150,6 @@ export default function DeactivatedEmployeesPage() {
         </div>
       </main>
 
-      {/* Modal */}
       {showModal && selectedEmployee && (
         <div
           className="modal fade show"

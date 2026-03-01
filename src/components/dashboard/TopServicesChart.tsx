@@ -131,7 +131,6 @@ export default function TopServicesChart() {
 
   useEffect(() => {
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const chartData: Row[] = useMemo(() => {
@@ -157,7 +156,7 @@ export default function TopServicesChart() {
 
   return (
     <div style={{ display: "grid", gap: 12 }}>
-      {/* Controles */}
+      
       <div
         style={{
           display: "flex",
@@ -245,12 +244,10 @@ export default function TopServicesChart() {
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart
               data={chartData}
-              // 👇 más espacio abajo para 2 líneas
               margin={{ top: 10, right: 24, left: 8, bottom: 80 }}
             >
               <CartesianGrid strokeDasharray="3 3" />
 
-              {/* 👇 XAxis sin rotación, con tick custom en 2 líneas */}
               <XAxis
                 dataKey="serviceName"
                 interval={0}

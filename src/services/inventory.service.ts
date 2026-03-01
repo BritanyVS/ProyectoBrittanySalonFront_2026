@@ -64,27 +64,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const InventoryService = {
-  // GET /api/Inventories
   getAll(): Promise<Inventory[]> {
     return request<Inventory[]>("/Inventories", { method: "GET" });
   },
 
-  // GET /api/Inventories/active
   getAllActive(): Promise<Inventory[]> {
     return request<Inventory[]>("/Inventories/active", { method: "GET" });
   },
 
-  // GET /api/Inventories/{id}
   getById(id: number): Promise<Inventory> {
     return request<Inventory>(`/Inventories/${id}`, { method: "GET" });
   },
 
-  // GET /api/Inventories/product/{productId}
   getByProductId(productId: number): Promise<Inventory> {
     return request<Inventory>(`/Inventories/product/${productId}`, { method: "GET" });
   },
 
-  // POST /api/Inventories
   create(dto: InventoryCreateDto): Promise<Inventory> {
     return request<Inventory>("/Inventories", {
       method: "POST",
@@ -92,8 +87,6 @@ export const InventoryService = {
     });
   },
 
-  // PUT /api/Inventories/{id}
-  // Backend retorna { message: "Inventario actualizado exitosamente." }
   update(id: number, dto: InventoryUpdateDto): Promise<ApiMessageResponse> {
     return request<ApiMessageResponse>(`/Inventories/${id}`, {
       method: "PUT",
@@ -101,16 +94,12 @@ export const InventoryService = {
     });
   },
 
-  // DELETE /api/Inventories/{id}
-  // Backend retorna { message: "Inventario eliminado exitosamente." }
   delete(id: number): Promise<ApiMessageResponse> {
     return request<ApiMessageResponse>(`/Inventories/${id}`, {
       method: "DELETE",
     });
   },
 
-  // PUT /api/Inventories/{id}/reactivate
-  // Backend retorna { message: "Inventario reactivado exitosamente." }
   reactivate(id: number): Promise<ApiMessageResponse> {
     return request<ApiMessageResponse>(`/Inventories/${id}/reactivate`, {
       method: "PUT",

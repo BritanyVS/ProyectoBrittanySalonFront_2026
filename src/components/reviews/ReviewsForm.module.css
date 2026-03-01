@@ -1,7 +1,4 @@
-/* ═══════════════════════════════════════════════════════════
-   ReviewsForm – scoped styles
-   Palette: #6b4423 · #2c1810 · #fff8f0 · #E8C4C4 · #D4A5A5
-   ═══════════════════════════════════════════════════════════ */
+
 
 @keyframes rfFadeUp {
   from { opacity: 0; transform: translateY(14px); }
@@ -22,7 +19,6 @@
   100% { left: 130%; opacity: 0; }
 }
 
-/* ── Card wrapper ─────────────────────────────────────────── */
 .rfCard {
   background: #fff;
   border: 1px solid rgba(107, 68, 35, 0.12);
@@ -32,7 +28,6 @@
   animation: rfFadeUp 0.45s ease both;
 }
 
-/* ── Header ────────────────────────────────────────────────── */
 .rfHeader {
   display: flex;
   align-items: center;
@@ -50,7 +45,6 @@
   opacity: 0.9;
 }
 
-/* ── Progress track ─────────────────────────────────────────── */
 .rfProgressTrack {
   height: 5px;
   background: rgba(107, 68, 35, 0.12);
@@ -64,7 +58,6 @@
   border-radius: 0 4px 4px 0;
 }
 
-/* ── Step labels row ────────────────────────────────────────── */
 .rfProgressLabels {
   display: flex;
   justify-content: space-around;
@@ -107,7 +100,6 @@
   color: #fff;
 }
 
-/* ── Form body ──────────────────────────────────────────────── */
 .rfBody {
   padding: 20px 24px 24px;
   display: flex;
@@ -115,7 +107,6 @@
   gap: 4px;
 }
 
-/* ── Sections ───────────────────────────────────────────────── */
 .rfSection {
   padding: 16px;
   border-radius: 12px;
@@ -136,7 +127,6 @@
   background: #fff9f9;
 }
 
-/* ── Step header ────────────────────────────────────────────── */
 .rfStepHeader {
   display: flex;
   align-items: center;
@@ -172,7 +162,6 @@
   letter-spacing: 0.2px;
 }
 
-/* ── Loading / empty ────────────────────────────────────────── */
 .rfLoading {
   display: flex;
   align-items: center;
@@ -186,7 +175,6 @@
   color: #888;
 }
 
-/* ── Employee card grid ─────────────────────────────────────── */
 .rfEmpGrid {
   display: flex;
   flex-wrap: wrap;
@@ -278,7 +266,6 @@
   justify-content: center;
 }
 
-/* ── Star rating area ───────────────────────────────────────── */
 .rfStarsWrapper {
   display: flex;
   align-items: center;
@@ -293,7 +280,6 @@
   letter-spacing: 0.2px;
 }
 
-/* ── Textarea wrapper ───────────────────────────────────────── */
 .rfTextareaWrap {
   border-radius: 10px;
   border: 2px solid rgba(107, 68, 35, 0.16);
@@ -331,7 +317,6 @@
   color: #bbb;
 }
 
-/* ── Character counter bar ──────────────────────────────────── */
 .rfCharBarTrack {
   height: 3px;
   background: rgba(107, 68, 35, 0.10);
@@ -354,7 +339,6 @@
   transition: color 0.3s ease;
 }
 
-/* ── Error messages ─────────────────────────────────────────── */
 .rfErrorMsg {
   font-size: 12px;
   color: #e74c3c;
@@ -366,7 +350,6 @@
   animation: rfShake 0.38s ease;
 }
 
-/* ── Submit button ──────────────────────────────────────────── */
 .rfSubmit {
   position: relative;
   width: 100%;

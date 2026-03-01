@@ -1,15 +1,9 @@
-/* ═══════════════════════════════════════════════════════════
-   ReviewsSection – scoped styles
-   Palette: #6b4423 · #2c1810 · #fff8f0 · #E8C4C4 · #D4A5A5
-   ═══════════════════════════════════════════════════════════ */
 
-/* ── Section wrapper ─────────────────────────────────────────── */
 .section {
   padding: 5rem 0;
   background: #faf9f7;
 }
 
-/* ── Header ──────────────────────────────────────────────────── */
 .headerBlock {
   text-align: center;
   margin-bottom: 2.5rem;
@@ -69,16 +63,13 @@
   box-shadow: 0 0 0 3px rgba(107, 68, 35, 0.10);
 }
 
-/* ── Grid ────────────────────────────────────────────────────── */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 2rem;
-  /* extra top padding so the quote badge (overflows upward) is not clipped */
   padding-top: 28px;
 }
 
-/* ── Empty / loading states ──────────────────────────────────── */
 .stateBox {
   text-align: center;
   padding: 4rem 0;
@@ -92,7 +83,6 @@
   opacity: 0.5;
 }
 
-/* ── Load-more button ────────────────────────────────────────── */
 .loadMoreWrap {
   text-align: center;
   margin-top: 3rem;

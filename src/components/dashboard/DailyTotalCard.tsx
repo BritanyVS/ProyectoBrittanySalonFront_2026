@@ -23,7 +23,7 @@ function formatDateOnly(iso: string) {
 }
 
 export default function DailyTotalCard() {
-  const [date, setDate] = useState<string>(""); // YYYY-MM-DD
+  const [date, setDate] = useState<string>(""); 
   const [data, setData] = useState<DailyTotal | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -62,13 +62,12 @@ export default function DailyTotalCard() {
   };
 
   useEffect(() => {
-    load(); // sin date => hoy
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    load(); 
   }, []);
 
   return (
     <div style={{ display: "grid", gap: 12 }}>
-      {/* Filtros */}
+   
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "end", justifyContent: "space-between" }}>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "end" }}>
           <div style={{ display: "grid", gap: 6 }}>
@@ -109,7 +108,6 @@ export default function DailyTotalCard() {
         </div>
       </div>
 
-      {/* Contenido KPI */}
       {loading && <div style={{ padding: 8 }}>Cargando...</div>}
 
       {error && (

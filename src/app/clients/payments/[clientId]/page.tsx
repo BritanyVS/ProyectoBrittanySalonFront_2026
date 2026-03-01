@@ -295,7 +295,6 @@ export default function ClientPaymentsPage() {
             </div>
 
             <div className="card-body p-4">
-              {/* Filtros */}
               <div className="row g-3 mb-4">
                 <div className="col-md-6">
                   <label className="form-label fw-bold">
@@ -327,7 +326,6 @@ export default function ClientPaymentsPage() {
                   </select>
                 </div>
               </div>
-              {/* Tabla */}
               {filteredPayments.length === 0 ? (
                 <div className="alert alert-info" role="alert">
                   <i className="bi bi-info-circle me-2"></i>

@@ -7,10 +7,8 @@ async function handleResponse<T>(res: Response): Promise<T> {
   const text = await res.text();
   const content = text ? JSON.parse(text) : null;
   if (!res.ok) {
-    // try to surface structured errors, otherwise provide status text
     throw content || { message: res.statusText || "Request failed" };
   }
-  // Normalize reviewDate fields to ISO string when present
   const normalizeDates = (obj: any) => {
     if (!obj || typeof obj !== 'object') return obj;
     if (Array.isArray(obj)) {
@@ -23,7 +21,6 @@ async function handleResponse<T>(res: Response): Promise<T> {
         try {
           copy[key] = new Date(val).toISOString();
         } catch (_e) {
-          // leave as-is
         }
       } else if (typeof val === 'object') {
         copy[key] = normalizeDates(val);

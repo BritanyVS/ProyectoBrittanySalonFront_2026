@@ -142,7 +142,6 @@ export default function ClientForm({
         const file = e.target.files?.[0];
         if (!file) return;
 
-        // Validar tipo de archivo
         const allowedTypes = [
             'image/jpeg',
             'image/png',

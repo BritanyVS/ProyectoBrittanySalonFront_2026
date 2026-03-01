@@ -97,7 +97,7 @@ export default function ServicesPage() {
       <Navbar />
       <main className="container py-5">
         <div className="d-flex justify-content-between align-items-center mb-4">
-          <h1>Servicios Activos</h1>
+          <h1>Servicios</h1>
           <div className="d-flex gap-2">
             <a href="/services/deactivated" className="btn btn-secondary">
               <i className="bi bi-archive me-2"></i>
@@ -339,17 +339,6 @@ export default function ServicesPage() {
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={closeModal}>
                   Cerrar
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-warning text-white"
-                  onClick={() => {
-                    closeModal();
-                    handleEdit(selectedService.serviceId!);
-                  }}
-                >
-                  <i className="bi bi-pencil me-2"></i>
-                  Editar Servicio
                 </button>
               </div>
             </div>

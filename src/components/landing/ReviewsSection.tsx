@@ -24,7 +24,6 @@ export default function ReviewsSection({
   onlyWithImage = false,
   showAverage = true,
 }: Props) {
-  // All hooks MUST come before any early returns (React rules of hooks)
   const { reviews, loading, error, createReview, updateClient, deleteReview, addResponse, employeeUpdate, deleteResponse } = useReviews();
   const { user } = useAuth();
   const [uiOrderBy, setUiOrderBy] = useState<typeof orderBy>(orderBy);
@@ -36,7 +35,6 @@ export default function ReviewsSection({
   if (loading) return <div>Cargando reseñas...</div>;
   if (error) return <div className="text-danger">Error cargando reseñas</div>;
 
-  // Filter (driven by UI controls)
   const filtered = reviews.filter(r => {
     if (!r) return false;
     if (uiMinRating && (typeof r.rating !== 'number' || r.rating < uiMinRating)) return false;
@@ -44,13 +42,11 @@ export default function ReviewsSection({
     return true;
   });
 
-  // Sort (driven by UI controls)
   const sorted = [...filtered].sort((a, b) => {
     if (uiOrderBy === 'rating') {
       const av = (a.rating ?? 0) - (b.rating ?? 0);
       return uiSortDir === 'asc' ? av : -av;
     }
-    // default: date
     const da = a.reviewDate ? new Date(a.reviewDate).getTime() : 0;
     const db = b.reviewDate ? new Date(b.reviewDate).getTime() : 0;
     const diff = da - db;
@@ -59,7 +55,6 @@ export default function ReviewsSection({
 
   const list = sorted.slice(0, uiLimit);
 
-  // Average (over all reviews, not only the slice)
   const average = reviews.length
     ? Number((reviews.reduce((s, r) => s + (r.rating ?? 0), 0) / reviews.length).toFixed(2))
     : 0;
@@ -68,7 +63,6 @@ export default function ReviewsSection({
     <section id="reviews" className={styles.section}>
       <div className="container">
 
-        {/* ── Header ──────────────────────────────────────────── */}
         <div className={styles.headerBlock}>
           <div className="section-label">TESTIMONIOS</div>
           <h2 className="section-title">Que Piensan Nuestros Clientes</h2>
@@ -91,7 +85,6 @@ export default function ReviewsSection({
           )}
         </div>
 
-        {/* ── Filtros compactos ──────────────────────────────────── */}
         <div className={styles.filterBar}>
           <select className={styles.filterSelect} value={uiOrderBy} onChange={e => setUiOrderBy(e.target.value as any)}>
             <option value="date">Mas recientes</option>
@@ -109,14 +102,12 @@ export default function ReviewsSection({
           </select>
         </div>
 
-        {/* ── Formulario (solo clientes) ─────────────────────────── */}
         {user?.role === 'CLIENT' && (
           <div style={{ maxWidth: 560, margin: '0 auto 3rem' }}>
             <ReviewsForm createReview={createReview} />
           </div>
         )}
 
-        {/* ── Grid de testimonios ────────────────────────────────── */}
         {loading ? (
           <div className={styles.stateBox}>
             <span className="spinner-border spinner-border-sm me-2" style={{ color: '#b8936a' }} />

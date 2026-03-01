@@ -240,7 +240,6 @@ export default function ProfilePage() {
         paddingBottom: '40px'
       }}>
         <div className="container py-5">
-          {/* Botón Volver */}
           <div className="mb-3">
             <button
               onClick={() => router.back()}

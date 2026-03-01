@@ -41,8 +41,7 @@ export default function InventoriesPage() {
       setError('');
 
       const [invData, prodData] = await Promise.all([
-        InventoryService.getAllActive(), // o getAll() si quieres ver todos
-        // Ajusta según tu ProductService real:
+        InventoryService.getAllActive(),
         ProductService.getAllProducts(true),
       ]);
 
@@ -59,7 +58,6 @@ export default function InventoriesPage() {
       setInventories(rows);
     } catch (err) {
       setError('Error al cargar el inventario');
-      console.error(err);
     } finally {
       setLoading(false);
     }
@@ -94,12 +92,11 @@ const handleDeactivate = async (inv: InventoryRow) => {
   if (!confirmed) return;
 
   try {
-    await InventoryService.delete(inv.inventoryId); // tu DELETE desactiva
+    await InventoryService.delete(inv.inventoryId); 
     AlertService.success('Inventario desactivado exitosamente.');
-    await loadData(); // recargar tabla
+    await loadData(); 
   } catch (error: any) {
     AlertService.error(error?.message || 'No se pudo desactivar el inventario');
-    console.error(error);
   }
 };
   const formatDateTime = (dateString?: string) => {
@@ -178,7 +175,6 @@ const handleDeactivate = async (inv: InventoryRow) => {
           </div>
         )}
 
-        {/* Filtros */}
         <div className="card shadow mb-4">
           <div className="card-body">
             <div className="row g-3">
@@ -223,7 +219,7 @@ const handleDeactivate = async (inv: InventoryRow) => {
                         onChange={(e) => {
                           const checked = e.target.checked;
                           setLowStockOnly(checked);
-                          if (checked) setOutOfStockOnly(false); // exclusión
+                          if (checked) setOutOfStockOnly(false); 
                         }}
                       />
                       <label className="form-check-label" htmlFor="lowStockOnly">
@@ -240,7 +236,7 @@ const handleDeactivate = async (inv: InventoryRow) => {
                         onChange={(e) => {
                           const checked = e.target.checked;
                           setOutOfStockOnly(checked);
-                          if (checked) setLowStockOnly(false); // exclusión
+                          if (checked) setLowStockOnly(false); 
                         }}
                       />
                       <label className="form-check-label" htmlFor="outOfStockOnly">
@@ -273,7 +269,6 @@ const handleDeactivate = async (inv: InventoryRow) => {
           </div>
         </div>
 
-        {/* Tabla */}
         <div className="card shadow">
           <div className="card-body">
             <div className="table-responsive">
@@ -360,7 +355,7 @@ const handleDeactivate = async (inv: InventoryRow) => {
                           </td>
                           <td>
                             <div className="d-flex gap-2 justify-content-center">
-                              {/* Ver */}
+                            
                               <button
                                 className="btn btn-sm btn-outline-info"
                                 onClick={() => handleViewDetails(inv)}
@@ -369,7 +364,7 @@ const handleDeactivate = async (inv: InventoryRow) => {
                                 <i className="bi bi-eye"></i>
                               </button>
 
-                              {/* Editar */}
+                              
                               <button
                                 className="btn btn-sm btn-outline-warning"
                                 onClick={() => handleEdit(inv.inventoryId)}
@@ -378,7 +373,7 @@ const handleDeactivate = async (inv: InventoryRow) => {
                                 <i className="bi bi-pencil"></i>
                               </button>
 
-                              {/* Eliminar (desactivar) */}
+                              
                               <button
                                 className="btn btn-sm btn-outline-danger"
                                 onClick={() => handleDeactivate(inv)}
@@ -399,7 +394,6 @@ const handleDeactivate = async (inv: InventoryRow) => {
         </div>
       </main>
 
-      {/* Modal detalles */}
       {showModal && selectedInventory && (
         <div
           className="modal fade show"

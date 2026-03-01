@@ -24,7 +24,7 @@ export class AlertService {
     return Swal.fire({
       icon: 'error',
       title: title,
-      text: message || 'Ha ocurrido un error inesperado',
+      text: message,
       confirmButtonColor: '#dc3545',
       confirmButtonText: 'Cerrar',
     });

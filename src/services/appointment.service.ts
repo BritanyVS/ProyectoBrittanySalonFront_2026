@@ -155,7 +155,7 @@ export class AppointmentService {
         return;
       }
       
-      throw new Error('Operaci�n no soportada para este estado');
+      throw new Error('Operacion no soportada para este estado');
     } catch (error) {
       console.error('Error en updateAppointmentStatus:', error);
       throw error;

@@ -32,7 +32,7 @@ function currentYearCR() {
 }
 
 type ChartRow = {
-  key: string; // unique
+  key: string; 
   month: number;
   monthName: string;
   totalAmount: number;
@@ -53,7 +53,6 @@ export default function MonthlyRevenueChart() {
 
       const res = await ReportService.getMonthlyRevenue(y);
 
-      // Mapeo defensivo por si backend manda strings/nulos
       const mapped = (res as any[]).map((x) => ({
         year: Number(x.year ?? y ?? currentYearCR()),
         month: Number(x.month ?? 0),
@@ -74,11 +73,9 @@ export default function MonthlyRevenueChart() {
 
   useEffect(() => {
     load(year);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const chartData: ChartRow[] = useMemo(() => {
-    // si backend no trae todos los meses, los ordenamos por month
     return data
       .slice()
       .sort((a, b) => a.month - b.month)
@@ -104,7 +101,7 @@ export default function MonthlyRevenueChart() {
 
   return (
     <div style={{ display: "grid", gap: 12 }}>
-      {/* Filtros */}
+      
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "end", justifyContent: "space-between" }}>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "end" }}>
           <div style={{ display: "grid", gap: 6 }}>
@@ -149,7 +146,7 @@ export default function MonthlyRevenueChart() {
         </div>
       </div>
 
-      {/* Chart */}
+    
       <div
         style={{
           border: "1px solid #f1f1f1",
@@ -182,7 +179,7 @@ export default function MonthlyRevenueChart() {
                   width={80}
                   domain={[0, Math.ceil(maxAmount * 1.15)]}
                   tickFormatter={(v) => {
-                    // abreviado
+                   
                     if (v >= 1_000_000) return `${Math.round(v / 1_000_000)}M`;
                     if (v >= 1_000) return `${Math.round(v / 1_000)}k`;
                     return String(v);
@@ -200,7 +197,6 @@ export default function MonthlyRevenueChart() {
                   labelFormatter={(label) => `Mes: ${label}`}
                 />
 
-                {/* Área Ingresos */}
                 <Area
                   type="monotone"
                   dataKey="totalAmount"
@@ -215,7 +211,6 @@ export default function MonthlyRevenueChart() {
         )}
       </div>
 
-      {/* Mini resumen debajo (opcional) */}
       {!loading && !error && chartData.length > 0 && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 10 }}>
           <div style={{ background: "white", border: "1px solid #f1f1f1", borderRadius: 12, padding: 12 }}>

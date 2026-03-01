@@ -55,7 +55,6 @@ export default function InactiveInventoriesPage() {
       setInventories(rows);
     } catch (err) {
       setError('Error al cargar inventarios inactivos');
-      console.error(err);
     } finally {
       setLoading(false);
     }
@@ -87,7 +86,6 @@ export default function InactiveInventoriesPage() {
       await loadData();
     } catch (error: any) {
       AlertService.error(error?.message || 'No se pudo reactivar el inventario');
-      console.error(error);
     }
   };
 
@@ -108,7 +106,6 @@ export default function InactiveInventoriesPage() {
     const s = searchTerm.trim().toLowerCase();
     const loc = locationFilter.trim().toLowerCase();
 
-    // ✅ solo inactivos
     return inventories
       .filter((inv) => !inv.isActive)
       .filter((inv) => {
@@ -157,7 +154,6 @@ export default function InactiveInventoriesPage() {
           </div>
         )}
 
-        {/* Filtros */}
         <div className="card shadow mb-4">
           <div className="card-body">
             <div className="row g-3">
@@ -213,7 +209,6 @@ export default function InactiveInventoriesPage() {
           </div>
         </div>
 
-        {/* Tabla */}
         <div className="card shadow">
           <div className="card-body">
             <div className="table-responsive">
@@ -296,7 +291,6 @@ export default function InactiveInventoriesPage() {
         </div>
       </main>
 
-      {/* Modal detalles */}
       {showModal && selectedInventory && (
         <div
           className="modal fade show"

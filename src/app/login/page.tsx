@@ -7,7 +7,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { getRoleHomePath } from '@/utils/auth';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
-/** Mensajes de error por código HTTP devuelto por el BFF */
 function getLoginErrorMessage(err: unknown): string {
   if (err instanceof AuthError) {
     switch (err.status) {
@@ -32,7 +31,6 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const { login, user, token, isLoading } = useAuth();
 
-  // Redirigir si ya hay sesión activa (evita que usuario logueado vea el login)
   useEffect(() => {
     if (!isLoading && (token || user)) {
       router.replace(getRoleHomePath(user?.role));
@@ -47,7 +45,6 @@ function LoginContent() {
   const [info, setInfo] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  // Mostrar aviso si la sesión expiró o si la contraseña fue restablecida
   useEffect(() => {
     const reason = searchParams.get('reason');
     if (reason === 'session-expired') {
@@ -161,13 +158,11 @@ function LoginContent() {
               aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
             >
               {showPassword ? (
-                // Ojo abierto
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                   <circle cx="12" cy="12" r="3" />
                 </svg>
               ) : (
-                // Ojo cerrado
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
                   <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />

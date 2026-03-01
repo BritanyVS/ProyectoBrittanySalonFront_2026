@@ -38,7 +38,6 @@ export default function ClientPaymentPage() {
       
       setClient(clientData);
       
-      // Cargar saldo pendiente para cada cita
       const appointmentsWithBalance = await Promise.all(
         appointmentsData.map(async (apt) => ({
           ...apt,
@@ -87,7 +86,6 @@ export default function ClientPaymentPage() {
       const isFullPayment = amount === pendingBalance;
       const paymentStatus = isFullPayment ? "Pagado" : "Abono";
 
-      // Crear pago vinculado a la cita
       const paymentData: any = {
         amount: amount,
         paymentStatus: paymentStatus,
@@ -98,14 +96,12 @@ export default function ClientPaymentPage() {
 
       await PaymentService.createPayment(paymentData);
 
-      // Actualizar saldo pendiente de la cita
       const newBalance = pendingBalance - amount;
       await AppointmentService.updateAppointmentPendingBalance(
         selectedAppointment.appointmentId!,
         newBalance
       );
 
-      // Actualizar saldo pendiente del cliente
       const currentClientBalance = client.pendingBalance || 0;
       const newClientBalance = Math.max(0, currentClientBalance - amount);
       await ClientService.updateClientBalance(clientId, newClientBalance);
@@ -174,7 +170,6 @@ export default function ClientPaymentPage() {
           </a>
 
           <div className="row g-4">
-            {/* Información del Cliente */}
             <div className="col-lg-4">
               <div className="card shadow-lg" style={{ borderRadius: "15px", border: "none" }}>
                 <div
@@ -214,7 +209,6 @@ export default function ClientPaymentPage() {
               </div>
             </div>
 
-            {/* Formulario de Abono */}
             <div className="col-lg-8">
               <div className="card shadow-lg" style={{ borderRadius: "15px", border: "none" }}>
                 <div
@@ -240,7 +234,6 @@ export default function ClientPaymentPage() {
                     </div>
                   ) : (
                     <form onSubmit={handleSubmit}>
-                      {/* Seleccionar Cita */}
                       <div className="mb-4">
                         <label className="form-label fw-bold" style={{ color: "#2c1810" }}>
                           <i className="bi bi-calendar-check me-2"></i>
@@ -301,7 +294,6 @@ export default function ClientPaymentPage() {
 
                       {selectedAppointment && (
                         <>
-                          {/* Información de Saldo */}
                           <div className="row mb-4 g-3">
                             <div className="col-md-6">
                               <div
@@ -337,8 +329,6 @@ export default function ClientPaymentPage() {
                               </div>
                             )}
                           </div>
-
-                          {/* Monto del Abono */}
                           <div className="mb-4">
                             <label className="form-label fw-bold" style={{ color: "#2c1810" }}>
                               Monto a Abonar
@@ -366,7 +356,6 @@ export default function ClientPaymentPage() {
                             </small>
                           </div>
 
-                          {/* Método de Pago */}
                           <div className="mb-4">
                             <label className="form-label fw-bold" style={{ color: "#2c1810" }}>
                               Método de Pago
@@ -457,7 +446,6 @@ export default function ClientPaymentPage() {
                             </div>
                           </div>
 
-                          {/* Mostrar si es pago total */}
                           {abonAmount && parseFloat(abonAmount) === selectedBalance && (
                             <div className="alert alert-success mb-4" role="alert">
                               <i className="bi bi-check-circle me-2"></i>
@@ -466,7 +454,6 @@ export default function ClientPaymentPage() {
                             </div>
                           )}
 
-                          {/* Botones */}
                           <div className="d-flex gap-2 justify-content-end">
                             <button
                               type="button"

@@ -150,7 +150,6 @@ export default function DeactivatedClientsPage() {
         </div>
       </main>
 
-      {/* Modal */}
       {showModal && selectedClient && (
         <div
           className="modal fade show"

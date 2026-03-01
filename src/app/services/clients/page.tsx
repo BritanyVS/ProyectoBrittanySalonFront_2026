@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { ServiceService } from "@/services/service.service";
@@ -12,7 +13,7 @@ function formatCRC(amount: number) {
     return new Intl.NumberFormat("es-CR", {
       style: "currency",
       currency: "CRC",
-      maximumFractionDigits: 0, // opcional (colones normalmente sin decimales)
+      maximumFractionDigits: 0, 
     }).format(amount);
   } catch {
     return `₡ ${Number(amount || 0).toLocaleString("es-CR")}`;
@@ -20,6 +21,7 @@ function formatCRC(amount: number) {
 }
 
 export default function ClientServicesPage() {
+  const router = useRouter();
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>("");
@@ -32,7 +34,6 @@ export default function ClientServicesPage() {
         setLoading(true);
         setError("");
 
-        // Solo activos para clientes
         const data = await ServiceService.getAllServices(true);
         setServices(data ?? []);
       } catch (e) {
@@ -66,7 +67,40 @@ export default function ClientServicesPage() {
     <>
       <Navbar />
 
-      <main className="container py-5" style={{ minHeight: "70vh" }}>
+      <main className="container py-5" style={{ minHeight: "70vh", position: "relative" }}>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => router.push('/dashboard')}
+          style={{
+            position: 'fixed',
+            top: '90px',
+            right: '20px',
+            backgroundColor: '#6c757d',
+            color: 'white',
+            padding: '10px 20px',
+            borderRadius: '8px',
+            fontSize: '0.95rem',
+            fontWeight: '500',
+            border: 'none',
+            transition: 'all 0.3s ease',
+            zIndex: 1000,
+            boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px'
+          }}
+          onMouseOver={(e) => {
+            e.currentTarget.style.backgroundColor = '#5a6268';
+          }}
+          onMouseOut={(e) => {
+            e.currentTarget.style.backgroundColor = '#6c757d';
+          }}
+        >
+          <i className="bi bi-arrow-left"></i>
+          Volver
+        </button>
+
         <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
           <div>
             <h1 className="mb-1">Servicios</h1>
@@ -139,7 +173,6 @@ export default function ClientServicesPage() {
           </div>
         )}
 
-        {/* Modal detalles (solo lectura) */}
         {selectedService && (
           <div
             className="modal fade show d-block"
@@ -206,10 +239,6 @@ export default function ClientServicesPage() {
                         <span className="badge bg-secondary">
                           {selectedService.serviceType || "Sin tipo"}
                         </span>
-                      </div>
-
-                      <div className="mt-3 text-muted small">
-                        Solo lectura (para administrar servicios, inicia sesión como empleado).
                       </div>
                     </div>
                   </div>

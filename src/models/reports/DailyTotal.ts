@@ -1,5 +1,5 @@
 export interface DailyTotal {
-  date: string;          // ISO string
+  date: string;         
   totalPayments: number;
   totalAmount: number;
 }

@@ -8,7 +8,7 @@ function formatCRC(amount: number) {
     return new Intl.NumberFormat("es-CR", {
       style: "currency",
       currency: "CRC",
-      maximumFractionDigits: 0, // opcional (colones normalmente sin decimales)
+      maximumFractionDigits: 0, 
     }).format(amount);
   } catch {
     return `₡ ${Number(amount || 0).toLocaleString("es-CR")}`;
@@ -40,7 +40,6 @@ export default function ServiceClientCard({
         gridTemplateRows: "180px 1fr",
       }}
     >
-      {/* Imagen */}
       <div style={{ position: "relative", background: "#f5f5f5" }}>
         {service.imageUrl ? (
           <img
@@ -68,7 +67,6 @@ export default function ServiceClientCard({
           </div>
         )}
 
-        {/* Badge tipo */}
         <div
           style={{
             position: "absolute",
@@ -87,7 +85,6 @@ export default function ServiceClientCard({
 
       </div>
 
-      {/* Contenido */}
       <div style={{ padding: 14, display: "grid", gap: 10 }}>
         <div style={{ display: "grid", gap: 4 }}>
           <div style={{ fontWeight: 900, color: "#2c1810", fontSize: 16, lineHeight: 1.2 }}>
@@ -109,7 +106,6 @@ export default function ServiceClientCard({
           </div>
         </div>
 
-        {/* Chips info */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           <span
             style={{
@@ -140,7 +136,6 @@ export default function ServiceClientCard({
           </span>
         </div>
 
-        {/* CTA */}
         <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginTop: 6 }}>
           <button
             type="button"
@@ -151,10 +146,6 @@ export default function ServiceClientCard({
             Ver detalles
           </button>
 
-          {/* Botón opcional para reservar (si lo querés luego) */}
-          {/* <button type="button" className="btn btn-dark" style={{ borderRadius: 12 }}>
-            Reservar
-          </button> */}
         </div>
       </div>
     </article>

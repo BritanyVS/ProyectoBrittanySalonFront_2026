@@ -15,7 +15,7 @@ export class CategoryService {
       });
       
       if (!response.ok) {
-        throw new Error('Error al obtener categorías');
+        throw new Error('Error al obtener categoras');
       }
       
       const data = await response.json();
@@ -39,7 +39,7 @@ export class CategoryService {
       });
 
       if (!response.ok) {
-        throw new Error('Error al obtener categoría');
+        throw new Error('Error al obtener categora');
       }
 
       const category = await response.json();
@@ -62,7 +62,7 @@ export class CategoryService {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || 'Error al crear categoría');
+        throw new Error(errorData.message || 'Error al crear categoria');
       }
 
       const result = await response.json();
@@ -85,7 +85,7 @@ export class CategoryService {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || 'Error al actualizar categoría');
+        throw new Error(errorData.message || 'Error al actualizar categoria');
       }
 
       const result = await response.json();
@@ -106,7 +106,7 @@ export class CategoryService {
       });
 
       if (!response.ok) {
-        let errorMessage = 'Error al desactivar categoría';
+        let errorMessage = 'Error al desactivar categoria';
         try {
           const errorData = await response.json();
           errorMessage = errorData.message || errorData.title || errorMessage;
@@ -115,7 +115,6 @@ export class CategoryService {
         throw new Error(errorMessage);
       }
     } catch (error) {
-      console.error('Error en deactivateCategory:', error);
       throw error;
     }
   }
@@ -130,12 +129,11 @@ export class CategoryService {
       });
 
       if (!response.ok) {
-        let errorMessage = 'Error al reactivar categor�a';
+        let errorMessage = 'Error al reactivar categoria';
         try {
           const errorData = await response.json();
           errorMessage = errorData.message || errorData.title || errorMessage;
         } catch {
-          // Si no se puede parsear el JSON, usar mensaje gen�rico
         }
         throw new Error(errorMessage);
       }

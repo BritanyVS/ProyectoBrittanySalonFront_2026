@@ -30,16 +30,12 @@ export const Footer: React.FC = () => {
               <div className="contact-item">
                 <span className="contact-icon">📍</span>
                 <div>
-                  <p className="mb-0">Direccion</p>
+                  <p className="mb-0">Suerre, Limón, Costa Rica</p>
                 </div>
               </div>
               <div className="contact-item">
                 <span className="contact-icon">📞</span>
-                <p className="mb-0">numero</p>
-              </div>
-              <div className="contact-item">
-                <span className="contact-icon">✉️</span>
-                <p className="mb-0">correo</p>
+                <p className="mb-0">+506 8431-0045</p>
               </div>
               <div className="contact-item">
                 <span className="contact-icon">🕐</span>

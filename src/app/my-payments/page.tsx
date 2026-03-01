@@ -116,7 +116,6 @@ export default function MyPaymentsPage() {
             Volver
           </a>
 
-          {/* Información del Cliente */}
           <div className="row g-4 mb-5">
             <div className="col-lg-4">
               <div className="card shadow-lg" style={{ borderRadius: "15px", border: "none" }}>
@@ -154,7 +153,6 @@ export default function MyPaymentsPage() {
               </div>
             </div>
 
-            {/* Estadísticas de Pagos */}
             <div className="col-lg-8">
               <div className="row g-3">
                 <div className="col-md-6">
@@ -220,7 +218,6 @@ export default function MyPaymentsPage() {
             </div>
           </div>
 
-          {/* Tabla de Pagos */}
           <div className="card shadow-lg" style={{ borderRadius: "15px", border: "none" }}>
             <div
               className="card-header"
@@ -238,7 +235,7 @@ export default function MyPaymentsPage() {
             </div>
 
             <div className="card-body p-4">
-              {/* Filtros */}
+              
               <div className="row g-3 mb-4">
                 <div className="col-md-6">
                   <label className="form-label fw-bold">
@@ -271,7 +268,6 @@ export default function MyPaymentsPage() {
                 </div>
               </div>
 
-              {/* Tabla */}
               {filteredPayments.length === 0 ? (
                 <div className="alert alert-info" role="alert">
                   <i className="bi bi-info-circle me-2"></i>

@@ -4,7 +4,7 @@ export interface DailyPayment {
   clientId: number;
   clientName: string;
   amount: number;
-  paymentDate: string;       // viene como ISO string desde el API
+  paymentDate: string;      
   paymentMethod: string;
   paymentStatus: string;
 }

@@ -42,7 +42,7 @@ function statusStyles(status: string) {
 }
 
 export default function DailyPaymentsTable() {
-  const [date, setDate] = useState<string>(""); // YYYY-MM-DD o vacío
+  const [date, setDate] = useState<string>(""); 
   const [data, setData] = useState<DailyPayment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -68,8 +68,7 @@ export default function DailyPaymentsTable() {
   };
 
   useEffect(() => {
-    load(); // sin date => hoy (backend)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    load(); 
   }, []);
 
   const onApplyDate = () => load(date || undefined);
@@ -80,7 +79,7 @@ export default function DailyPaymentsTable() {
 
   return (
     <div style={{ display: "grid", gap: 12 }}>
-      {/* Filtros + total */}
+     
       <div
         style={{
           display: "flex",
@@ -158,7 +157,6 @@ export default function DailyPaymentsTable() {
                     <td style={{ fontWeight: 800 }}>{p.paymentId}</td>
                     <td>
                       <div style={{ fontWeight: 800, color: "#2c1810" }}>{p.clientName}</div>
-                      {/*<div style={{ fontSize: 12, opacity: 0.7 }}>ID: {p.clientId}</div>*/}
                     </td>
                     <td style={{ fontWeight: 900, color: "#6b4423" }}>
                       {formatCRC(Number(p.amount) || 0)}

@@ -68,7 +68,6 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await parseJsonSafe(res)) as T;
 }
 
-// Helpers para query params (date/year)
 function toQuery(params: Record<string, string | number | undefined>) {
   const sp = new URLSearchParams();
   Object.entries(params).forEach(([k, v]) => {
@@ -79,39 +78,32 @@ function toQuery(params: Record<string, string | number | undefined>) {
 }
 
 export const ReportService = {
-  // GET /api/Reports/top-5-loyal-clients
   getTop5LoyalClients(): Promise<TopClient[]> {
     return request<TopClient[]>("/Reports/top-5-loyal-clients", { method: "GET" });
   },
 
-  // GET /api/Reports/top-selling-products
   getTopSellingProducts(): Promise<TopProduct[]> {
     return request<TopProduct[]>("/Reports/top-selling-products", { method: "GET" });
   },
 
-  // GET /api/Reports/daily-payments?date=YYYY-MM-DD (opcional)
   getDailyPayments(date?: string): Promise<DailyPayment[]> {
     const qs = toQuery({ date });
     return request<DailyPayment[]>(`/Reports/daily-payments${qs}`, { method: "GET" });
   },
 
-  // GET /api/Reports/daily-total?date=YYYY-MM-DD (opcional)
   getDailyTotal(date?: string): Promise<DailyTotal> {
     const qs = toQuery({ date });
     return request<DailyTotal>(`/Reports/daily-total${qs}`, { method: "GET" });
   },
 
-  // GET /api/Reports/monthly-revenue?year=2026 (opcional)
   getMonthlyRevenue(year?: number): Promise<MonthlyRevenue[]> {
     const qs = toQuery({ year });
     return request<MonthlyRevenue[]>(`/Reports/monthly-revenue${qs}`, { method: "GET" });
   },
 
-  // GET api/Reports/business-summary
   getBusinessSummary(): Promise<BusinessSummary> {
     return request<BusinessSummary>("/Reports/business-summary", { method: "GET" });
   },
-  // GET /api/Reports/top-services?top=5&orderBy=appointments|revenue&year=2026 (opcional)
   getTopServices(params?: {
     top?: number;
     orderBy?: "appointments" | "revenue";

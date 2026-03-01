@@ -51,7 +51,6 @@ export default function ReviewForm({ onSuccess }: ReviewFormProps) {
       await reviewService.create(dto);
       await AlertService.success('¡Gracias!', 'Reseña enviada correctamente');
       onSuccess?.('Reseña enviada');
-      // reset
       setRating(0);
       setComment('');
       setClientId(null);

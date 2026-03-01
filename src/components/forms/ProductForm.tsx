@@ -58,7 +58,6 @@ export default function ProductForm({
         const data = await CategoryService.getAllCategories(true);
         setCategories(data);
       } catch (error) {
-        console.error('Error al cargar categorías:', error);
         AlertService.error('Error', 'No se pudieron cargar las categorías');
       }
     };
@@ -67,7 +66,6 @@ export default function ProductForm({
 
   useEffect(() => {
     if (mode === 'edit' && initialData) {
-      // Formatear la fecha de vencimiento al formato YYYY-MM-DD
       let formattedExpirationDate = '';
       if (initialData.expirationDate) {
         const date = new Date(initialData.expirationDate);
@@ -128,13 +126,32 @@ export default function ProductForm({
     validateField(name, value);
   };
 
+  const hasSpecialCharacters = (text: string): boolean => {
+    const specialCharsRegex = /[<>{}[\]|\\^~`?!@#$%&*()+=]/;
+    return specialCharsRegex.test(text);
+  };
+
   const validateField = (name: string, value: any) => {
     const errors: {[key: string]: string} = { ...validationErrors };
     
-    if (name === 'productName' && !value.trim()) {
-      errors.productName = 'El nombre es obligatorio';
-    } else if (name === 'productName') {
-      delete errors.productName;
+    if (name === 'productName') {
+      if (!value.trim()) {
+        errors.productName = 'El nombre es obligatorio';
+      } else if (hasSpecialCharacters(value)) {
+        errors.productName = 'El nombre no puede contener caracteres especiales como ? ! @ # $ % & * ( ) + = < > { } [ ] | \\ ^ ~ `';
+      } else {
+        delete errors.productName;
+      }
+    }
+    
+    if (name === 'productDescription' && value) {
+      if (hasSpecialCharacters(value)) {
+        errors.productDescription = 'La descripción no puede contener caracteres especiales como ? ! @ # $ % & * ( ) + = < > { } [ ] | \\ ^ ~ `';
+      } else {
+        delete errors.productDescription;
+      }
+    } else if (name === 'productDescription' && !value) {
+      delete errors.productDescription;
     }
     
     if (name === 'price' && (!value || value === 0)) {
@@ -185,12 +202,19 @@ export default function ProductForm({
       price: true,
       categoryId: true,
       expirationDate: true,
+      productDescription: true,
     });
 
     const errors: {[key: string]: string} = {};
     
     if (!formData.productName.trim()) {
       errors.productName = 'El nombre es obligatorio';
+    } else if (hasSpecialCharacters(formData.productName)) {
+      errors.productName = 'El nombre no puede contener caracteres especiales como ? ! @ # $ % & * ( ) + = < > { } [ ] | \\ ^ ~ `';
+    }
+    
+    if (formData.productDescription && hasSpecialCharacters(formData.productDescription)) {
+      errors.productDescription = 'La descripción no puede contener caracteres especiales como ? ! @ # $ % & * ( ) + = < > { } [ ] | \\ ^ ~ `';
     }
     
     if (!formData.price || formData.price === 0) {
@@ -322,14 +346,18 @@ export default function ProductForm({
                     Descripción
                   </label>
                   <textarea
-                    className="form-control"
+                    className={`form-control ${touched.productDescription && validationErrors.productDescription ? 'is-invalid' : ''} ${touched.productDescription && !validationErrors.productDescription && formData.productDescription ? 'is-valid' : ''}`}
                     id="productDescription"
                     name="productDescription"
                     value={formData.productDescription}
                     onChange={handleChange}
+                    onBlur={() => setTouched(prev => ({ ...prev, productDescription: true }))}
                     placeholder="Descripción del producto"
                     rows={3}
                   />
+                  {touched.productDescription && validationErrors.productDescription && (
+                    <div className="invalid-feedback">{validationErrors.productDescription}</div>
+                  )}
                 </div>
 
                 <div className="mb-3">

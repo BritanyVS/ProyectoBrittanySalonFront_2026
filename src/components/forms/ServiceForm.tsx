@@ -107,13 +107,42 @@ export default function ServiceForm({
     validateField(name, value);
   };
 
+  const hasSpecialCharacters = (text: string): boolean => {
+    const specialCharsRegex = /[<>{}[\]|\\^~`?!@#$%&*()+=]/;
+    return specialCharsRegex.test(text);
+  };
+
   const validateField = (name: string, value: any) => {
     const errors: {[key: string]: string} = { ...validationErrors };
     
-    if (name === 'serviceName' && !value.trim()) {
-      errors.serviceName = 'El nombre es obligatorio';
-    } else if (name === 'serviceName') {
-      delete errors.serviceName;
+    if (name === 'serviceName') {
+      if (!value.trim()) {
+        errors.serviceName = 'El nombre es obligatorio';
+      } else if (hasSpecialCharacters(value)) {
+        errors.serviceName = 'El nombre no puede contener caracteres especiales como ? ! @ # $ % & * ( ) + = < > { } [ ] | \\ ^ ~ `';
+      } else {
+        delete errors.serviceName;
+      }
+    }
+    
+    if (name === 'serviceDescription' && value) {
+      if (hasSpecialCharacters(value)) {
+        errors.serviceDescription = 'La descripción no puede contener caracteres especiales como ? ! @ # $ % & * ( ) + = < > { } [ ] | \\ ^ ~ `';
+      } else {
+        delete errors.serviceDescription;
+      }
+    } else if (name === 'serviceDescription' && !value) {
+      delete errors.serviceDescription;
+    }
+    
+    if (name === 'serviceType' && value) {
+      if (hasSpecialCharacters(value)) {
+        errors.serviceType = 'El tipo de servicio no puede contener caracteres especiales como ? ! @ # $ % & * ( ) + = < > { } [ ] | \\ ^ ~ `';
+      } else {
+        delete errors.serviceType;
+      }
+    } else if (name === 'serviceType' && !value) {
+      delete errors.serviceType;
     }
     
     if (name === 'price' && (!value || value === 0)) {
@@ -151,12 +180,24 @@ export default function ServiceForm({
       serviceName: true,
       price: true,
       durationMinutes: true,
+      serviceDescription: true,
+      serviceType: true,
     });
 
     const errors: {[key: string]: string} = {};
     
     if (!formData.serviceName.trim()) {
       errors.serviceName = 'El nombre es obligatorio';
+    } else if (hasSpecialCharacters(formData.serviceName)) {
+      errors.serviceName = 'El nombre no puede contener caracteres especiales como ? ! @ # $ % & * ( ) + = < > { } [ ] | \\ ^ ~ `';
+    }
+    
+    if (formData.serviceDescription && hasSpecialCharacters(formData.serviceDescription)) {
+      errors.serviceDescription = 'La descripción no puede contener caracteres especiales como ? ! @ # $ % & * ( ) + = < > { } [ ] | \\ ^ ~ `';
+    }
+    
+    if (formData.serviceType && hasSpecialCharacters(formData.serviceType)) {
+      errors.serviceType = 'El tipo de servicio no puede contener caracteres especiales como ? ! @ # $ % & * ( ) + = < > { } [ ] | \\ ^ ~ `';
     }
     
     if (!formData.price || formData.price === 0) {
@@ -234,7 +275,6 @@ export default function ServiceForm({
     }
   }, [isDirty]);
 
-  // Log para debugging
   useEffect(() => {
     console.log('FormData actualizado - serviceType:', formData.serviceType);
   }, [formData.serviceType]);
@@ -283,14 +323,18 @@ export default function ServiceForm({
                     Descripción
                   </label>
                   <textarea
-                    className="form-control"
+                    className={`form-control ${touched.serviceDescription && validationErrors.serviceDescription ? 'is-invalid' : ''} ${touched.serviceDescription && !validationErrors.serviceDescription && formData.serviceDescription ? 'is-valid' : ''}`}
                     id="serviceDescription"
                     name="serviceDescription"
                     value={formData.serviceDescription}
                     onChange={handleChange}
+                    onBlur={() => setTouched(prev => ({ ...prev, serviceDescription: true }))}
                     placeholder="Descripción del servicio"
                     rows={3}
                   />
+                  {touched.serviceDescription && validationErrors.serviceDescription && (
+                    <div className="invalid-feedback">{validationErrors.serviceDescription}</div>
+                  )}
                 </div>
 
                 <div className="row">

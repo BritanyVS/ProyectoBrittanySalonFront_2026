@@ -42,7 +42,6 @@ export default function ReviewsForm({ createReview }: Props) {
   const { user } = useAuth();
   const selectedEmployee = employees.find(e => String(e.employeeId) === selectedId) ?? null;
 
-  // How many of the 3 steps are complete (for the progress bar)
   const stepsComplete = [!!selectedId, rating > 0, comment.trim().length >= 10].filter(Boolean).length;
   const progressPct   = Math.round((stepsComplete / 3) * 100);
 
@@ -114,7 +113,6 @@ export default function ReviewsForm({ createReview }: Props) {
   return (
     <div className={styles.rfCard}>
 
-      {/* ── Header ─────────────────────────────────────────────────── */}
       <div className={styles.rfHeader}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" className={styles.rfHeaderIcon} aria-hidden="true">
           <path d="M12 .587l3.668 7.431 8.2 1.192-5.934 5.786 1.402 8.17L12 18.896l-7.336 3.87 1.402-8.17L.132 9.21l8.2-1.192L12 .587z"/>
@@ -122,7 +120,6 @@ export default function ReviewsForm({ createReview }: Props) {
         Deja tu reseña
       </div>
 
-      {/* ── Progress bar ───────────────────────────────────────────── */}
       <div className={styles.rfProgressTrack} aria-label={`Progreso: ${stepsComplete} de 3 pasos`}>
         <div className={styles.rfProgressFill} style={{ width: `${progressPct}%` }} />
       </div>
@@ -140,7 +137,6 @@ export default function ReviewsForm({ createReview }: Props) {
 
       <form onSubmit={handleSubmit} noValidate className={styles.rfBody}>
 
-        {/* ── Step 1 – Employee ──────────────────────────────────────── */}
         <div className={`${styles.rfSection}${errors.employee ? ` ${styles.rfSectionError}` : ''}`}>
           <div className={styles.rfStepHeader}>
             <span className={`${styles.rfStepBadge}${selectedId ? ` ${styles.rfStepBadgeDone}` : ''}`}>
@@ -190,7 +186,6 @@ export default function ReviewsForm({ createReview }: Props) {
           )}
         </div>
 
-        {/* ── Step 2 – Rating ─────────────────────────────────────────── */}
         <div className={`${styles.rfSection}${errors.rating ? ` ${styles.rfSectionError}` : ''}`}>
           <div className={styles.rfStepHeader}>
             <span className={`${styles.rfStepBadge}${rating > 0 ? ` ${styles.rfStepBadgeDone}` : ''}`}>
@@ -219,7 +214,6 @@ export default function ReviewsForm({ createReview }: Props) {
           )}
         </div>
 
-        {/* ── Step 3 – Comment ─────────────────────────────────────────── */}
         <div className={`${styles.rfSection}${errors.comment ? ` ${styles.rfSectionError}` : ''}`}>
           <div className={styles.rfStepHeader}>
             <span className={`${styles.rfStepBadge}${comment.trim().length >= 10 ? ` ${styles.rfStepBadgeDone}` : ''}`}>
@@ -257,7 +251,6 @@ export default function ReviewsForm({ createReview }: Props) {
           )}
         </div>
 
-        {/* ── Submit ────────────────────────────────────────────────────── */}
         <button type="submit" className={styles.rfSubmit} disabled={loading}>
           {loading ? (
             <>

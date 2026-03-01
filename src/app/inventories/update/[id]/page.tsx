@@ -24,7 +24,6 @@ export default function EditInventoryPage() {
         const data = await InventoryService.getById(Number(inventoryId));
         setInventory(data);
       } catch (error) {
-        console.error('Error cargando inventario:', error);
         AlertService.error('Error al cargar el inventario');
       } finally {
         setLoading(false);
@@ -43,7 +42,6 @@ export default function EditInventoryPage() {
   const handleBackClick = async (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
 
-    // Igual que tu patrón
     const hasChanges = (window as any).__formHasChanges?.();
 
     if (hasChanges) {

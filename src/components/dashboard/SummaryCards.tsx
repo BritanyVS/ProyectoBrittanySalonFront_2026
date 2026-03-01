@@ -32,7 +32,6 @@ export default function SummaryCards() {
 
         const res = await ReportService.getBusinessSummary();
 
-        // defensivo
         const mapped: BusinessSummary = {
           totalRevenue: Number((res as any).totalRevenue ?? 0),
           completedAppointments: Number((res as any).completedAppointments ?? 0),

@@ -4,7 +4,7 @@ export interface Review {
   rating: number;
   imageUrl?: string | null;
   response?: string | null;
-  reviewDate: string; // ISO string
+  reviewDate: string; 
   clientId: number;
   employeeId?: number | null;
   clientName?: string | null;

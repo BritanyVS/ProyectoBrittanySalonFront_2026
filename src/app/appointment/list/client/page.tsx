@@ -334,7 +334,7 @@ export default function ClientAppointmentsPage() {
                             
                             {(appointment.appointmentStatus === 'Pendiente' || appointment.appointmentStatus === 'Confirmada') && (
                               <button
-                                className="btn btn-sm btn-outline-primary"
+                                className="btn btn-sm btn-outline-warning"
                                 onClick={() => handleEditAppointment(appointment.appointmentId!)}
                                 title="Editar cita"
                               >

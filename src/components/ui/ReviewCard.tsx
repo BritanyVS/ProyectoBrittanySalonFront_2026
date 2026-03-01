@@ -35,14 +35,12 @@ export default function ReviewCard({
 }: Props) {
   const isOwnReview        = currentUserRole === 'CLIENT' && currentUserId === review.clientId;
   const isEmployee         = currentUserRole === 'EMPLOYEE';
-  // Solo el empleado mencionado en la reseña puede responder/editar/borrar respuesta
   const isMentionedEmployee = isEmployee && currentUserId != null && currentUserId === review.employeeId;
 
   const clientName = review.clientName || `Cliente ${review.clientId}`;
   const date       = new Date(review.reviewDate).toLocaleDateString('es-CR');
   const initials   = clientName.split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase();
 
-  // ── client: edit own comment ───────────────────────────────────────────────
   const handleEditComment = async () => {
     const starSvg = (filled: boolean) =>
       `<svg width="28" height="28" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 .587l3.668 7.431 8.2 1.192-5.934 5.786 1.402 8.17L12 18.896l-7.336 3.87 1.402-8.17L.132 9.21l8.2-1.192L12 .587z"/></svg>`;
@@ -108,7 +106,6 @@ export default function ReviewCard({
     }
   };
 
-  // ── client: delete own review ──────────────────────────────────────────────
   const handleDeleteReview = async () => {
     const result = await Swal.fire({
       icon: 'warning',
@@ -129,7 +126,6 @@ export default function ReviewCard({
     }
   };
 
-  // ── employee: add / edit response ─────────────────────────────────────────
   const handleUpsertResponse = async () => {
     const isEdit = !!review.response;
     const { value, isConfirmed } = await Swal.fire({
@@ -160,7 +156,6 @@ export default function ReviewCard({
     }
   };
 
-  // ── employee: delete response ─────────────────────────────────────────────
   const handleDeleteResponse = async () => {
     const result = await Swal.fire({
       icon: 'warning',
@@ -185,12 +180,10 @@ export default function ReviewCard({
   return (
     <div className={styles.card}>
 
-      {/* Quote badge */}
       <div className={styles.quoteBadge}>
         <span className={styles.quoteBadgeInner}>“”</span>
       </div>
 
-      {/* Stars + action buttons for own review */}
       <div className={styles.topRow}>
         <div className={styles.starsRow}>
           {[1,2,3,4,5].map(i => (
@@ -217,17 +210,14 @@ export default function ReviewCard({
         )}
       </div>
 
-      {/* Comment */}
       <p className={styles.comment}>
         &ldquo;{review.comment}&rdquo;
       </p>
 
-      {/* Image (optional) */}
       {resolveImg(review.imageUrl) && (
         <img src={resolveImg(review.imageUrl)!} alt="resena" className={styles.reviewImg} />
       )}
 
-      {/* Footer: avatar + name + employee */}
       <div className={styles.footer}>
         {resolveImg(review.clientImageUrl) ? (
           <img
@@ -248,7 +238,6 @@ export default function ReviewCard({
         </div>
       </div>
 
-      {/* Response thread */}
       {(review.response || (isMentionedEmployee && onAddResponse)) && (
         <div className={styles.responseSection}>
           {review.response ? (

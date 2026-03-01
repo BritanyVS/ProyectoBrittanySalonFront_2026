@@ -32,7 +32,6 @@ export default function ProductsPage() {
       setProducts(data);
     } catch (err) {
       setError('Error al cargar los productos');
-      console.error(err);
     } finally {
       setLoading(false);
     }
@@ -63,14 +62,12 @@ export default function ProductsPage() {
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : 'No se pudo desactivar el producto';
         
-        // Mostrar título más específico si el error es por citas pendientes
         const title = errorMessage.toLowerCase().includes('citas pendientes') || 
                       errorMessage.toLowerCase().includes('asociado a citas') ?
                       'Producto asociado a citas pendientes' : 
                       'Error al desactivar';
         
         await AlertService.error(title, errorMessage);
-        console.error(err);
       }
     }
   };
@@ -420,17 +417,6 @@ export default function ProductsPage() {
                   onClick={closeModal}
                 >
                   Cerrar
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-warning"
-                  onClick={() => {
-                    closeModal();
-                    handleEdit(selectedProduct.productId!);
-                  }}
-                >
-                  <i className="bi bi-pencil me-2"></i>
-                  Editar
                 </button>
               </div>
             </div>

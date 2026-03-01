@@ -9,7 +9,7 @@ const SIZE_MAP: Record<Size, number> = {
 };
 
 interface StarRatingProps {
-  value: number; // 0-5
+  value: number; 
   onChange?: (value: number) => void;
   readOnly?: boolean;
   size?: Size;

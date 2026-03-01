@@ -135,7 +135,6 @@ export default function EmployeeForm({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validar tipo de archivo
     const allowedTypes = [
       'image/jpeg',
       'image/png',
@@ -243,7 +242,7 @@ export default function EmployeeForm({
 
             <div className="card-body">
               <form onSubmit={handleSubmit} noValidate>
-                {/* Nombre */}
+              
                 <div className="mb-3">
                   <label className="form-label">Nombre *</label>
                   <input
@@ -255,7 +254,7 @@ export default function EmployeeForm({
                   />
                 </div>
 
-                {/* Email */}
+                
                 <div className="mb-3">
                   <label className="form-label">Email *</label>
                   <input
@@ -267,7 +266,7 @@ export default function EmployeeForm({
                   />
                 </div>
 
-                {/* Teléfono */}
+              
                 <div className="mb-3">
                   <label className="form-label">Teléfono</label>
                   <input
@@ -279,7 +278,7 @@ export default function EmployeeForm({
                   />
                 </div>
 
-                {/* Contraseña */}
+                
                 <div className="mb-3">
                   <label className="form-label">
                     {mode === 'edit'
@@ -296,7 +295,6 @@ export default function EmployeeForm({
                   />
                 </div>
 
-                {/* Contraseña Actual (solo en edición) */}
                 {mode === 'edit' && formData.newPassword && (
                   <div className="mb-3">
                     <label className="form-label">Contraseña Actual *</label>
@@ -311,7 +309,7 @@ export default function EmployeeForm({
                   </div>
                 )}
 
-                {/* Especialidad */}
+               
                 <div className="mb-3">
                   <label className="form-label">Especialidad</label>
                   <select
@@ -329,7 +327,7 @@ export default function EmployeeForm({
                   </select>
                 </div>
 
-                {/* Imagen */}
+                
                 <div className="mb-3">
                   <label className="form-label">Foto</label>
                   <input
@@ -347,7 +345,7 @@ export default function EmployeeForm({
                   )}
                 </div>
 
-                {/* Botón */}
+                
                 <button className="btn btn-primary w-100" disabled={loading}>
                   {loading
                     ? 'Procesando...'

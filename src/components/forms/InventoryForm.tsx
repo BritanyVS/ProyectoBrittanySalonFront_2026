@@ -10,7 +10,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 
 interface InventoryFormProps {
   mode: 'create' | 'edit';
-  initialData?: Inventory; // cuando es edit
+  initialData?: Inventory; 
   onSuccess?: (message: string) => void;
   onError?: (error: string) => void;
   onCancel?: () => void;
@@ -42,7 +42,6 @@ export default function InventoryForm({
   const [touched, setTouched] = useState<{ [key: string]: boolean }>({});
   const [validationErrors, setValidationErrors] = useState<{ [key: string]: string }>({});
 
-  // Cargar productos
   useEffect(() => {
     const loadProducts = async () => {
       try {
@@ -57,7 +56,6 @@ export default function InventoryForm({
     loadProducts();
   }, []);
 
-  // Precargar data en modo edit (para que el select muestre el producto seleccionado)
   useEffect(() => {
     if (mode !== 'edit' || !initialData) return;
 
@@ -77,7 +75,6 @@ export default function InventoryForm({
     setIsDirty(false);
   }, [mode, initialData]);
 
-  // detectar cambios
   useEffect(() => {
     const hasChanges =
       formData.productId !== initialFormData.productId ||
@@ -93,35 +90,30 @@ export default function InventoryForm({
   const validateField = (name: string, value: any) => {
     const errors: { [key: string]: string } = { ...validationErrors };
 
-    // productId
     if (name === 'productId' && (!value || Number(value) <= 0)) {
       errors.productId = 'El producto es obligatorio';
     } else if (name === 'productId') {
       delete errors.productId;
     }
 
-    // quantity
     if (name === 'quantity') {
       const n = Number(value);
       if (!Number.isFinite(n) || n < 0) errors.quantity = 'La cantidad debe ser 0 o mayor';
       else delete errors.quantity;
     }
 
-    // minimumStock
     if (name === 'minimumStock') {
       const n = Number(value);
       if (!Number.isFinite(n) || n < 0) errors.minimumStock = 'El mínimo debe ser 0 o mayor';
       else delete errors.minimumStock;
     }
 
-    // maximumStock
     if (name === 'maximumStock') {
       const n = Number(value);
       if (!Number.isFinite(n) || n < 0) errors.maximumStock = 'El máximo debe ser 0 o mayor';
       else delete errors.maximumStock;
     }
 
-    // regla: max >= min
     const min = name === 'minimumStock' ? Number(value) : Number(formData.minimumStock);
     const max = name === 'maximumStock' ? Number(value) : Number(formData.maximumStock);
 
@@ -166,7 +158,6 @@ export default function InventoryForm({
 
   const handleReset = async () => {
     if (mode === 'edit') {
-      // En edit: reset vuelve a los valores originales
       setFormData(initialFormData);
       setTouched({});
       setValidationErrors({});
@@ -175,7 +166,6 @@ export default function InventoryForm({
       return;
     }
 
-    // En create: limpia todo
     setFormData(emptyDto);
     setInitialFormData(emptyDto);
     setTouched({});
@@ -201,7 +191,7 @@ export default function InventoryForm({
       (window as any).__formHasChanges = () => isDirty;
       (window as any).__confirmCancel = handleCancel;
     }
-  }, [isDirty]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isDirty]); 
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -229,7 +219,6 @@ export default function InventoryForm({
       return;
     }
 
-    // Confirmación antes de guardar
     const confirmText =
       mode === 'edit'
         ? 'Se actualizará este inventario. ¿Deseas continuar?'
@@ -261,7 +250,6 @@ export default function InventoryForm({
         await AlertService.success('Inventario actualizado exitosamente');
         onSuccess?.('Inventario actualizado exitosamente');
 
-        // al guardar, el "original" ahora es el actual
         setInitialFormData(formData);
         setIsDirty(false);
       } else {
@@ -270,7 +258,6 @@ export default function InventoryForm({
         await AlertService.success('Inventario creado exitosamente');
         onSuccess?.('Inventario creado exitosamente');
 
-        // limpio formulario
         setFormData(emptyDto);
         setInitialFormData(emptyDto);
         setTouched({});
@@ -307,7 +294,7 @@ export default function InventoryForm({
 
             <div className="card-body">
               <form onSubmit={handleSubmit} noValidate>
-                {/* Producto */}
+               
                 <div className="mb-3">
                   <label htmlFor="productId" className="form-label">
                     Producto <span className="text-danger">*</span>
@@ -356,7 +343,6 @@ export default function InventoryForm({
                   )}
                 </div>
 
-                {/* Stocks */}
                 <div className="row">
                   <div className="col-md-4 mb-3">
                     <label htmlFor="quantity" className="form-label">
@@ -425,7 +411,6 @@ export default function InventoryForm({
                   </div>
                 </div>
 
-                {/* Ubicación */}
                 <div className="mb-3">
                   <label htmlFor="location" className="form-label">
                     Ubicación
@@ -441,7 +426,6 @@ export default function InventoryForm({
                   />
                 </div>
 
-                {/* Notas */}
                 <div className="mb-3">
                   <label htmlFor="notes" className="form-label">
                     Notas
@@ -457,7 +441,6 @@ export default function InventoryForm({
                   />
                 </div>
 
-                {/* Botones */}
                 <div className="d-flex gap-2 justify-content-end">
                   <button type="button" className="btn btn-secondary" onClick={handleCancel} disabled={loading}>
                     <i className="bi bi-x-circle me-2"></i>

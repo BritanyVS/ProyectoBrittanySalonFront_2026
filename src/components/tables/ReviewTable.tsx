@@ -124,7 +124,6 @@ export default function ReviewTable() {
       </table>
     </div>
 
-      {/* Edit modal */}
       {editModal && (
         <div
           className="modal d-block"

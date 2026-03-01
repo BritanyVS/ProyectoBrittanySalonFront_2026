@@ -1,7 +1,7 @@
 export interface MonthlyRevenue {
   year: number;
-  month: number;          // 1-12
-  monthName: string;      // "Enero", "Febrero", etc.
+  month: number;          
+  monthName: string;      
   totalPayments: number;
   totalAmount: number;
   averagePayment: number;

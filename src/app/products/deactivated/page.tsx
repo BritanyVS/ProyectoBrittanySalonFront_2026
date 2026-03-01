@@ -31,7 +31,6 @@ export default function DeactivatedProductsPage() {
       setProducts(data);
     } catch (err) {
       setError('Error al cargar los productos desactivados');
-      console.error(err);
     } finally {
       setLoading(false);
     }
@@ -58,7 +57,6 @@ export default function DeactivatedProductsPage() {
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : 'No se pudo reactivar el producto';
         await AlertService.error('Error al reactivar', errorMessage);
-        console.error(err);
       }
     }
   };
@@ -133,7 +131,7 @@ export default function DeactivatedProductsPage() {
           <h1>Productos Desactivados</h1>
           <a href="/products" className="btn btn-primary">
             <i className="bi bi-arrow-left me-2"></i>
-            Volver a Activos
+            Volver
           </a>
         </div>
 

@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-// Permite certificados autofirmados en desarrollo local
 if (process.env.NODE_ENV !== 'production') {
   process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = '0';
 }
 
-// API_INTERNAL_URL solo es accesible server-side (no expuesta al navegador)
 const BACKEND_URL =
   process.env.API_INTERNAL_URL || 'https://localhost:7227/api';
 
@@ -30,7 +28,6 @@ export async function POST(req: NextRequest) {
         body: JSON.stringify({ refreshToken }),
       });
     } catch {
-      // Continuar aunque falle la revocación remota
     }
   }
 

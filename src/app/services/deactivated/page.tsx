@@ -68,7 +68,7 @@ export default function DeactivatedServicesPage() {
           <h1>Servicios Desactivados</h1>
           <a href="/services" className="btn btn-secondary">
             <i className="bi bi-arrow-left me-2"></i>
-            Volver a Activos
+            Volver
           </a>
         </div>
 

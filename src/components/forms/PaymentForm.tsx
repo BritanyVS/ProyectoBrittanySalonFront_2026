@@ -37,25 +37,21 @@ export default function PaymentForm({
 	};
 
 	const validateForm = (): boolean => {
-		// Validar que el monto sea positivo
 		if (!form.amount || form.amount <= 0) {
 			setValidationError("El monto debe ser mayor a 0");
 			return false;
 		}
 
-		// Validar que el estado sea válido
 		if (!["Pagado", "Pendiente", "Abono"].includes(form.paymentStatus || "")) {
 			setValidationError("Estado de pago inválido");
 			return false;
 		}
 
-		// Validar que el método de pago sea válido
 		if (!["Efectivo", "SINPE"].includes(form.paymentMethod || "")) {
 			setValidationError("El método de pago debe ser 'Efectivo' o 'SINPE'");
 			return false;
 		}
 
-		// Validar que la fecha no sea futura
 		const paymentDate = new Date(form.paymentDate);
 		const today = new Date();
 		today.setHours(0, 0, 0, 0);
@@ -66,13 +62,11 @@ export default function PaymentForm({
 			return false;
 		}
 
-		// Validar que haya fecha de pago
 		if (!form.paymentDate) {
 			setValidationError("La fecha de pago es requerida");
 			return false;
 		}
 
-		// Validar que haya appointmentId
 		if (!form.appointmentId || form.appointmentId <= 0) {
 			setValidationError("Debe estar asociado a una cita");
 			return false;
@@ -98,7 +92,6 @@ export default function PaymentForm({
 					<h2 className="mb-0" style={{ color: "#8B6F47", fontWeight: 700 }}>Registrar Pago</h2>
 				</div>
 				<form onSubmit={handleSubmit}>
-					{/* Input hidden para appointmentId */}
 					<input
 						type="hidden"
 						name="appointmentId"

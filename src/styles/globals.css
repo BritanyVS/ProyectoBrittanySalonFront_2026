@@ -15,7 +15,6 @@
   box-sizing: border-box;
 }
 
-/* Animation for form steps */
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -34,7 +33,6 @@ body {
   line-height: 1.6;
 }
 
-/* Back Button */
 .btn-back {
   display: inline-flex;
   align-items: center;
@@ -55,7 +53,6 @@ body {
   transform: translateX(-3px);
 }
 
-/*Navbar*/
 .navbar {
   padding: 1rem 0;
   transition: all 0.3s ease;
@@ -135,7 +132,6 @@ body {
   align-items: center;
 }
 
-/*Primera parte del Dashboard*/
 .hero-section {
   position: relative;
   min-height: 90vh;
@@ -226,7 +222,6 @@ body {
   color: var(--primary-brown);
 }
 
-/*Secciona de la historia*/
 .historia-section {
   background-color: #FAF9F7;
 }
@@ -276,7 +271,6 @@ body {
   line-height: 1.6;
 }
 
-/*Seccion de servicios*/
 .servicios-section {
   background-color: #ffffff;
   padding: 80px 0;
@@ -348,7 +342,6 @@ body {
   margin: 0;
 }
 
-/* Seccion de reseñas */
 .testimonios-section {
   background-color: #FAF9F7;
   padding: 80px 0;
@@ -423,7 +416,6 @@ body {
   margin: 0;
 }
 
-/*Footer*/
 .footer-section {
   background-color: #2D2D2D;
   color: #E0E0E0;
@@ -519,7 +511,6 @@ body {
   font-size: 14px;
 }
 
-/* Responsive */
 @media (max-width: 768px) {
   .hero-section {
     min-height: 70vh;
@@ -534,7 +525,6 @@ body {
   }
 }
 
-/* Card para las formularios*/
 .card-header-pink {
   background-color: var(--primary-pink) !important;
   color: var(--primary-brown) !important;

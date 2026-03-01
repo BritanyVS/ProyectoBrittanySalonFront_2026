@@ -1051,7 +1051,6 @@ export default function EmployeeAppointmentPage() {
                   </h6>
 
                   <div className="row g-3">
-                    {/* Opción: Pagar Completo */}
                     <div className="col-md-6">
                       <div
                         className="p-3 rounded border-2 cursor-pointer"
@@ -1094,8 +1093,6 @@ export default function EmployeeAppointmentPage() {
                         </p>
                       </div>
                     </div>
-
-                    {/* Opción: Abono */}
                     <div className="col-md-6">
                       <div
                         className="p-3 rounded border-2 cursor-pointer"

@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
-import ProtectedRoute from '@/components/common/ProtectedRoute';
 import { ServiceService } from '@/services/service.service';
 import { Service } from '@/models/Service';
 import { useAuth } from '@/hooks/useAuth';
@@ -12,7 +11,7 @@ import useReviews from '@/hooks/useReviews';
 import ReviewsForm from '@/components/reviews/ReviewsForm';
 import ReviewCard from '@/components/ui/ReviewCard';
 
-export default function DashboardPage() {
+export default function DashboardPage() { 
   const router = useRouter();
   const [featuredServices, setFeaturedServices] = useState<Service[]>([]);
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -56,38 +55,40 @@ export default function DashboardPage() {
   };
 
    const handleViewServices = () => {
-    // Sin sesión (no debería pasar por ProtectedRoute, pero por seguridad)
     if (!user) {
       router.push("/services/clients");
       return;
     }
 
-    // Cliente: vista solo lectura
     if (user.role === "CLIENT") {
       router.push("/services/clients");
       return;
     }
 
-    // Empleado/Admin: vista administración
     router.push("/services");
   };
 
   const handleReserveNow = () => {
-    // Si es cliente, puede reservar
-    if (user?.role === "CLIENT") {
-      router.push("/appointment/create");
+    if (!user) {
+      router.push("/login");
       return;
     }
 
-    // Sin sesión o no cliente: lo mandamos a ver servicios públicos
-    router.push("/services/clients");
+    if (user.role === "CLIENT") {
+      router.push("/appointment/create");
+      return;
+    }
+    router.push("/dashboard/reports");
   };
 
   const handleReserveService = (serviceId: number) => {
-    localStorage.setItem("preselectedService", serviceId.toString());
+    if (!user) {
+      router.push("/login");
+      return;
+    }
 
-    // si quieres obligar que sea client:
-    if (user?.role !== "CLIENT") {
+    localStorage.setItem("preselectedService", serviceId.toString());
+    if (user.role !== "CLIENT") {
       router.push("/services/clients");
       return;
     }
@@ -96,7 +97,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <ProtectedRoute>
+    <>
       <Navbar />
 
       <section className="hero-section">
@@ -133,7 +134,6 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/*Seccion de la historia del salon*/}
       <section className="historia-section py-5">
         <div className="container">
           <div className="text-center mb-5">
@@ -178,7 +178,6 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/*Seccion de servicios*/}
       <section id="servicios" className="servicios-section py-5">
         <div className="container">
           <div className="text-center mb-5">
@@ -189,10 +188,8 @@ export default function DashboardPage() {
             </p>
           </div>
           
-          {/* Carrusel de servicios destacados */}
           {featuredServices.length > 0 && (
             <div className="position-relative" style={{ maxWidth: '900px', margin: '0 auto' }}>
-              {/* Botón anterior */}
               {featuredServices.length > 1 && (
                 <button
                   onClick={prevSlide}
@@ -223,7 +220,6 @@ export default function DashboardPage() {
               </button>
             )}
 
-            {/* Botón siguiente */}
             {featuredServices.length > 1 && (
               <button
                 onClick={nextSlide}
@@ -357,7 +353,6 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Indicadores del carrusel */}
             {featuredServices.length > 1 && (
               <div className="d-flex justify-content-center gap-2 mt-4">
                 {featuredServices.map((_, index) => (
@@ -383,11 +378,9 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/*Seccion de reseñas*/}
       <section id="clientes" className="testimonios-section" style={{ padding: '4rem 0', background: '#fff' }}>
         <div className="container">
 
-          {/* Header */}
           <div className="text-center mb-5">
             <div className="section-label">TESTIMONIOS</div>
             <h2 className="section-title">Que Piensan Nuestros Clientes</h2>
@@ -396,7 +389,6 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          {/* Formulario solo para clientes */}
           {user?.role === 'CLIENT' && (
             <div className="row justify-content-center mb-5">
               <div className="col-12 col-md-8 col-lg-6">
@@ -408,7 +400,6 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* Lista de reseñas para todos */}
           <div className="row g-5">
             {reviews.length === 0 && (
               <div className="col-12 text-center py-4" style={{ color: '#aaa' }}>
@@ -435,6 +426,6 @@ export default function DashboardPage() {
       </section>
 
       <Footer />
-    </ProtectedRoute>
+    </>
   );
 }

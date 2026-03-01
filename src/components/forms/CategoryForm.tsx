@@ -60,6 +60,11 @@ export default function CategoryForm({
     setIsDirty(hasChanges);
   }, [formData, initialFormData]);
 
+  const hasSpecialCharacters = (text: string): boolean => {
+    const specialCharsRegex = /[<>{}[\]|\\^~`?!@#$%&*()+=]/;
+    return specialCharsRegex.test(text);
+  };
+
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
@@ -74,10 +79,24 @@ export default function CategoryForm({
   const validateField = (name: string, value: any) => {
     const errors: {[key: string]: string} = { ...validationErrors };
     
-    if (name === 'categoryName' && !value.trim()) {
-      errors.categoryName = 'El nombre es obligatorio';
-    } else if (name === 'categoryName') {
-      delete errors.categoryName;
+    if (name === 'categoryName') {
+      if (!value.trim()) {
+        errors.categoryName = 'El nombre es obligatorio';
+      } else if (hasSpecialCharacters(value)) {
+        errors.categoryName = 'El nombre no puede contener caracteres especiales como ? ! @ # $ % & * ( ) + = < > { } [ ] | \\ ^ ~ `';
+      } else {
+        delete errors.categoryName;
+      }
+    }
+    
+    if (name === 'categoryDescription' && value) {
+      if (hasSpecialCharacters(value)) {
+        errors.categoryDescription = 'La descripción no puede contener caracteres especiales como ? ! @ # $ % & * ( ) + = < > { } [ ] | \\ ^ ~ `';
+      } else {
+        delete errors.categoryDescription;
+      }
+    } else if (name === 'categoryDescription' && !value) {
+      delete errors.categoryDescription;
     }
     
     setValidationErrors(errors);
@@ -88,11 +107,24 @@ export default function CategoryForm({
 
     setTouched({
       categoryName: true,
+      categoryDescription: true,
     });
 
+    const errors: {[key: string]: string} = {};
+    
     if (!formData.categoryName.trim()) {
-      setValidationErrors({ categoryName: 'El nombre de la categoría es obligatorio' });
-      await AlertService.error('Error', 'El nombre de la categoría es obligatorio');
+      errors.categoryName = 'El nombre de la categoría es obligatorio';
+    } else if (hasSpecialCharacters(formData.categoryName)) {
+      errors.categoryName = 'El nombre no puede contener caracteres especiales como ? ! @ # $ % & * ( ) + = < > { } [ ] | \\ ^ ~ `';
+    }
+    
+    if (formData.categoryDescription && hasSpecialCharacters(formData.categoryDescription)) {
+      errors.categoryDescription = 'La descripción no puede contener caracteres especiales como ? ! @ # $ % & * ( ) + = < > { } [ ] | \\ ^ ~ `';
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setValidationErrors(errors);
+      await AlertService.error('Error de validación', 'Por favor completa todos los campos correctamente');
       return;
     }
 
@@ -193,15 +225,19 @@ export default function CategoryForm({
                     Descripción
                   </label>
                   <textarea
-                    className="form-control"
+                    className={`form-control ${touched.categoryDescription && validationErrors.categoryDescription ? 'is-invalid' : ''} ${touched.categoryDescription && !validationErrors.categoryDescription && formData.categoryDescription ? 'is-valid' : ''}`}
                     id="categoryDescription"
                     name="categoryDescription"
                     value={formData.categoryDescription}
                     onChange={handleChange}
+                    onBlur={() => setTouched(prev => ({ ...prev, categoryDescription: true }))}
                     placeholder="Descripción de la categoría"
                     rows={4}
                     maxLength={255}
                   />
+                  {touched.categoryDescription && validationErrors.categoryDescription && (
+                    <div className="invalid-feedback">{validationErrors.categoryDescription}</div>
+                  )}
                   <small className="text-muted">Máximo 255 caracteres</small>
                 </div>
 

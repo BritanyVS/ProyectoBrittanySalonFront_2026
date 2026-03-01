@@ -23,7 +23,6 @@ export default function EditProductPage() {
         const data = await ProductService.getProductById(Number(productId));
         setProduct(data);
       } catch (error) {
-        console.error('Error cargando producto:', error);
         await AlertService.error('Error', 'No se pudo cargar el producto');
         router.push('/products');
       } finally {

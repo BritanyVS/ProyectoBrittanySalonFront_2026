@@ -4,9 +4,11 @@ import { useState, useEffect, FormEvent, ChangeEvent } from "react";
 import { AppointmentFormData, AppointmentCreateDto, AppointmentProductCreateDto } from "@/models/Appointment";
 import { Service } from "@/models/Service";
 import { Product } from "@/models/Product";
+import { Inventory } from "@/models/Inventory";
 import { AppointmentService } from "@/services/appointment.service";
 import { ServiceService } from "@/services/service.service";
 import { ProductService } from "@/services/product.service";
+import { InventoryService } from "@/services/inventory.service";
 import { AlertService } from '@/components/common/AlertService';
 import { useSearchParams, useRouter } from 'next/navigation';
 import 'bootstrap/dist/css/bootstrap.min.css';
@@ -41,6 +43,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
   const [originalAppointmentStatus, setOriginalAppointmentStatus] = useState<string | null>(null);
   
   const [products, setProducts] = useState<Product[]>([]);
+  const [inventories, setInventories] = useState<Inventory[]>([]);
   const [selectedProducts, setSelectedProducts] = useState<{ productId: number; quantity: number }[]>([]);
   
   const [errors, setErrors] = useState({
@@ -351,11 +354,14 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
 
   const loadProducts = async () => {
     try {
-      const data = await ProductService.getAllProducts(true);
-      setProducts(data);
+      const [productsData, inventoriesData] = await Promise.all([
+        ProductService.getAllProducts(true),
+        InventoryService.getAllActive()
+      ]);
+      setProducts(productsData);
+      setInventories(inventoriesData);
     } catch (error) {
-      console.error('Error al cargar productos:', error);
-      AlertService.error('No se pudieron cargar los productos');
+      AlertService.error('Error', 'No se pudieron cargar los productos');
     }
   };
 
@@ -417,6 +423,11 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     if (existingProduct) {
       setSelectedProducts(selectedProducts.filter(p => p.productId !== productId));
     } else {
+      const inventory = inventories.find(inv => inv.productId === productId);
+      if (!inventory || inventory.quantity <= 0) {
+        AlertService.error('Sin stock', 'Este producto no tiene stock disponible');
+        return;
+      }
       setSelectedProducts([...selectedProducts, { productId, quantity: 1 }]);
     }
   };
@@ -424,6 +435,15 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
   const updateProductQuantity = (productId: number, newQuantity: number) => {
     if (newQuantity < 1) {
       setSelectedProducts(selectedProducts.filter(p => p.productId !== productId));
+      return;
+    }
+    
+    const inventory = inventories.find(inv => inv.productId === productId);
+    if (inventory && newQuantity > inventory.quantity) {
+      AlertService.error(
+        'Stock insuficiente', 
+        `No hay suficiente stock del producto en tienda. Stock disponible: ${inventory.quantity}. Selecciona una cantidad menor.`
+      );
       return;
     }
     
@@ -841,11 +861,11 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
 
   return (
     <div className="container-fluid p-0" style={{ backgroundColor: '#f5ebe0', minHeight: '100vh', paddingTop: '80px', position: 'relative' }}>
-      {isEditMode && (
-        <button
-          type="button"
-          className="btn"
-          onClick={async () => {
+      <button
+        type="button"
+        className="btn"
+        onClick={async () => {
+          if (isEditMode) {
             const confirmed = await AlertService.confirm(
               '¿Volver atrás?',
               'Los cambios no guardados se perderán. ¿Estás seguro de que deseas volver?',
@@ -853,43 +873,37 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
               'Cancelar'
             );
             if (confirmed) {
-              const userStr = localStorage.getItem('user');
-              const user = userStr ? JSON.parse(userStr) : null;
-              const userRole = user?.role || 'CLIENT';
-              
-              if (userRole === 'EMPLOYEE') {
-                router.push('/appointment/list/employee');
-              } else {
-                router.push('/appointment/list/client');
-              }
+              router.push('/dashboard');
             }
-          }}
-          style={{
-            position: 'absolute',
-            top: '20px',
-            left: '20px',
-            backgroundColor: '#6c757d',
-            color: 'white',
-            padding: '10px 20px',
-            borderRadius: '8px',
-            fontSize: '0.95rem',
-            fontWeight: '500',
-            border: 'none',
-            transition: 'all 0.3s ease',
-            zIndex: 1000,
-            boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
-          }}
-          onMouseOver={(e) => {
-            e.currentTarget.style.backgroundColor = '#5a6268';
-          }}
-          onMouseOut={(e) => {
-            e.currentTarget.style.backgroundColor = '#6c757d';
-          }}
-        >
-          <i className="bi bi-arrow-left me-2"></i>
-          Volver
-        </button>
-      )}
+          } else {
+            router.push('/dashboard');
+          }
+        }}
+        style={{
+          position: 'fixed',
+          top: '90px',
+          right: '20px',
+          backgroundColor: '#6c757d',
+          color: 'white',
+          padding: '10px 20px',
+          borderRadius: '8px',
+          fontSize: '0.95rem',
+          fontWeight: '500',
+          border: 'none',
+          transition: 'all 0.3s ease',
+          zIndex: 1000,
+          boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
+        }}
+        onMouseOver={(e) => {
+          e.currentTarget.style.backgroundColor = '#5a6268';
+        }}
+        onMouseOut={(e) => {
+          e.currentTarget.style.backgroundColor = '#6c757d';
+        }}
+      >
+        <i className="bi bi-arrow-left me-2"></i>
+        Volver
+      </button>
       {loadingData ? (
         <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '60vh' }}>
           <div className="spinner-border" style={{ color: '#6b4423' }} role="status">
@@ -899,22 +913,8 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
       ) : (
       <div className="row g-0" style={{ alignItems: 'flex-start' }}>
       
-        <div className="col-lg-3 p-4">
+        <div className="col-lg-3 p-4" style={{ paddingTop: '80px' }}>
           <div className="sticky-top text-start" style={{ maxWidth: '400px', top: '100px', zIndex: 10 }}>
-            <div className="mb-3">
-              <span 
-                style={{ 
-                  borderLeft: '4px solid #6b4423',
-                  paddingLeft: '12px',
-                  fontSize: '12px',
-                  letterSpacing: '2px',
-                  color: '#6b4423',
-                  fontWeight: '500'
-                }}
-              >
-                {isEditMode ? 'EDITAR CITA' : 'RESERVA AHORA'}
-              </span>
-            </div>
             
             <h1 className="mb-3" style={{ 
               fontSize: '2.5rem', 
@@ -996,7 +996,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                   transition: 'width 0.3s ease'
                 }} />
                 
-                {/* 1*/}
                 <div className="d-flex flex-column align-items-center" style={{ flex: 1, zIndex: 2, cursor: 'pointer' }} onClick={() => goToStep(1)}>
                   <div style={{
                     width: '40px',
@@ -1025,7 +1024,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                   </small>
                 </div>
 
-                {/* 2*/}
                 <div className="d-flex flex-column align-items-center" style={{ flex: 1, zIndex: 2, cursor: 'pointer' }} onClick={() => goToStep(2)}>
                   <div style={{
                     width: '40px',
@@ -1054,7 +1052,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                   </small>
                 </div>
 
-                {/* 3*/}
                 <div className="d-flex flex-column align-items-center" style={{ flex: 1, zIndex: 2, cursor: 'pointer' }} onClick={() => goToStep(3)}>
                   <div style={{
                     width: '40px',
@@ -1083,7 +1080,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                   </small>
                 </div>
 
-                {/* 4*/}
                 <div className="d-flex flex-column align-items-center" style={{ flex: 1, zIndex: 2, cursor: 'pointer' }} onClick={() => goToStep(4)}>
                   <div style={{
                     width: '40px',
@@ -1680,20 +1676,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                       <i className="bi bi-check-circle-fill mb-3" style={{ fontSize: '3rem', color: '#6b4423' }}></i>
                       <h5 style={{ color: '#2c1810', fontWeight: '600' }}>No es necesario seleccionar largo de cabello</h5>
                       <p className="text-muted">Los servicios que seleccionaste no requieren especificar el largo del cabello.</p>
-                      <button
-                        type="button"
-                        onClick={nextStep}
-                        className="btn mt-3"
-                        style={{
-                          backgroundColor: '#6b4423',
-                          color: 'white',
-                          padding: '12px 30px',
-                          borderRadius: '8px',
-                          border: 'none'
-                        }}
-                      >
-                        Continuar al siguiente paso
-                      </button>
                     </div>
                   )}
                 </div>
@@ -1724,6 +1706,9 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                         const isSelected = productEntries.length > 0;
                         const selectedProduct = isSelected ? { productId: product.productId, quantity: totalQuantity } : null;
                         const isInactive = !product.isActive;
+                        const inventory = inventories.find(inv => inv.productId === product.productId);
+                        const availableStock = inventory?.quantity || 0;
+                        const hasStock = availableStock > 0;
                         return (
                           <div className="col-md-6" key={product.productId}>
                             <div 
@@ -1800,7 +1785,17 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                                             onChange={(e) => {
                                               if (!isInactive) {
                                                 const val = parseInt(e.target.value);
-                                                if (val >= 1) updateProductQuantity(product.productId!, val);
+                                                if (val >= 1) {
+                                                  const productInventory = inventories.find(inv => inv.productId === product.productId);
+                                                  if (productInventory && val > productInventory.quantity) {
+                                                    AlertService.error(
+                                                      'Stock insuficiente', 
+                                                      `No hay suficiente stock del producto en tienda. Stock disponible: ${productInventory.quantity}. Selecciona una cantidad menor.`
+                                                    );
+                                                    return;
+                                                  }
+                                                  updateProductQuantity(product.productId!, val);
+                                                }
                                               }
                                             }}
                                             disabled={isInactive}
@@ -1818,13 +1813,13 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                                           <button
                                             type="button"
                                             onClick={() => updateProductQuantity(product.productId!, selectedProduct!.quantity + 1)}
-                                            disabled={isInactive}
+                                            disabled={isInactive || (hasStock && selectedProduct!.quantity >= availableStock)}
                                             className="btn btn-sm px-2 py-0"
                                             style={{ 
-                                              color: isInactive ? '#ccc' : '#6b4423',
+                                              color: (isInactive || (hasStock && selectedProduct!.quantity >= availableStock)) ? '#ccc' : '#6b4423',
                                               border: 'none',
                                               fontSize: '1.2rem',
-                                              cursor: isInactive ? 'not-allowed' : 'pointer'
+                                              cursor: (isInactive || (hasStock && selectedProduct!.quantity >= availableStock)) ? 'not-allowed' : 'pointer'
                                             }}
                                           >
                                             +
@@ -1848,25 +1843,37 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
                                         </button>
                                       </div>
                                     ) : (
-                                      <button
-                                        type="button"
-                                        onClick={() => toggleProductSelection(product.productId!)}
-                                        disabled={isInactive}
-                                        className="btn btn-sm w-100 mt-2"
-                                        style={{
-                                        backgroundColor: isInactive ? '#ccc' : '#6b4423',
-                                        color: 'white',
-                                        fontSize: '0.85rem',
-                                        padding: '8px',
-                                        borderRadius: '6px',
-                                        border: 'none',
-                                        fontWeight: '500',
-                                        cursor: isInactive ? 'not-allowed' : 'pointer'
-                                      }}
-                                    >
-                                      <i className="bi bi-check-circle me-1"></i>
-                                      {isInactive ? 'No disponible' : 'Seleccionar'}
-                                    </button>
+                                      <div>
+                                        <button
+                                          type="button"
+                                          onClick={() => toggleProductSelection(product.productId!)}
+                                          disabled={isInactive || !hasStock}
+                                          className="btn btn-sm w-100 mt-2"
+                                          style={{
+                                            backgroundColor: (isInactive || !hasStock) ? '#ccc' : '#6b4423',
+                                            color: 'white',
+                                            fontSize: '0.85rem',
+                                            padding: '8px',
+                                            borderRadius: '6px',
+                                            border: 'none',
+                                            fontWeight: '500',
+                                            cursor: (isInactive || !hasStock) ? 'not-allowed' : 'pointer'
+                                          }}
+                                        >
+                                          <i className={`bi ${hasStock ? 'bi-check-circle' : 'bi-x-circle'} me-1`}></i>
+                                          {isInactive ? 'No disponible' : (hasStock ? 'Seleccionar' : 'Sin stock')}
+                                        </button>
+                                        {!isInactive && !hasStock && (
+                                          <small className="text-danger d-block text-center mt-1" style={{ fontSize: '0.75rem' }}>
+                                            Sin stock disponible
+                                          </small>
+                                        )}
+                                        {!isInactive && hasStock && (
+                                          <small className="text-muted d-block text-center mt-1" style={{ fontSize: '0.75rem' }}>
+                                            Stock: {availableStock}
+                                          </small>
+                                        )}
+                                      </div>
                                     )}
                                   </div>
                                 </div>

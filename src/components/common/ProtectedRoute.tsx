@@ -6,22 +6,12 @@ import { useAuth } from '@/hooks/useAuth';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
-  /**
-   * Roles permitidos para acceder a esta ruta.
-   * Si no se especifica, cualquier usuario autenticado puede acceder.
-   */
+  
   allowedRoles?: string[];
-  /** Ruta a la que redirigir si no está autenticado (por defecto /login) */
   redirectTo?: string;
 }
 
-/**
- * Componente de ruta protegida.
- * - Mientras se verifica la sesión muestra un spinner de carga.
- * - Si el usuario no está autenticado redirige a `redirectTo` (/login por defecto).
- * - Si se especifican `allowedRoles` y el rol del usuario no coincide,
- *   redirige al home de su rol.
- */
+
 export default function ProtectedRoute({
   children,
   allowedRoles,
@@ -39,12 +29,10 @@ export default function ProtectedRoute({
     }
 
     if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
-      // Redirigir al home según el rol del usuario
       router.replace(user.role === 'CLIENT' ? '/dashboard' : '/dashboard');
     }
   }, [isLoading, user, allowedRoles, redirectTo, router]);
 
-  // Mostrando spinner mientas se carga la sesión
   if (isLoading) {
     return (
       <div
@@ -57,11 +45,8 @@ export default function ProtectedRoute({
       </div>
     );
   }
-
-  // Si no hay usuario autenticado no renderizar nada (la redirección ya se lanzó)
   if (!user) return null;
 
-  // Si el rol no está permitido no renderizar nada (la redirección ya se lanzó)
   if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
     return null;
   }

@@ -91,7 +91,6 @@ export default function TopSellingProductsDonut() {
 
  return (
   <div style={{ display: "grid", gap: 16 }}>
-    {/* Donut grande */}
     <div style={{ width: "100%", minWidth: 0, height: 400 }}>
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
@@ -126,7 +125,6 @@ export default function TopSellingProductsDonut() {
       </ResponsiveContainer>
     </div>
 
-    {/* Lista abajo */}
     <div style={{ display: "grid", gap: 10, minWidth: 0 }}>
       {chartData.map((row, idx) => {
         const pct = total > 0 ? ((row.value / total) * 100).toFixed(1) : "0.0";
