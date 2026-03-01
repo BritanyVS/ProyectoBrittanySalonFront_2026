@@ -17,8 +17,8 @@ const COLORS = ["#6b4423", "#b06d3b", "#d4b5a0", "#2c1810", "#8b5a3c", "#c49a7a"
 
 type Row = {
   id: number;
-  name: string;   // nombre real
-  label: string;  // label único (evita conflictos si se repite el nombre)
+  name: string;   
+  label: string;  
   value: number;
 };
 
@@ -37,7 +37,7 @@ export default function TopSellingProductsDonut() {
 
         const res = await ReportService.getTopSellingProducts();
 
-        // Mapeo con los campos reales del backend (igual que el tuyo)
+        
         const mapped = (res as any[]).map((x: any) => ({
           productId: x.productId,
           productName: x.productName ?? x.name ?? "",
@@ -72,13 +72,12 @@ export default function TopSellingProductsDonut() {
         return {
           id: p.productId,
           name,
-          // label único para que si se repite el nombre no “choque”
           label: `${name} (#${p.productId})`,
           value: p.totalSold ?? 0,
         };
       });
 
-    // Opcional: ordenar desc para que lista y colores sean consistentes
+    
     rows.sort((a, b) => b.value - a.value);
 
     return rows;
@@ -167,7 +166,7 @@ export default function TopSellingProductsDonut() {
                 >
                   {row.name}
                 </div>
-                <div style={{ fontSize: 12, opacity: 0.7 }}>ID: {row.id}</div>
+                {/*<div style={{ fontSize: 12, opacity: 0.7 }}>ID: {row.id}</div>*/}
               </div>
             </div>
 

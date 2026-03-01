@@ -22,7 +22,7 @@ export default function DashboardCard({
         boxShadow: "0 10px 30px rgba(0,0,0,0.06)",
         overflow: "hidden",
 
-        // ✅ clave para que NO se estire en grids/flex layouts
+       
         alignSelf: "start",
         height: "fit-content",
       }}

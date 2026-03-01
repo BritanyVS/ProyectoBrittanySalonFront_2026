@@ -46,15 +46,15 @@ type Row = {
   totalMinutes: number;
 };
 
-// 👇 helper: limita + divide en 2 líneas (sin rotación)
+
 function wrapLabel(input: string, maxLen = 18) {
   const s = (input ?? "").trim();
   if (!s) return ["(Sin nombre)"];
 
-  // recorta para que no sea infinito
+ 
   const trimmed = s.length > maxLen * 2 + 3 ? s.slice(0, maxLen * 2 + 3) + "…" : s;
 
-  // intenta cortar por espacio
+  
   if (trimmed.length <= maxLen) return [trimmed];
 
   const cut = trimmed.lastIndexOf(" ", maxLen);
@@ -63,13 +63,13 @@ function wrapLabel(input: string, maxLen = 18) {
   const line1 = trimmed.slice(0, i).trim();
   const line2 = trimmed.slice(i).trim();
 
-  // si la segunda línea aún está larga, trunca
+  
   const line2Final = line2.length > maxLen ? line2.slice(0, maxLen - 1) + "…" : line2;
 
   return [line1, line2Final].filter(Boolean);
 }
 
-// 👇 tick personalizado para XAxis con <tspan> (2 líneas) y tooltip nativo
+
 function renderServiceTick(props: any) {
   const { x, y, payload } = props;
   const name: string = payload?.value ?? "";
