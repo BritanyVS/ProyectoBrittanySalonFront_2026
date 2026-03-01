@@ -77,7 +77,7 @@ export class ClientService {
             if (photoFile) {
                 formData.append('image', photoFile);
             }
-            const response = await apiFetch(`${API_BASE_URL}/clients`, {
+            const response = await apiFetch(`${API_BASE_URL}/clients/register`, {
                 method: 'POST',
                 headers: {
                 },

@@ -163,8 +163,12 @@ function LoginContent() {
               )}
             </button>
           </div>
-          <div className="mb-4 text-end">
-            <a href="/forgot-password" className="text-decoration-none text-primary" style={{ fontSize: '0.95em' }}>
+          <div className="mb-4 d-flex justify-content-between">
+            <a href="/auth/register" className="text-decoration-none" style={{ fontSize: '0.95em', color: 'var(--primary-brown)' }}>
+              Crear cuenta
+            </a>
+      
+            <a href="/forgot-password" className="text-decoration-none" style={{ fontSize: '0.95em', color: '#4A3D32' }}>
               ¿Olvidaste tu contraseña?
             </a>
           </div>
