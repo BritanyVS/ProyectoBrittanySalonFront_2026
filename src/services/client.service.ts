@@ -203,8 +203,6 @@ export class ClientService {
                 }
             );
 
-            console.log(`Respuesta del servidor: ${response.status} ${response.statusText}`);
-
             if (!response.ok) {
                 const text = await response.text();
                 console.error(` Error en respuesta:`, text);

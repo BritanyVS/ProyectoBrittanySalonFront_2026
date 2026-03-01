@@ -78,7 +78,7 @@ export class PaymentService {
 
   static async createPayment(payment: PaymentCreateDto): Promise<Payment> {
     try {
-      console.log('Enviando pago:', JSON.stringify(payment));
+      // console.log('Enviando pago:', JSON.stringify(payment));
       
       const response = await apiFetch(`${API_BASE_URL}/payments`, {
         method: 'POST',
@@ -88,13 +88,13 @@ export class PaymentService {
         body: JSON.stringify(payment),
       });
       
-      console.log('Status response:', response.status);
+      // console.log('Status response:', response.status);
       
       if (!response.ok) {
         let errorMessage = 'Error al crear pago';
         try {
           const errorText = await response.text();
-          console.log('Error response body:', errorText);
+          // console.log('Error response body:', errorText);
           
           if (errorText.trim().startsWith('{')) {
             const error = JSON.parse(errorText);

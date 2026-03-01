@@ -199,7 +199,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     try {
       setLoadingData(true);
       const appointment = await AppointmentService.getAppointmentById(appointmentId);
-      console.log('Datos de cita cargados:', appointment);
+      // console.log('Datos de cita cargados:', appointment);
 
       setOriginalAppointmentStatus(appointment.appointmentStatus || null);
 
@@ -540,7 +540,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
         const serviceIds = selectedServices.map(s => s.serviceId!);
         const excludeAppointmentId = isEditMode && editId ? parseInt(editId) : undefined;
         
-        console.log('Verificando disponibilidad antes de avanzar al paso 2...');
+        // console.log('Verificando disponibilidad antes de avanzar al paso 2...');
         const result = await AppointmentService.checkTimeSlotAvailability(
           formatLocalDateTime(appointmentDateTime),
           formatLocalDateTime(endDateTime),
