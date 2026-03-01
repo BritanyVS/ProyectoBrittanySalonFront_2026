@@ -7,11 +7,13 @@ import ProtectedRoute from '@/components/common/ProtectedRoute';
 import { ServiceService } from '@/services/service.service';
 import { Service } from '@/models/Service';
 import { useAuth } from '@/hooks/useAuth';
+import { useRouter } from "next/navigation";
 import useReviews from '@/hooks/useReviews';
 import ReviewsForm from '@/components/reviews/ReviewsForm';
 import ReviewCard from '@/components/ui/ReviewCard';
 
 export default function DashboardPage() {
+  const router = useRouter();
   const [featuredServices, setFeaturedServices] = useState<Service[]>([]);
   const [currentSlide, setCurrentSlide] = useState(0);
   const { user } = useAuth();
@@ -53,10 +55,44 @@ export default function DashboardPage() {
     setCurrentSlide((prev) => (prev - 1 + featuredServices.length) % featuredServices.length);
   };
 
+   const handleViewServices = () => {
+    // Sin sesión (no debería pasar por ProtectedRoute, pero por seguridad)
+    if (!user) {
+      router.push("/services/clients");
+      return;
+    }
+
+    // Cliente: vista solo lectura
+    if (user.role === "CLIENT") {
+      router.push("/services/clients");
+      return;
+    }
+
+    // Empleado/Admin: vista administración
+    router.push("/services");
+  };
+
+  const handleReserveNow = () => {
+    // Si es cliente, puede reservar
+    if (user?.role === "CLIENT") {
+      router.push("/appointment/create");
+      return;
+    }
+
+    // Sin sesión o no cliente: lo mandamos a ver servicios públicos
+    router.push("/services/clients");
+  };
+
   const handleReserveService = (serviceId: number) => {
-    // Guardar el servicio en localStorage para pre-seleccionarlo
-    localStorage.setItem('preselectedService', serviceId.toString());
-    window.location.href = '/appointment/create';
+    localStorage.setItem("preselectedService", serviceId.toString());
+
+    // si quieres obligar que sea client:
+    if (user?.role !== "CLIENT") {
+      router.push("/services/clients");
+      return;
+    }
+
+    router.push("/appointment/create");
   };
 
   return (
@@ -78,8 +114,19 @@ export default function DashboardPage() {
                 belleza y cuidado personal.
               </p>
               <div className="d-flex gap-3 flex-wrap mt-4">
-                <button className="btn-hero btn-hero-primary">Reserva Ahora</button>
-                <button className="btn-hero btn-hero-secondary">Ver Servicios</button>
+                {user?.role === "CLIENT" ? (
+                  <button className="btn-hero btn-hero-primary" onClick={() => router.push("/appointment/create")}>
+                    Reserva Ahora
+                  </button>
+                ) : (
+                  <button className="btn-hero btn-hero-primary" onClick={() => router.push("/dashboard/reports")}>
+                    Ver reportes
+                  </button>
+                )}
+
+                <button className="btn-hero btn-hero-secondary" onClick={handleViewServices}>
+                  Ver Servicios
+                </button>
               </div>
             </div>
           </div>

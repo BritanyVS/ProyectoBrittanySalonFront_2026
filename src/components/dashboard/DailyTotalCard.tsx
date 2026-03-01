@@ -40,7 +40,7 @@ export default function DailyTotalCard() {
 
       const res = await ReportService.getDailyTotal(picked || undefined);
 
-      // defensivo
+    
       const mapped: DailyTotal = {
         date: res.date,
         totalPayments: Number((res as any).totalPayments ?? 0),
@@ -49,7 +49,6 @@ export default function DailyTotalCard() {
 
       setData(mapped);
     } catch (e: any) {
-      // OJO: si el backend devuelve 404 cuando no hay pagos, acá caerá.
       const msg =
         e instanceof HttpError
           ? e.message
@@ -116,9 +115,6 @@ export default function DailyTotalCard() {
       {error && (
         <div style={{ padding: 8 }}>
           <div style={{ color: "crimson", fontWeight: 800 }}>{error}</div>
-          <div style={{ fontSize: 12, opacity: 0.75 }}>
-            Si no hay pagos en esa fecha, es normal que el backend responda “No hay pagos registrados”.
-          </div>
         </div>
       )}
 

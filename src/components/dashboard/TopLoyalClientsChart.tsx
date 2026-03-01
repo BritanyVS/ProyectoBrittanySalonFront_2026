@@ -66,8 +66,7 @@ export default function TopLoyalClientsChart() {
       return {
         clientId: c.clientId,
         name,
-        // label lo hacemos único por ID para evitar que el eje Y “colapse” duplicados
-        label: `${name} (#${c.clientId})`,
+        label: `${name}`, //(#${c.clientId})`,
         citas: c.completedAppointments ?? 0,
       };
     });
@@ -164,7 +163,7 @@ export default function TopLoyalClientsChart() {
                 >
                   {row.name}
                 </div>
-                <div style={{ fontSize: 12, opacity: 0.7 }}>ID: {row.clientId}</div>
+                {/*<div style={{ fontSize: 12, opacity: 0.7 }}>ID: {row.clientId}</div>*/}
               </div>
             </div>
 
