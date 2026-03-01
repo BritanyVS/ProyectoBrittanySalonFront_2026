@@ -251,7 +251,7 @@ export default function ClientForm({
                                 }`}
                         >
                             <h3 className="mb-0">
-                                {mode === 'edit' ? 'Editar Cliente' : 'Crear Cliente'}
+                                {mode === 'edit' ? 'Editar Cliente' : 'Registrar Cliente'}
                              </h3>
                         </div>
 
@@ -342,7 +342,7 @@ export default function ClientForm({
                                     {loading
                                         ? 'Procesando...'
                                         : mode === 'create'
-                                            ? 'Crear Cliente'
+                                            ? 'Registrar Cliente'
                                             : 'Actualizar Cliente'}
                                 </button>
                             </form>
