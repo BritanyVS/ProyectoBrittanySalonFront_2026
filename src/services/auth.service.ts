@@ -83,4 +83,40 @@ export class AuthService {
     });
     // No lanzamos error — el cliente limpia estado de todas formas
   }
+
+  /**
+   * POST /api/auth/forgot-password  (BFF)
+   * Verifica que el correo exista en la base de datos y envia un codigo de recuperacion.
+   * Lanza AuthError si el correo no esta registrado.
+   */
+  static async sendResetCode(email: string): Promise<void> {
+    const response = await fetch('/api/auth/forgot-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+
+    if (!response.ok) {
+      const message = await parseErrorMessage(response);
+      throw new AuthError(message, response.status);
+    }
+  }
+
+  /**
+   * POST /api/auth/reset-password  (BFF)
+   * Valida el codigo recibido por correo y actualiza la contrasena del usuario.
+   * Lanza AuthError si el codigo es invalido o ha expirado.
+   */
+  static async resetPassword(email: string, code: string, newPassword: string): Promise<void> {
+    const response = await fetch('/api/auth/reset-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, code, newPassword }),
+    });
+
+    if (!response.ok) {
+      const message = await parseErrorMessage(response);
+      throw new AuthError(message, response.status);
+    }
+  }
 }
