@@ -158,7 +158,7 @@ export default function DailyPaymentsTable() {
                     <td style={{ fontWeight: 800 }}>{p.paymentId}</td>
                     <td>
                       <div style={{ fontWeight: 800, color: "#2c1810" }}>{p.clientName}</div>
-                      <div style={{ fontSize: 12, opacity: 0.7 }}>ID: {p.clientId}</div>
+                      {/*<div style={{ fontSize: 12, opacity: 0.7 }}>ID: {p.clientId}</div>*/}
                     </td>
                     <td style={{ fontWeight: 900, color: "#6b4423" }}>
                       {formatCRC(Number(p.amount) || 0)}
