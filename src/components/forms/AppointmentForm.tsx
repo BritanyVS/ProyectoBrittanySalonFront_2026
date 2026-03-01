@@ -199,7 +199,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     try {
       setLoadingData(true);
       const appointment = await AppointmentService.getAppointmentById(appointmentId);
-      // console.log('Datos de cita cargados:', appointment);
 
       setOriginalAppointmentStatus(appointment.appointmentStatus || null);
 
@@ -540,7 +539,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
         const serviceIds = selectedServices.map(s => s.serviceId!);
         const excludeAppointmentId = isEditMode && editId ? parseInt(editId) : undefined;
         
-        // console.log('Verificando disponibilidad antes de avanzar al paso 2...');
         const result = await AppointmentService.checkTimeSlotAvailability(
           formatLocalDateTime(appointmentDateTime),
           formatLocalDateTime(endDateTime),
@@ -569,7 +567,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
       return;
     }
     if (currentStep === 3) {
-      console.log('Validando disponibilidad antes de mostrar resumen (paso 4)...');
       
       if (!formData.date || !formData.time || selectedServices.length === 0) {
         console.warn('Faltan datos para validar');
@@ -585,7 +582,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
         const serviceIds = selectedServices.map(s => s.serviceId!);
         const excludeAppointmentId = isEditMode && editId ? parseInt(editId) : undefined;
         
-        console.log('Verificando disponibilidad...');
         const result = await AppointmentService.checkTimeSlotAvailability(
           formatLocalDateTime(appointmentDateTime),
           formatLocalDateTime(endDateTime),
@@ -593,7 +589,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
           excludeAppointmentId
         );
         
-        console.log('Resultado validación:', result);
+
         
         if (!result.available && result.conflicts) {
           const conflictList = result.conflicts.map(c => c.serviceName).join(', ');
@@ -602,12 +598,12 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
           AlertService.error(
             `Los siguientes servicios no están disponibles en el horario seleccionado: ${conflictList}. Por favor elige otro horario o servicios diferentes.`
           );
-          console.log('🔙 Devolviendo al paso 1');
+
           setCurrentStep(1);
           return;
         }
         
-        console.log('Sin conflictos, mostrando paso 4');
+
         setValidatingNextStep(false);
       } catch (error) {
         console.error('Error al validar:', error);
@@ -618,7 +614,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
     }
     
     if (currentStep < totalSteps) {
-      console.log(`Avanzando del paso ${currentStep} al paso ${currentStep + 1}`);
+
       setCurrentStep(currentStep + 1);
     }
   };
@@ -671,7 +667,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
       if (currentStep === 2 && step >= 3 && !validateStep2()) return;
       
       if (step === 4) {
-        console.log(' Intentando ir al paso 4 desde paso', currentStep);
+    
         
         if (!formData.date || !formData.time || selectedServices.length === 0) {
           console.warn('Faltan datos para validar');
@@ -686,7 +682,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
           const serviceIds = selectedServices.map(s => s.serviceId!);
           const excludeAppointmentId = isEditMode && editId ? parseInt(editId) : undefined;
           
-          console.log('Verificando disponibilidad para ir a paso 4...');
+
           const result = await AppointmentService.checkTimeSlotAvailability(
             formatLocalDateTime(appointmentDateTime),
             formatLocalDateTime(endDateTime),
@@ -694,7 +690,7 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
             excludeAppointmentId
           );
           
-          console.log('Resultado:', result);
+  
           
           if (!result.available && result.conflicts) {
             const conflictList = result.conflicts.map(c => c.serviceName).join(', ');
@@ -702,11 +698,11 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
             AlertService.error(
               `Los siguientes servicios no están disponibles en el horario seleccionado: ${conflictList}. Por favor elige otro horario o servicios diferentes.`
             );
-            console.log(' Devolviendo al paso 1');
+
             setCurrentStep(1);
             return;
           }
-          console.log('Sin conflictos, navegando a paso 4');
+
         } catch (error) {
           console.error('Error al validar:', error);
           AlertService.error('Error al validar disponibilidad. Intenta nuevamente.');
@@ -767,8 +763,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
       const appointmentDateTime = new Date(`${formData.date}T${formData.time}:00`);
       const totalDurationMinutes = getTotalDuration();
       const endDateTime = new Date(appointmentDateTime.getTime() + totalDurationMinutes * 60000);
-
-      console.log('Validación final de disponibilidad antes de crear/actualizar...');
       const serviceIds = selectedServices.map(s => s.serviceId!);
       const excludeAppointmentId = isEditMode && editId ? parseInt(editId) : undefined;
       
@@ -790,7 +784,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
         return;
       }
 
-      console.log('Horario confirmado disponible. Procediendo a crear/actualizar cita...');
 
       const productsForBackend: any[] = selectedProducts.map(item => ({
         ProductId: item.productId,
@@ -821,8 +814,6 @@ export default function AppointmentForm({ onSuccess }: AppointmentFormProps) {
         HairLengthOption: dto.hairLengthOption,
         TotalCost: totalCost
       };
-
-      console.log('DTO con PascalCase completo:', JSON.stringify(dtoPascalCase, null, 2));
 
       if (isEditMode && editId) {
         await AppointmentService.updateAppointment(parseInt(editId), dtoPascalCase);

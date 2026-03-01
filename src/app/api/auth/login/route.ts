@@ -17,7 +17,6 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
 
-    console.log('[BFF /api/auth/login] Llamando a:', `${BACKEND_URL}/Authentication/login`);
 
     let backendRes: Response;
     try {
@@ -34,11 +33,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    console.log('[BFF /api/auth/login] Respuesta del backend:', backendRes.status);
-
     const text = await backendRes.text();
-    console.log('[BFF /api/auth/login] Body del backend:', text);
-
     let data: Record<string, unknown>;
     try {
       data = JSON.parse(text);

@@ -37,7 +37,6 @@ export default function DeactivatedPaymentsPage() {
     try {
       setLoading(true);
       const data = await PaymentService.getPaymentsByStatus(false);
-      console.log('Pagos desactivados:', data);
       setPayments(data);
     } catch (err) {
       setError('Error al cargar los pagos desactivados');

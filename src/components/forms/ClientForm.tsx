@@ -208,8 +208,6 @@ export default function ClientForm({
                     updateData.currentPassword = formData.currentPassword;
                 }
 
-                console.log('updateData final:', JSON.stringify(updateData));
-
                 await ClientService.updateClient(
                     formData.id!,
                     updateData,

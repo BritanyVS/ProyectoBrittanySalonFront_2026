@@ -57,32 +57,23 @@ export default function ProfilePage() {
 
   const loadUserProfile = () => {
     try {
-      console.log('=== CARGANDO PERFIL ===');
       
       const token = localStorage.getItem('token');
       const userStr = localStorage.getItem('user');
 
-      console.log('Token existe:', !!token);
-      console.log('Token valor:', token);
-      console.log('User existe:', !!userStr);
-      console.log('User string:', userStr);
-
       if (!userStr || userStr === 'null' || userStr === 'undefined') {
-        console.log('Error no exixte el usuario ');
         router.push('/login');
         return;
       }
 
       const userData = JSON.parse(userStr);
-      console.log('User data parsed:', userData);
       
       if (!userData.id || !userData.name || !userData.email) {
-        console.log('Datos de usuario incompletos');
         router.push('/login');
         return;
       }
       
-      console.log('Perfil cargado exitosamente');
+
       setUser(userData);
       setEditedName(userData.name);
       setEditedEmail(userData.email);

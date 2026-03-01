@@ -39,8 +39,6 @@ export default function EmployeeAppointmentPage() {
     try {
       setLoading(true);
       const data = await AppointmentService.getAllAppointments();
-      console.log('Citas cargadas:', data);
-      console.log('Primera cita completa:', data[0]);
 
       const mappedData = data.map(apt => {
         const clientName =
@@ -49,8 +47,6 @@ export default function EmployeeAppointmentPage() {
           (apt.client as any)?.Name ||
           (apt as any).clientName ||
           'Cliente sin nombre';
-
-        console.log('Cita:', apt.appointmentId, 'Cliente:', clientName, 'Objeto client:', apt.client);
 
         return {
           appointmentId: apt.appointmentId,
