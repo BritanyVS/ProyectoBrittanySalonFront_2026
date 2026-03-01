@@ -57,7 +57,7 @@ export default function ForgotPasswordPage() {
       <div className="login-glass-card">
         <div className="text-center mb-4">
           <h1 className="login-title">Brittany Salon</h1>
-          <p className="login-subtitle">Recuperacion de contrasena</p>
+          <p className="login-subtitle">Recuperacion de contraseña</p>
         </div>
 
         {error && (
@@ -82,7 +82,7 @@ export default function ForgotPasswordPage() {
         {!success && (
           <form onSubmit={handleSubmit}>
             <p className="text-muted mb-3" style={{ fontSize: '0.9rem' }}>
-              Ingresa el correo electronico asociado a tu cuenta y te enviaremos un codigo para restablecer tu contrasena.
+              Ingresa el correo electronico asociado a tu cuenta y te enviaremos un codigo para restablecer tu contraseña.
             </p>
             <div className="mb-4">
               <input

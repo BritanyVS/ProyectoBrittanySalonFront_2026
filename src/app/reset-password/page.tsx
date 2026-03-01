@@ -68,7 +68,7 @@ function PasswordToggleButton({
         alignItems: 'center',
       }}
       tabIndex={-1}
-      aria-label={visible ? 'Ocultar contrasena' : 'Mostrar contrasena'}
+      aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
     >
       {visible ? <EyeOpen /> : <EyeClosed />}
     </button>
@@ -96,7 +96,7 @@ function ResetPasswordContent() {
           <h1 className="login-title mb-3">Brittany Salon</h1>
           <p className="text-muted mb-4">Enlace invalido. Por favor solicita un nuevo codigo de recuperacion.</p>
           <a href="/forgot-password" className="btn btn-login-modern">
-            Recuperar contrasena
+            Recuperar contraseña
           </a>
         </div>
       </div>
@@ -112,15 +112,15 @@ function ResetPasswordContent() {
       return;
     }
     if (!newPassword) {
-      setError('Ingresa tu nueva contrasena.');
+      setError('Ingresa tu nueva contraseña.');
       return;
     }
     if (newPassword.length < 8) {
-      setError('La contrasena debe tener al menos 8 caracteres.');
+      setError('La contraseña debe tener al menos 8 caracteres.');
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError('Las contrasenas no coinciden.');
+      setError('Las contraseñas no coinciden.');
       return;
     }
 
@@ -143,7 +143,7 @@ function ResetPasswordContent() {
       <div className="login-glass-card">
         <div className="text-center mb-4">
           <h1 className="login-title">Brittany Salon</h1>
-          <p className="login-subtitle">Nueva contrasena</p>
+          <p className="login-subtitle">Nueva contraseña</p>
         </div>
 
         {error && (
@@ -161,14 +161,14 @@ function ResetPasswordContent() {
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16" className="shrink-0">
               <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>
             </svg>
-            <span>Contrasena actualizada. Redirigiendo al inicio de sesion...</span>
+            <span>Contraseña actualizada. Redirigiendo al inicio de sesion...</span>
           </div>
         )}
 
         {!success && (
           <form onSubmit={handleSubmit}>
             <p className="text-muted mb-3" style={{ fontSize: '0.9rem' }}>
-              Se envio un codigo a <strong>{email}</strong>. Ingrésalo junto a tu nueva contrasena.
+              Se envio un codigo a <strong>{email}</strong>. Ingrésalo junto a tu nueva contraseña.
             </p>
 
             <div className="mb-3">
@@ -190,7 +190,7 @@ function ResetPasswordContent() {
               <input
                 type={showNew ? 'text' : 'password'}
                 className="form-control login-input"
-                placeholder="Nueva contrasena"
+                placeholder="Nueva contraseña"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 disabled={loading}
@@ -204,7 +204,7 @@ function ResetPasswordContent() {
               <input
                 type={showConfirm ? 'text' : 'password'}
                 className="form-control login-input"
-                placeholder="Confirmar nueva contrasena"
+                placeholder="Confirmar nueva contraseña"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 disabled={loading}
@@ -219,7 +219,7 @@ function ResetPasswordContent() {
               className="btn btn-login-modern w-100 mb-3"
               disabled={loading}
             >
-              {loading ? 'Actualizando...' : 'Actualizar contrasena'}
+              {loading ? 'Actualizando...' : 'Actualizar contraseña'}
             </button>
 
             <div className="text-center">

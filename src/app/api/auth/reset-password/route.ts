@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    return NextResponse.json({ message: 'Contrasena actualizada correctamente.' }, { status: 200 });
+    return NextResponse.json({ message: 'Contraseña actualizada correctamente.' }, { status: 200 });
   } catch {
     return NextResponse.json({ message: 'Error interno del servidor.' }, { status: 500 });
   }

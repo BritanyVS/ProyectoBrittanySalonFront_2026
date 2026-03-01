@@ -115,20 +115,24 @@ export default function DashboardPage() {
                 belleza y cuidado personal.
               </p>
               <div className="d-flex gap-3 flex-wrap mt-4">
-                {user?.role === "CLIENT" ? (
-                  <button className="btn-hero btn-hero-primary" onClick={() => router.push("/appointment/create")}>
-                    Reserva Ahora
-                  </button>
-                ) : (
-                  <button className="btn-hero btn-hero-primary" onClick={() => router.push("/dashboard/reports")}>
-                    Ver reportes
-                  </button>
-                )}
+  {!user ? (
+    <button className="btn-hero btn-hero-primary" onClick={handleReserveNow}>
+      Reserva Ahora
+    </button>
+  ) : user.role === "CLIENT" ? (
+    <button className="btn-hero btn-hero-primary" onClick={handleReserveNow}>
+      Reserva Ahora
+    </button>
+  ) : (
+    <button className="btn-hero btn-hero-primary" onClick={handleReserveNow}>
+      Ver reportes
+    </button>
+  )}
 
-                <button className="btn-hero btn-hero-secondary" onClick={handleViewServices}>
-                  Ver Servicios
-                </button>
-              </div>
+  <button className="btn-hero btn-hero-secondary" onClick={handleViewServices}>
+    Ver Servicios
+  </button>
+</div>
             </div>
           </div>
         </div>
@@ -382,7 +386,7 @@ export default function DashboardPage() {
         <div className="container">
 
           <div className="text-center mb-5">
-            <div className="section-label">TESTIMONIOS</div>
+            <div className="section-label">RESEÑAS</div>
             <h2 className="section-title">Que Piensan Nuestros Clientes</h2>
             <p className="section-description mx-auto">
               La satisfaccion de nuestros clientes es nuestra mayor recompensa
@@ -390,21 +394,23 @@ export default function DashboardPage() {
           </div>
 
           {user?.role === 'CLIENT' && (
-            <div className="row justify-content-center mb-5">
-              <div className="col-12 col-md-8 col-lg-6">
-                <div className="card shadow-sm border-0 p-4" style={{ borderRadius: '16px', background: '#fff8f0' }}>
-                  <h4 className="mb-3" style={{ color: '#6b4423' }}>Deja tu resena</h4>
-                  <ReviewsForm createReview={createReview} />
-                </div>
+          <div className="row justify-content-center mb-5">
+            <div className="col-12 col-md-8 col-lg-6">
+              <div
+                className="card shadow-sm border-0 p-4"
+                style={{ borderRadius: '16px', background: '#fff8f0' }}
+              >
+                <ReviewsForm createReview={createReview} />
               </div>
             </div>
-          )}
+          </div>
+        )}
 
           <div className="row g-5">
             {reviews.length === 0 && (
               <div className="col-12 text-center py-4" style={{ color: '#aaa' }}>
                 <i className="bi bi-chat-left-text" style={{ fontSize: 32, display: 'block', marginBottom: 8 }}></i>
-                Aun no hay resenas.
+                Aun no hay reseñas.
               </div>
             )}
             {reviews.map(r => (
