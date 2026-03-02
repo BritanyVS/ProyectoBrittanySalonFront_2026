@@ -228,7 +228,7 @@ export default function TopServicesChart() {
         </div>
 
         <div style={{ fontSize: 12, opacity: 0.75, textAlign: "right" }}>
-          Barras: citas completadas · Línea: ingresos · Tooltip incluye minutos
+          Barras: citas completadas · Línea: ingresos
         </div>
       </div>
 
