@@ -105,7 +105,7 @@ export default function ClientServicesPage() {
           <div>
             <h1 className="mb-1">Servicios</h1>
             <p className="mb-0 text-muted">
-              Explora los servicios disponibles (solo lectura).
+              Explora los servicios disponibles.
             </p>
           </div>
 
