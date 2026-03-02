@@ -62,6 +62,10 @@ export async function apiFetch(
 
   if (response.status !== 401) return response;
 
+ 
+  const hadToken = typeof window !== 'undefined' && !!localStorage.getItem('token');
+  if (!hadToken) return response;
+
   const newToken = await attemptTokenRefresh();
 
   if (!newToken) {
