@@ -12,7 +12,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 
 export default function ClientAppointmentsPage() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [showDetailModal, setShowDetailModal] = useState(false);
@@ -22,20 +22,20 @@ export default function ClientAppointmentsPage() {
   const [filterDate, setFilterDate] = useState<string>('');
 
   useEffect(() => {
+    if (isLoading) return;
+
     if (!user) {
-      AlertService.error('Error', 'Debes estar autenticado');
       router.push('/login');
       return;
     }
 
     if (user.specialty) {
-      AlertService.error('Acceso denegado', 'Esta página es solo para clientes');
       router.push('/dashboard');
       return;
     }
 
     loadAppointments();
-  }, [user, router]);
+  }, [user, isLoading, router]);
 
   const loadAppointments = async () => {
     if (!user?.id) return;
