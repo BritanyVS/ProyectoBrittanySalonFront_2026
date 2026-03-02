@@ -40,10 +40,23 @@ export default function ClientForm({
 
     useEffect(() => {
         if (mode === 'edit' && initialData) {
+            const cleanEmail = (email: string) => {
+                const cleaned = email.replace(/[^a-zA-Z0-9@._+-]/g, '');
+                if (cleaned !== email) {
+                    setTimeout(() => {
+                        AlertService.warning(
+                            'Email corregido',
+                            'Se eliminaron caracteres no válidos del email. Por favor verifíquelo antes de guardar.'
+                        );
+                    }, 500);
+                }
+                return cleaned;
+            };
+            
             setFormData({
                 id: initialData.clientId,
                 name: initialData.name,
-                email: initialData.email,
+                email: cleanEmail(initialData.email),
                 phone: initialData.phone || '',
                 password: '',
                 currentPassword: '',
@@ -56,6 +69,11 @@ export default function ClientForm({
         }
     }, [mode, initialData]);
 
+
+    const validateName = (name: string): boolean => {
+        const nameRegex = /^[a-zA-Z\u00C0-\u00FF\s]+$/;
+        return nameRegex.test(name);
+    };
 
     const validateEmail = (email: string) =>
         /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -91,8 +109,25 @@ export default function ClientForm({
             return false;
         }
 
+        if (!validateName(formData.name)) {
+            AlertService.warning(
+                'Nombre inválido',
+                'El nombre solo debe contener letras y espacios'
+            );
+            return false;
+        }
+
         if (!formData.email.trim()) {
             AlertService.warning('Campo requerido', 'Ingrese el email');
+            return false;
+        }
+
+        const emailValidChars = /^[a-zA-Z0-9@._+-]+$/;
+        if (!emailValidChars.test(formData.email)) {
+            AlertService.warning(
+                'Email inválido',
+                'El email contiene caracteres no permitidos. Solo se permiten letras, números y los caracteres @ . - _ +'
+            );
             return false;
         }
 
@@ -135,7 +170,97 @@ export default function ClientForm({
 
     const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
+        
+        if (name === 'name') {
+            const nameRegex = /^[a-zA-Z\u00C0-\u00FF\s]*$/;
+            if (!nameRegex.test(value)) {
+                return; 
+            }
+        }
+        
+        if (name === 'email') {
+            const cleanValue = value.replace(/[^a-zA-Z0-9@._+-]/g, '');
+            if (cleanValue !== value) {
+                setFormData(prev => ({ ...prev, [name]: cleanValue }));
+                return;
+            }
+            if (value.length > 100) {
+                return;
+            }
+        }
+        
+        if (name === 'phone') {
+            const phoneRegex = /^\d*$/;
+            if (!phoneRegex.test(value)) {
+                return; 
+            }
+            if (value.length > 8) {
+                return;
+            }
+        }
+        
         setFormData(prev => ({ ...prev, [name]: value }));
+    };
+
+    const handleInput = (e: React.FormEvent<HTMLInputElement>) => {
+        const target = e.currentTarget;
+        if (target.name === 'email') {
+            const cleanValue = target.value.replace(/[^a-zA-Z0-9@._+-]/g, '');
+            if (cleanValue !== target.value) {
+                target.value = cleanValue;
+                setFormData(prev => ({ ...prev, email: cleanValue }));
+            }
+        }
+    };
+
+    const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+        const { name } = e.currentTarget;
+        const pastedText = e.clipboardData.getData('text');
+        
+        if (name === 'email') {
+            e.preventDefault();
+            const cleanedEmail = pastedText.replace(/[^a-zA-Z0-9@._+-]/g, '');
+            
+            if (cleanedEmail !== pastedText) {
+                AlertService.warning(
+                    'Caracteres no válidos removidos',
+                    'Se eliminaron caracteres no permitidos del texto pegado'
+                );
+            }
+            
+            const currentValue = formData.email;
+            const input = e.currentTarget;
+            const start = input.selectionStart || 0;
+            const end = input.selectionEnd || 0;
+            const newValue = currentValue.substring(0, start) + cleanedEmail + currentValue.substring(end);
+            
+            setFormData(prev => ({ ...prev, email: newValue.substring(0, 100) }));
+            return;
+        }
+        
+        if (name === 'name') {
+            const nameRegex = /^[a-zA-Z\u00C0-\u00FF\s]*$/;
+            if (!nameRegex.test(pastedText)) {
+                e.preventDefault();
+                AlertService.warning(
+                    'Caracteres no válidos',
+                    'El nombre solo puede contener letras y espacios'
+                );
+                return;
+            }
+        }
+        
+        if (name === 'phone') {
+            const phoneRegex = /^\d*$/;
+            if (!phoneRegex.test(pastedText) || pastedText.length > 8) {
+                e.preventDefault();
+                AlertService.warning(
+                    'Caracteres no válidos',
+                    'El teléfono solo puede contener números (máximo 8 dígitos)'
+                );
+                return;
+            }
+        }
     };
 
     const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -168,13 +293,17 @@ export default function ClientForm({
 
         if (!validateForm()) return;
 
+        const cleanEmail = (email: string): string => {
+            return email.replace(/[^a-zA-Z0-9@._+-]/g, '');
+        };
+
         setLoading(true);
 
         try {
             if (mode === 'create') {
                 const createData: CreateClientRequest = {
-                    name: formData.name,
-                    email: formData.email,
+                    name: formData.name.trim(),
+                    email: cleanEmail(formData.email.trim().toLowerCase()),
                     phone: formData.phone,
                     password: formData.password,
                 };
@@ -197,8 +326,8 @@ export default function ClientForm({
             } else {
                
                 const updateData: any = {
-                    name: formData.name,
-                    email: formData.email,
+                    name: formData.name.trim(),
+                    email: cleanEmail(formData.email.trim().toLowerCase()),
                     phone: formData.phone,
                     isActive: true,
                 };
@@ -263,18 +392,33 @@ export default function ClientForm({
                                         name="name"
                                         value={formData.name}
                                         onChange={handleChange}
+                                        onPaste={handlePaste}
+                                        placeholder="Ej: María Hernández"
+                                        maxLength={100}
                                     />
+                                    <small className="text-muted">
+                                        Solo se permiten letras y espacios
+                                    </small>
                                 </div>
 
                                 <div className="mb-3">
                                     <label className="form-label">Email *</label>
                                     <input
-                                        type="email"
+                                        type="text"
                                         className="form-control"
                                         name="email"
                                         value={formData.email}
                                         onChange={handleChange}
+                                        onInput={handleInput}
+                                        onPaste={handlePaste}
+                                        placeholder="ejemplo@correo.com"
+                                        maxLength={100}
+                                        pattern="[a-zA-Z0-9@._+-]+"
+                                        autoComplete="email"
                                     />
+                                    <small className="text-muted">
+                                        Solo letras, números y los caracteres @ . - _ +
+                                    </small>
                                 </div>
 
                                 <div className="mb-3">
@@ -285,7 +429,13 @@ export default function ClientForm({
                                         name="phone"
                                         value={formData.phone || ''}
                                         onChange={handleChange}
+                                        onPaste={handlePaste}
+                                        placeholder="22334455"
+                                        maxLength={8}
                                     />
+                                    <small className="text-muted">
+                                        8 dígitos, debe iniciar con 2, 4, 5, 6, 7 u 8
+                                    </small>
                                 </div>
 
                                 <div className="mb-3">
@@ -302,6 +452,11 @@ export default function ClientForm({
                                         onChange={handleChange}
                                         placeholder={mode === 'edit' ? 'Dejar en blanco para no cambiar' : ''}
                                     />
+                                    {mode === 'create' && (
+                                        <small className="text-muted">
+                                            Mínimo 8 caracteres, 1 mayúscula y 1 carácter especial
+                                        </small>
+                                    )}
                                 </div>
 
                                 {mode === 'edit' && formData.newPassword && (

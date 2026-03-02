@@ -49,7 +49,7 @@ export default function CategoriesPage() {
   const handleDelete = async (category: Category) => {
     const confirmed = await AlertService.confirm(
       '¿Desactivar categoría?',
-      `¿Estás seguro de desactivar "${category.categoryName}"? Podrás reactivarla desde la sección de categorías desactivadas.`,
+      `¿Estás seguro de desactivar "${category.categoryName}"?`,
       'Sí, desactivar',
       'Cancelar'
     );
