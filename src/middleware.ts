@@ -6,6 +6,7 @@ const PUBLIC_ROUTES = [
   '/auth/register',
   '/forgot-password',
   '/reset-password',
+  '/dashboard',
 ];
 
 

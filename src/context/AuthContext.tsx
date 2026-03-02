@@ -115,6 +115,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   
   useEffect(() => {
     const restoreSession = async () => {
+      const storedToken = localStorage.getItem('token');
+      if (!storedToken) {
+        setIsLoading(false);
+        return;
+      }
       try {
         const data = await AuthService.refreshToken();
         const storedUser = localStorage.getItem('user');
