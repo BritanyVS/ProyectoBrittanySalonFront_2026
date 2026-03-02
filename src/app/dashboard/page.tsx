@@ -101,6 +101,7 @@ export default function DashboardPage() {
       <Navbar />
 
       <section className="hero-section">
+        <img src="/fondo.jpg" alt="" className="hero-bg-img" aria-hidden="true" />
         <div className="hero-overlay"></div>
         <div className="container hero-content">
           <div className="row">
@@ -149,32 +150,46 @@ export default function DashboardPage() {
             </p>
           </div>
           
-          <div className="row g-4">
+          <div className="row g-5 align-items-center">
             <div className="col-md-6">
               <div className="historia-image">
-                <img 
-                  src="/estilistas.jpg" 
-                  alt="Profesionales" 
-                  className="img-fluid rounded shadow"
+                <img
+                  src="/estilistas.jpg"
+                  alt="Profesionales del salón"
                 />
               </div>
             </div>
-            
+
             <div className="col-md-6">
-              <div className="historia-content">
-                <div className="historia-item mb-4">
-                  <h4>Estilistas Profesionales</h4>
-                  <p>Diferentes Tratamientos capilares para damas</p>
-                </div>
-                
-                <div className="historia-item mb-4">
-                  <h4>Barbería para Hombres</h4>
-                  <p>Servicios especializados de barbería </p>
-                </div>
-                
+              <div className="d-flex flex-column gap-3">
                 <div className="historia-item">
-                  <h4>Pestañas y Cejas</h4>
-                  <p>Diseño y embellecimiento profesional para realzar tu mirada.</p>
+                  <div className="historia-item-icon">
+                    <i className="bi bi-scissors"></i>
+                  </div>
+                  <div className="historia-item-body">
+                    <h4>Estilistas Profesionales</h4>
+                    <p>Diferentes tratamientos capilares para damas, desde cortes hasta coloración y tratamientos especializados.</p>
+                  </div>
+                </div>
+
+                <div className="historia-item">
+                  <div className="historia-item-icon">
+                    <i className="bi bi-person-badge"></i>
+                  </div>
+                  <div className="historia-item-body">
+                    <h4>Barbería para Hombres</h4>
+                    <p>Servicios especializados de barbería: cortes, perfilados y tratamientos diseñados para el caballero moderno.</p>
+                  </div>
+                </div>
+
+                <div className="historia-item">
+                  <div className="historia-item-icon">
+                    <i className="bi bi-stars"></i>
+                  </div>
+                  <div className="historia-item-body">
+                    <h4>Pestañas y Cejas</h4>
+                    <p>Diseño y embellecimiento profesional para realzar tu mirada con técnicas de última generación.</p>
+                  </div>
                 </div>
               </div>
             </div>
