@@ -9,6 +9,8 @@ import ProtectedRoute from '@/components/common/ProtectedRoute';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import { AlertService } from '@/components/common/AlertService';
 import { useRouter } from "next/navigation";
+import { AppointmentService } from '@/services/appointment.service';
+import { Appointment } from '@/models/Appointment';
  
 export default function ClientsPage() {
   const [clients, setClients] = useState<Client[]>([]);
@@ -17,6 +19,7 @@ export default function ClientsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [showModal, setShowModal] = useState(false);
+  const [calculatedPendingBalance, setCalculatedPendingBalance] = useState(0);
   const router = useRouter();
 
   useEffect(() => {
@@ -69,9 +72,27 @@ export default function ClientsPage() {
      }
    };
 
+  const calculateTotalPendingBalance = (appointments: Appointment[]) => {
+    return appointments.reduce((total, appointment) => {
+      return total + (appointment.pendingBalance || 0);
+    }, 0);
+  };
+
   const handleViewClient = async (client: Client) => {
     try {
       const refreshedClient = await ClientService.getClientById(client.clientId!);
+      const appointments = await AppointmentService.getAllAppointments(client.clientId!);
+      
+      // Obtener el pendingBalance para cada cita
+      const appointmentsWithBalance = await Promise.all(
+        appointments.map(async (apt) => ({
+          ...apt,
+          pendingBalance: await AppointmentService.getPendingBalance(apt.appointmentId!)
+        }))
+      );
+      
+      const calculated = calculateTotalPendingBalance(appointmentsWithBalance);
+      setCalculatedPendingBalance(calculated);
       setSelectedClient(refreshedClient);
       setShowModal(true);
     } catch (error) {
@@ -268,7 +289,7 @@ export default function ClientsPage() {
                 <h4>{selectedClient.name}</h4>
                 <p><strong>Email:</strong> {selectedClient.email}</p>
                 <p><strong>Teléfono:</strong> {selectedClient.phone || '-'}</p>
-                <p><strong>Saldo pendiente:</strong> ${selectedClient.pendingBalance ?? 0}</p>
+                <p><strong>Saldo pendiente:</strong> ₡{calculatedPendingBalance.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
               </div>
               <div className="modal-footer">
                 <button className="btn btn-secondary" onClick={closeModal}>

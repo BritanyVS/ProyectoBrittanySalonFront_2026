@@ -135,7 +135,7 @@ export class AppointmentService {
 
   static async updateAppointmentStatus(appointmentId: number, status: string): Promise<void> {
     try {
-      console.log('Actualizando cita', appointmentId, 'a estado:', status);
+
       
       if (status === 'Completada' || status === 'Completed') {
         const response = await apiFetch(`${API_BASE_URL}/appointments/${appointmentId}/complete`, {
@@ -151,7 +151,7 @@ export class AppointmentService {
           throw new Error('Error al completar la cita');
         }
         
-        console.log('Cita completada exitosamente');
+
         return;
       }
       

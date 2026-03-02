@@ -78,15 +78,13 @@ export default function AppointmentPaymentPage() {
         appointmentId: appointmentId
       };
 
-      console.log('Registrando pago:', paymentData);
+   
       await PaymentService.createPayment(paymentData);
-      console.log('Pago registrado exitosamente');
+
 
       await new Promise(resolve => setTimeout(resolve, 500));
 
       const updatedAptBalance = await AppointmentService.getPendingBalance(appointmentId);
-
-      console.log('Saldo cita actualizado:', updatedAptBalance);
 
       setAppointmentPendingBalance(updatedAptBalance || 0);
 
@@ -95,7 +93,6 @@ export default function AppointmentPaymentPage() {
         : 'Completada con saldo pendiente';
       
       await AppointmentService.changeAppointmentStatus(appointmentId, newStatus);
-      console.log('Estado de cita actualizado a:', newStatus);
 
       AlertService.success(
         "¡Éxito!",

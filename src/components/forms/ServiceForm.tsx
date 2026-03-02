@@ -53,8 +53,7 @@ export default function ServiceForm({
 
   useEffect(() => {
     if (mode === 'edit' && initialData) {
-      console.log('Cargando datos del servicio:', initialData);
-      console.log('Tipo de servicio:', initialData.serviceType);
+
       
       const initData = {
         serviceName: initialData.serviceName,
@@ -276,7 +275,6 @@ export default function ServiceForm({
   }, [isDirty]);
 
   useEffect(() => {
-    console.log('FormData actualizado - serviceType:', formData.serviceType);
   }, [formData.serviceType]);
 
   return (
