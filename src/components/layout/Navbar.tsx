@@ -166,7 +166,13 @@ export const Navbar: React.FC = () => {
               </div>
             </>
           ) : (
-            <div className="ms-auto">
+            <div className="ms-auto d-flex gap-2">
+              <Link
+                href="/auth/register"
+                className="btn-crear-cuenta"
+              >
+                Crear cuenta
+              </Link>
               <Link 
                 href="/login" 
                 className="btn btn-agenda-cita"

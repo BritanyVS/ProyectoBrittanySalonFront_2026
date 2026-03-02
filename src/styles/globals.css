@@ -104,6 +104,26 @@ body {
   transform: translateY(-2px);
 }
 
+.btn-crear-cuenta {
+  background-color: transparent;
+  color: var(--primary-brown);
+  border: 2px solid var(--primary-brown);
+  border-radius: 25px;
+  padding: 8px 24px;
+  font-weight: 600;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.btn-crear-cuenta:hover {
+  background-color: var(--primary-brown);
+  color: #fff;
+  transform: translateY(-2px);
+}
+
 .user-icon {
   font-size: 32px;
   color: var(--primary-brown);
