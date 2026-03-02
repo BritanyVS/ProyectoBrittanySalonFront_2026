@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { ReviewCreateDto } from '@/models/Review';
 import { Employee } from '@/models/Employee';
 import { EmployeeService } from '@/services/employee.service';
+import { AppointmentService } from '@/services/appointment.service';
 import { useAuth } from '@/hooks/useAuth';
 import { AlertService } from '@/components/common/AlertService';
 import StarRating from '@/components/ui/StarRating';
@@ -40,10 +41,27 @@ export default function ReviewsForm({ createReview }: Props) {
   const [commentFocused, setCommentFocused] = useState(false);
 
   const { user } = useAuth();
+  const [hasAppointment, setHasAppointment] = useState<boolean | null>(null);
+  const [checkingAppointments, setCheckingAppointments] = useState(true);
+
   const selectedEmployee = employees.find(e => String(e.employeeId) === selectedId) ?? null;
 
   const stepsComplete = [!!selectedId, rating > 0, comment.trim().length >= 10].filter(Boolean).length;
   const progressPct   = Math.round((stepsComplete / 3) * 100);
+
+  useEffect(() => {
+    if (!user) return;
+    const allowedStatuses = ["Completada", "Completada con saldo pendiente", "Finalizada"];
+    AppointmentService.getAppointmentsByClientId(user.id)
+      .then(appointments => {
+        const hasEligible = appointments.some(a =>
+          allowedStatuses.some(s => s.toLowerCase() === (a.appointmentStatus ?? "").toLowerCase())
+        );
+        setHasAppointment(hasEligible);
+      })
+      .catch(() => setHasAppointment(false))
+      .finally(() => setCheckingAppointments(false));
+  }, [user]);
 
   useEffect(() => {
     setEmpLoading(true);
@@ -73,7 +91,7 @@ export default function ReviewsForm({ createReview }: Props) {
   async function handleSubmit(ev: React.FormEvent) {
     ev.preventDefault();
     if (!user) {
-      await AlertService.error('Sesion requerida', 'Inicia sesion como cliente para dejar una resena.');
+      await AlertService.error('Sesion requerida', 'Inicia sesión como cliente para dejar una reseña.');
       return;
     }
     if (!validate()) {
@@ -81,7 +99,7 @@ export default function ReviewsForm({ createReview }: Props) {
       return;
     }
     const confirmed = await AlertService.confirm(
-      'Enviar resena?',
+      'Enviar reseña?',
       `Calificacion: ${rating} estrella(s)  -  Empleado: ${selectedEmployee!.name}`,
       'Si, enviar',
       'Cancelar',
@@ -97,10 +115,10 @@ export default function ReviewsForm({ createReview }: Props) {
     setLoading(true);
     try {
       await createReview({ clientId: user.id, employeeId: empId, comment: comment.trim(), rating } as ReviewCreateDto);
-      await AlertService.success('Resena enviada', 'Gracias por compartir tu experiencia.', 3000);
+      await AlertService.success('Reseña enviada', 'Gracias por compartir tu experiencia.', 3000);
       setRating(0); setComment(''); setSelectedId(''); setErrors({});
     } catch (err: any) {
-      const msg = err?.errors?.join(', ') || err?.message || 'No se pudo enviar la resena.';
+      const msg = err?.errors?.join(', ') || err?.message || 'No se pudo enviar la reseña.';
       await AlertService.error('Error al enviar', msg);
     } finally {
       setLoading(false);
@@ -110,6 +128,45 @@ export default function ReviewsForm({ createReview }: Props) {
   const charPct    = Math.min((comment.length / 500) * 100, 100);
   const charColor  = comment.length > 450 ? '#e74c3c' : comment.length > 350 ? '#e67e22' : '#6b4423';
 
+  if (checkingAppointments) {
+    return (
+      <div className={styles.rfCard} style={{ textAlign: 'center', padding: '2rem' }}>
+        <span className="spinner-border spinner-border-sm me-2" />
+        Verificando tus citas...
+      </div>
+    );
+  }
+
+  if (hasAppointment === false) {
+    return (
+      <div className={styles.rfCard}>
+        <div className={styles.rfHeader}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" className={styles.rfHeaderIcon} aria-hidden="true">
+            <path d="M12 .587l3.668 7.431 8.2 1.192-5.934 5.786 1.402 8.17L12 18.896l-7.336 3.87 1.402-8.17L.132 9.21l8.2-1.192L12 .587z"/>
+          </svg>
+          Comparte tu experiencia
+        </div>
+        <div style={{ padding: '1.5rem 1.25rem', textAlign: 'center' }}>
+          <div style={{ marginBottom: '0.75rem' }}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="52" height="52" fill="none" viewBox="0 0 24 24" stroke="#b8936a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 20.25c4.97 0 9-3.694 9-8.25s-4.03-8.25-9-8.25S3 7.444 3 12c0 2.104.859 4.023 2.273 5.48.432.447.74 1.04.586 1.641a4.483 4.483 0 0 1-.923 1.785A5.969 5.969 0 0 0 6 21c1.282 0 2.47-.402 3.445-1.087.81.22 1.668.337 2.555.337Z" />
+            </svg>
+          </div>
+          <p style={{ marginBottom: '0.5rem', fontWeight: 600, fontSize: '1.05rem' }}>
+            ¡Tu opini&oacute;n nos importa!
+          </p>
+          <p style={{ color: '#666', fontSize: '0.9rem', marginBottom: '1.25rem', lineHeight: 1.6 }}>
+            Una vez que hayas vivido tu primera experiencia con nosotros,
+            podr&aacute;s contarnos c&oacute;mo te fue y ayudar a otros clientes a elegir.
+          </p>
+          <a href="/appointment/create" className="btn btn-primary btn-sm">
+            Agenda tu primera cita
+          </a>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.rfCard}>
 
@@ -117,7 +174,7 @@ export default function ReviewsForm({ createReview }: Props) {
         <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" className={styles.rfHeaderIcon} aria-hidden="true">
           <path d="M12 .587l3.668 7.431 8.2 1.192-5.934 5.786 1.402 8.17L12 18.896l-7.336 3.87 1.402-8.17L.132 9.21l8.2-1.192L12 .587z"/>
         </svg>
-        Deja tu reseña
+        Deja tu rese&ntilde;a
       </div>
 
       <div className={styles.rfProgressTrack} aria-label={`Progreso: ${stepsComplete} de 3 pasos`}>

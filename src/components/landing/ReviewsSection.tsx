@@ -79,7 +79,7 @@ export default function ReviewsSection({
                 />
               ))}
               <span className={styles.averageText}>
-                {average} / 5 &mdash; {reviews.length} resena{reviews.length !== 1 ? 's' : ''}
+                {average} / 5 &mdash; {reviews.length} rese&ntilde;a{reviews.length !== 1 ? 's' : ''}
               </span>
             </div>
           )}
@@ -111,12 +111,12 @@ export default function ReviewsSection({
         {loading ? (
           <div className={styles.stateBox}>
             <span className="spinner-border spinner-border-sm me-2" style={{ color: '#b8936a' }} />
-            Cargando resenas...
+            Cargando rese&ntilde;as...
           </div>
         ) : list.length === 0 ? (
           <div className={styles.stateBox}>
             <i className={`bi bi-chat-left-text ${styles.stateIcon}`} />
-            Aun no hay resenas. Se el primero en compartir tu experiencia.
+            Aun no hay rese&ntilde;as. S&eacute; el primero en compartir tu experiencia.
           </div>
         ) : (
           <div className={styles.grid}>
@@ -140,7 +140,7 @@ export default function ReviewsSection({
           <div className={styles.loadMoreWrap}>
             <button className={styles.loadMoreBtn} onClick={() => setUiLimit(l => l + 6)}>
               <i className="bi bi-arrow-down-circle" />
-              Ver mas resenas
+              Ver m&aacute;s rese&ntilde;as
             </button>
           </div>
         )}

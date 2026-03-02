@@ -197,12 +197,12 @@ export default function ReviewCard({
         {isOwnReview && (
           <div className={styles.actionGroup}>
             {onEditComment && (
-              <button type="button" className={styles.actionBtn} title="Editar reseña" onClick={handleEditComment}>
+              <button type="button" className={styles.actionBtn} title="Editar rese&ntilde;a" onClick={handleEditComment}>
                 <i className="bi bi-pencil" />
               </button>
             )}
             {onDeleteReview && (
-              <button type="button" className={`${styles.actionBtn} ${styles.actionBtnDanger}`} title="Eliminar reseña" onClick={handleDeleteReview}>
+              <button type="button" className={`${styles.actionBtn} ${styles.actionBtnDanger}`} title="Eliminar rese&ntilde;a" onClick={handleDeleteReview}>
                 <i className="bi bi-trash" />
               </button>
             )}
@@ -215,7 +215,7 @@ export default function ReviewCard({
       </p>
 
       {resolveImg(review.imageUrl) && (
-        <img src={resolveImg(review.imageUrl)!} alt="resena" className={styles.reviewImg} />
+        <img src={resolveImg(review.imageUrl)!} alt="rese&ntilde;a" className={styles.reviewImg} />
       )}
 
       <div className={styles.footer}>
