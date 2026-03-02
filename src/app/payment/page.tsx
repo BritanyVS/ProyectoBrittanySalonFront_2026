@@ -3,7 +3,9 @@
 
 import { useEffect, useState } from "react";
 import { PaymentService } from "@/services/payment.service";
+import { AppointmentService } from "@/services/appointment.service";
 import { Payment } from "@/models/Payment";
+import { Appointment } from "@/models/Appointment";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import ProtectedRoute from "@/components/common/ProtectedRoute";
@@ -12,6 +14,7 @@ import { AlertService } from "@/components/common/AlertService";
 
 export default function PaymentListPage() {
 	const [payments, setPayments] = useState<Payment[]>([]);
+	const [appointmentMap, setAppointmentMap] = useState<Map<number, Appointment>>(new Map());
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState("");
 	const [searchTerm, setSearchTerm] = useState("");
@@ -28,6 +31,23 @@ export default function PaymentListPage() {
 			setLoading(true);
 			const data = await PaymentService.getPaymentsByStatus(true);
 			setPayments(data);
+
+			// Cargar datos de citas
+			if (data.length > 0) {
+				const appointmentIds = [...new Set(data.map(p => p.appointmentId).filter((id): id is number => id !== null && id !== undefined && id > 0))];
+				const appointments = await Promise.all(
+					appointmentIds.map(id => AppointmentService.getAppointmentById(id).catch(() => null))
+				);
+
+				const appointmentMapData = new Map<number, Appointment>();
+				appointments.forEach(apt => {
+					if (apt) {
+						appointmentMapData.set(apt.appointmentId!, apt);
+					}
+				});
+
+				setAppointmentMap(appointmentMapData);
+			}
 		} catch (err) {
 			setError("Error al cargar los pagos");
 			console.error(err);
@@ -37,6 +57,18 @@ export default function PaymentListPage() {
 	};
 
 	const handleDeactivate = async (payment: Payment) => {
+		// Validar que la cita no esté en estado finalizado
+		if (payment.appointmentId) {
+			const appointment = appointmentMap.get(payment.appointmentId);
+			if (appointment && ['Finalizada', 'Completada', 'Completed', 'Finished'].includes(appointment.appointmentStatus || '')) {
+				await AlertService.error(
+					'No se puede desactivar',
+					'No puedes desactivar un pago de una cita que ya ha sido finalizada'
+				);
+				return;
+			}
+		}
+
 		const confirmed = await AlertService.confirm(
 			"¿Desactivar pago?",
 			`¿Estás seguro de desactivar el pago de ₡${payment.amount}? Esta acción no se puede deshacer.`,

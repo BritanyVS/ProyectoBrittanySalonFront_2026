@@ -23,10 +23,17 @@ export default function ClientPaymentPage() {
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
   const [abonAmount, setAbonoAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"Efectivo" | "Sinpe">("Efectivo");
+  const [calculatedTotalBalance, setCalculatedTotalBalance] = useState(0);
 
   useEffect(() => {
     loadData();
   }, [clientId]);
+
+  const calculateTotalPendingBalance = (appointments: Appointment[]) => {
+    return appointments.reduce((total, appointment) => {
+      return total + (appointment.pendingBalance || 0);
+    }, 0);
+  };
 
   const loadData = async () => {
     try {
@@ -46,6 +53,8 @@ export default function ClientPaymentPage() {
       );
       
       setAppointments(appointmentsWithBalance);
+      const totalBalance = calculateTotalPendingBalance(appointmentsWithBalance);
+      setCalculatedTotalBalance(totalBalance);
     } catch (error) {
       AlertService.error("Error", "No se pudo cargar la información del cliente");
       console.error(error);
@@ -60,6 +69,11 @@ export default function ClientPaymentPage() {
 
     if (!client || !selectedAppointment) {
       AlertService.error("Error", "Debes seleccionar una cita");
+      return;
+    }
+
+    if (selectedAppointment.appointmentStatus === "Cancelada") {
+      AlertService.error("Error", "No se puede registrar un pago para una cita cancelada");
       return;
     }
 
@@ -126,7 +140,7 @@ export default function ClientPaymentPage() {
 
   const handleBackClick = (e: React.MouseEvent<HTMLElement>) => {
     e.preventDefault();
-    router.push("/clients");
+    router.push("/clients/payments/" + clientId);
   };
 
   if (loading) {
@@ -156,7 +170,9 @@ export default function ClientPaymentPage() {
   }
 
   const selectedBalance = selectedAppointment?.pendingBalance || 0;
-  const appointmentsWithPending = appointments.filter(apt => apt.pendingBalance && apt.pendingBalance > 0);
+  const appointmentsWithPending = appointments.filter(apt => 
+    apt.pendingBalance && apt.pendingBalance > 0 && apt.appointmentStatus !== "Cancelada"
+  );
 
   return (
     <>
@@ -200,7 +216,7 @@ export default function ClientPaymentPage() {
                   <hr />
                   <p className="text-muted small fw-bold mb-2">Saldo Total Pendiente</p>
                   <p className="fw-bold" style={{ color: "#dc3545", fontSize: "1.5rem" }}>
-                    ₡{(client.pendingBalance || 0).toLocaleString("es-CR", {
+                    ₡{calculatedTotalBalance.toLocaleString("es-CR", {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
                     })}

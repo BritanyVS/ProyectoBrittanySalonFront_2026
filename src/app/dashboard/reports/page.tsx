@@ -67,7 +67,7 @@ export default function ReportsDashboardPage() {
                     <DailyPaymentsTable />
                   </DashboardCard>
 
-                  <DashboardCard title="Top servicios" subtitle="Citas completadas e ingresos (con minutos en tooltip)">
+                  <DashboardCard title="Top servicios" subtitle="Citas completadas e ingresos">
                     <TopServicesChart />
                   </DashboardCard>
                 </div>

@@ -71,6 +71,20 @@ export default function ClientPaymentsPage() {
   };
 
   const handleDeletePayment = async (paymentId: number) => {
+    const paymentToDelete = payments.find(p => p.paymentId === paymentId);
+    
+    // Validar que la cita no esté en estado finalizado
+    if (paymentToDelete?.appointmentId) {
+      const appointment = appointmentMap.get(paymentToDelete.appointmentId);
+      if (appointment && ['Finalizada', 'Completada', 'Completed', 'Finished'].includes(appointment.appointmentStatus || '')) {
+        await AlertService.error(
+          'No se puede eliminar',
+          'No puedes eliminar un pago de una cita que ya ha sido finalizada'
+        );
+        return;
+      }
+    }
+
     const confirmed = await AlertService.confirm(
       "Eliminar pago",
       "¿Estás seguro de que deseas eliminar este pago?",
@@ -80,11 +94,25 @@ export default function ClientPaymentsPage() {
 
     if (confirmed) {
       try {
+        
         await PaymentService.deletePayment(paymentId);
+
+        if (paymentToDelete?.appointmentId) {
+          const newPendingBalance = await AppointmentService.getPendingBalance(paymentToDelete.appointmentId);
+          
+          if (newPendingBalance && newPendingBalance > 0) {
+            const appointment = appointmentMap.get(paymentToDelete.appointmentId);
+            if (appointment?.appointmentStatus === "Finalizado") {
+              await AppointmentService.updateAppointmentStatus(paymentToDelete.appointmentId, "Pendiente");
+            }
+          }
+        }
+
         AlertService.success("¡Éxito!", "Pago eliminado correctamente");
         loadData();
       } catch (error) {
         AlertService.error("Error", "No se pudo eliminar el pago");
+        console.error(error);
       }
     }
   };
