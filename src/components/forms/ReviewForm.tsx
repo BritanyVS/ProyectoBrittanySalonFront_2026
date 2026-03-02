@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, FormEvent, ChangeEvent } from "react";
+import { useState, FormEvent, useEffect } from "react";
 import { ReviewCreateDto } from "@/models/Review";
 import reviewService from "@/services/reviewService";
 import StarRating from "@/components/ui/StarRating";
 import { AlertService } from "@/components/common/AlertService";
+import { useAuth } from "@/hooks/useAuth";
+import { AppointmentService } from "@/services/appointment.service";
 import 'bootstrap/dist/css/bootstrap.min.css';
 
 interface ReviewFormProps {
@@ -12,6 +14,7 @@ interface ReviewFormProps {
 }
 
 export default function ReviewForm({ onSuccess }: ReviewFormProps) {
+  const { user } = useAuth();
   const [rating, setRating] = useState<number>(0);
   const [comment, setComment] = useState<string>("");
   const [clientId, setClientId] = useState<number | null>(null);
@@ -20,6 +23,34 @@ export default function ReviewForm({ onSuccess }: ReviewFormProps) {
   const [loading, setLoading] = useState(false);
   const [touched, setTouched] = useState<{[k:string]: boolean}>({});
   const [validationErrors, setValidationErrors] = useState<{[k:string]: string}>({});
+  const [hasAppointment, setHasAppointment] = useState<boolean | null>(null);
+  const [checkingAppointments, setCheckingAppointments] = useState(true);
+
+  useEffect(() => {
+    if (!user) return;
+    setClientId(user.id);
+    setClientName(user.name ?? "");
+
+    const checkAppointments = async () => {
+      setCheckingAppointments(true);
+      try {
+        const appointments = await AppointmentService.getAppointmentsByClientId(user.id);
+        const allowedStatuses = ["Completada", "Completada con saldo pendiente", "Finalizada"];
+        const hasEligible = appointments.some((a) =>
+          allowedStatuses.some(
+            (s) => s.toLowerCase() === (a.appointmentStatus ?? "").toLowerCase()
+          )
+        );
+        setHasAppointment(hasEligible);
+      } catch {
+        setHasAppointment(false);
+      } finally {
+        setCheckingAppointments(false);
+      }
+    };
+
+    checkAppointments();
+  }, [user]);
 
   const validate = () => {
     const errors: {[k:string]: string} = {};
@@ -66,6 +97,47 @@ export default function ReviewForm({ onSuccess }: ReviewFormProps) {
     }
   };
 
+  if (checkingAppointments) {
+    return (
+      <div className="container">
+        <div className="row justify-content-center">
+          <div className="col-lg-8 text-center py-5">
+            <div className="spinner-border text-primary" role="status" />
+            <p className="mt-3 text-muted">Verificando tus citas...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (hasAppointment === false) {
+    return (
+      <div className="container">
+        <div className="row justify-content-center">
+          <div className="col-lg-8">
+            <div className="card shadow-sm border-warning">
+              <div className="card-header bg-warning text-dark">
+                <h3 className="card-title mb-0">No puedes dejar una reseña</h3>
+              </div>
+              <div className="card-body text-center py-5">
+                <p className="fs-5 mb-3">
+                  Solo puedes dejar una reseña si tienes al menos una cita en estado
+                  <strong> Completada</strong>, <strong>Completada con saldo pendiente</strong> o <strong>Finalizada</strong>.
+                </p>
+                <p className="text-muted">
+                  Completa tu primera cita y comparte tu experiencia con nosotros.
+                </p>
+                <a href="/appointment/create" className="btn btn-primary mt-2">
+                  Agendar una cita
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="container">
       <div className="row justify-content-center">
@@ -98,30 +170,12 @@ export default function ReviewForm({ onSuccess }: ReviewFormProps) {
                 </div>
 
                 <div className="mb-3">
-                  <label htmlFor="clientId" className="form-label">ID Cliente <span className="text-danger">*</span></label>
-                  <input
-                    id="clientId"
-                    type="number"
-                    className={`form-control ${touched.clientId && validationErrors.clientId ? 'is-invalid' : ''}`}
-                    value={clientId ?? ''}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) => setClientId(e.target.value ? parseInt(e.target.value) : null)}
-                    onBlur={() => setTouched((t) => ({...t, clientId:true}))}
-                  />
-                  {touched.clientId && validationErrors.clientId && <div className="invalid-feedback d-block">{validationErrors.clientId}</div>}
-                </div>
-
-                <div className="mb-3">
-                  <label htmlFor="clientName" className="form-label">Nombre (opcional)</label>
-                  <input id="clientName" type="text" className="form-control" value={clientName} onChange={(e) => setClientName(e.target.value)} />
-                </div>
-
-                <div className="mb-3">
                   <label htmlFor="imageUrl" className="form-label">Imagen (URL opcional)</label>
                   <input id="imageUrl" type="url" className="form-control" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} />
                 </div>
 
                 <div className="d-flex justify-content-end">
-                  <button className="btn btn-secondary me-2" type="reset" onClick={() => { setRating(0); setComment(''); setClientId(null); setClientName(''); setImageUrl(''); setTouched({}); setValidationErrors({}); }}>Limpiar</button>
+                  <button className="btn btn-secondary me-2" type="reset" onClick={() => { setRating(0); setComment(''); setImageUrl(''); setTouched({}); setValidationErrors({}); }}>Limpiar</button>
                   <button className="btn btn-primary" type="submit" disabled={loading}>{loading ? 'Enviando...' : 'Enviar reseña'}</button>
                 </div>
               </form>
