@@ -76,8 +76,8 @@ export default function ReviewTable() {
     }
   };
 
-  if (loading) return <div>Cargando reseñas...</div>;
-  if (error) return <div className="text-danger">Error cargando reseñas</div>;
+  if (loading) return <div>Cargando rese&ntilde;as...</div>;
+  if (error) return <div className="text-danger">Error cargando rese&ntilde;as</div>;
 
   return (
     <>
@@ -98,7 +98,7 @@ export default function ReviewTable() {
         <tbody>
           {reviews.length === 0 && (
             <tr>
-              <td colSpan={8}>No hay reseñas registradas.</td>
+              <td colSpan={8}>No hay rese&ntilde;as registradas.</td>
             </tr>
           )}
           {reviews.map((r) => (
@@ -134,7 +134,7 @@ export default function ReviewTable() {
           <div className="modal-dialog modal-dialog-centered">
             <div className="modal-content">
               <div className="modal-header">
-                <h5 className="modal-title">Editar reseña</h5>
+                <h5 className="modal-title">Editar rese&ntilde;a</h5>
                 <button type="button" className="btn-close" onClick={() => setEditModal(null)} />
               </div>
               <div className="modal-body">
