@@ -84,15 +84,29 @@ export class ClientService {
                 body: formData
             });
             if (!response.ok) {
-                const error = await response.json();
-                throw new Error(error.message || 'Error al crear cliente');
+                const text = await response.text();
+                let errorMessage = 'Error al crear cliente';
+                
+                try {
+                    const errorData = JSON.parse(text);
+                    if (errorData.errors && Array.isArray(errorData.errors)) {
+                        errorMessage = errorData.errors.join(', ');
+                    } else if (errorData.message) {
+                        errorMessage = errorData.message;
+                    }
+                } catch {
+                    errorMessage = text || errorMessage;
+                }
+                
+                throw new Error(errorMessage);
             }
             const result = await response.json();
             return result.data as Client;
         } catch (error) {
-            console.error('Error en crear cliente:', error);
-            throw error;
-
+            if (error instanceof Error) {
+                throw error;
+            }
+            throw new Error('Error al crear cliente');
         }
 
     }
@@ -126,7 +140,20 @@ export class ClientService {
 
             if (!response.ok) {
                 const text = await response.text();
-                throw new Error(text || 'Error al actualizar cliente');
+                let errorMessage = 'Error al actualizar cliente';
+                
+                try {
+                    const errorData = JSON.parse(text);
+                    if (errorData.errors && Array.isArray(errorData.errors)) {
+                        errorMessage = errorData.errors.join(', ');
+                    } else if (errorData.message) {
+                        errorMessage = errorData.message;
+                    }
+                } catch {
+                    errorMessage = text || errorMessage;
+                }
+                
+                throw new Error(errorMessage);
             }
 
             if (response.status === 204) {
@@ -141,8 +168,10 @@ export class ClientService {
             const result: ClientResponse = JSON.parse(text);
             return result.data ?? (result as any);
         } catch (error) {
-            console.error('Error en updateClient:', error);
-            throw error;
+            if (error instanceof Error) {
+                throw error;
+            }
+            throw new Error('Error al actualizar cliente');
         }
     }
     static async deleteClient(clientId: number): Promise<void> {
