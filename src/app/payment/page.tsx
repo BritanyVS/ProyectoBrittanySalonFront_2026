@@ -32,7 +32,6 @@ export default function PaymentListPage() {
 			const data = await PaymentService.getPaymentsByStatus(true);
 			setPayments(data);
 
-			// Cargar datos de citas
 			if (data.length > 0) {
 				const appointmentIds = [...new Set(data.map(p => p.appointmentId).filter((id): id is number => id !== null && id !== undefined && id > 0))];
 				const appointments = await Promise.all(
@@ -57,18 +56,6 @@ export default function PaymentListPage() {
 	};
 
 	const handleDeactivate = async (payment: Payment) => {
-		// Validar que la cita no esté en estado finalizado
-		if (payment.appointmentId) {
-			const appointment = appointmentMap.get(payment.appointmentId);
-			if (appointment && ['Finalizada', 'Completada', 'Completed', 'Finished'].includes(appointment.appointmentStatus || '')) {
-				await AlertService.error(
-					'No se puede desactivar',
-					'No puedes desactivar un pago de una cita que ya ha sido finalizada'
-				);
-				return;
-			}
-		}
-
 		const confirmed = await AlertService.confirm(
 			"¿Desactivar pago?",
 			`¿Estás seguro de desactivar el pago de ₡${payment.amount}? Esta acción no se puede deshacer.`,
@@ -79,7 +66,11 @@ export default function PaymentListPage() {
 		if (confirmed) {
 			try {
 				await PaymentService.deactivatePayment(payment.paymentId);
+				
 				await AlertService.success("¡Desactivado!", "El pago ha sido desactivado correctamente");
+				
+				await new Promise(resolve => setTimeout(resolve, 500));
+				
 				loadPayments();
 			} catch (err) {
 				await AlertService.error("Error", "No se pudo desactivar el pago");

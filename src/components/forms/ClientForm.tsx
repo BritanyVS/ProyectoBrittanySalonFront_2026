@@ -390,7 +390,7 @@ export default function ClientForm({
                         <button
                             type="button"
                             className="btn btn-secondary mb-4"
-                            onClick={() => router.push('/login')}
+                            onClick={() => router.push('/dashboard')}
                         >
                             <i className="bi bi-arrow-left me-2"></i>
                             Volver al inicio

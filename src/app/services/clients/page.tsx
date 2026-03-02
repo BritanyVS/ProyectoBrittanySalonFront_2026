@@ -34,7 +34,7 @@ export default function ClientServicesPage() {
         setLoading(true);
         setError("");
 
-        const data = await ServiceService.getAllServices(true);
+        const data = await ServiceService.getAllServices(true, false);
         setServices(data ?? []);
       } catch (e) {
         console.error(e);

@@ -77,6 +77,12 @@ export default function ClientPaymentPage() {
       return;
     }
 
+    if (selectedAppointment.appointmentStatus !== "Confirmada" && 
+        selectedAppointment.appointmentStatus !== "Completada con saldo pendiente") {
+      AlertService.error("Error", "Solo se puede abonar a citas confirmadas o con saldo pendiente");
+      return;
+    }
+
     const amount = parseFloat(abonAmount);
 
     if (!amount || amount <= 0) {
@@ -110,10 +116,19 @@ export default function ClientPaymentPage() {
 
       await PaymentService.createPayment(paymentData);
 
-      const newBalance = pendingBalance - amount;
-      await AppointmentService.updateAppointmentPendingBalance(
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      const updatedBalance = await AppointmentService.getPendingBalance(
+        selectedAppointment.appointmentId!
+      );
+
+      const newStatus = (updatedBalance === 0 || updatedBalance === null)
+        ? 'Finalizada' 
+        : 'Completada con saldo pendiente';
+      
+      await AppointmentService.changeAppointmentStatus(
         selectedAppointment.appointmentId!,
-        newBalance
+        newStatus
       );
 
       const currentClientBalance = client.pendingBalance || 0;
@@ -171,7 +186,9 @@ export default function ClientPaymentPage() {
 
   const selectedBalance = selectedAppointment?.pendingBalance || 0;
   const appointmentsWithPending = appointments.filter(apt => 
-    apt.pendingBalance && apt.pendingBalance > 0 && apt.appointmentStatus !== "Cancelada"
+    apt.pendingBalance && 
+    apt.pendingBalance > 0 && 
+    (apt.appointmentStatus === "Confirmada" || apt.appointmentStatus === "Completada con saldo pendiente")
   );
 
   return (

@@ -49,6 +49,17 @@ export default function AppointmentPaymentPage() {
 
     if (!appointment || appointmentPendingBalance === null) return;
 
+    if (appointment.appointmentStatus === "Cancelada") {
+      AlertService.error("Error", "No se puede registrar un pago para una cita cancelada");
+      return;
+    }
+
+    if (appointment.appointmentStatus !== "Confirmada" && 
+        appointment.appointmentStatus !== "Completada con saldo pendiente") {
+      AlertService.error("Error", "Solo se puede abonar a citas confirmadas o con saldo pendiente");
+      return;
+    }
+
     const amount = parseFloat(abonAmount);
 
     if (!amount || amount <= 0) {

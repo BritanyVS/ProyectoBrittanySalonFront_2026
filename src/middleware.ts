@@ -7,6 +7,7 @@ const PUBLIC_ROUTES = [
   '/forgot-password',
   '/reset-password',
   '/dashboard',
+  '/services/clients',
 ];
 
 

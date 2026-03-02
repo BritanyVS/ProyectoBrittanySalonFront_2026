@@ -35,7 +35,7 @@ export default function ReviewForm({ onSuccess }: ReviewFormProps) {
       setCheckingAppointments(true);
       try {
         const appointments = await AppointmentService.getAppointmentsByClientId(user.id);
-        const allowedStatuses = [ "Completada con saldo pendiente", "Finalizada"];
+        const allowedStatuses = [ "Completada con saldo pendiente", "Confirmada con pago pendiente", "Finalizada"];
         const hasEligible = appointments.some((a) =>
           allowedStatuses.some(
             (s) => s.toLowerCase() === (a.appointmentStatus ?? "").toLowerCase()

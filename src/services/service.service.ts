@@ -35,8 +35,32 @@ export class ServiceService {
     }
   }
 
-  static async getAllServices(onlyActive: boolean = true): Promise<Service[]> {
+  static async getAllServices(onlyActive: boolean = true, useAuth: boolean = true): Promise<Service[]> {
     try {
+      if (!useAuth) {
+        const response = await fetch(`${API_BASE_URL}/services?onlyActive=${onlyActive}`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        });
+        
+        if (!response.ok) {
+          throw new Error('Error al obtener servicios');
+        }
+        
+        const data = await response.json();
+        
+        let services: Service[] = Array.isArray(data) ? data : (Array.isArray(data.data) ? data.data : []);
+        
+        services = services.map(service => ({
+          ...service,
+          imageUrl: service.imageUrl ? `${BACKEND_URL}${service.imageUrl}` :undefined
+        }));
+        
+        return services;
+      }
+      
       const response = await apiFetch(`${API_BASE_URL}/services?onlyActive=${onlyActive}`, {
         method: 'GET',
         headers: {
