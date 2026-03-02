@@ -70,6 +70,15 @@ export async function POST(req: NextRequest) {
       expires: new Date(refreshTokenExpirationDate),
     });
 
+    const role = (clientData as { role?: string }).role ?? '';
+    response.cookies.set('user_role', role, {
+      httpOnly: false,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      path: '/',
+      expires: new Date(refreshTokenExpirationDate),
+    });
+
     return response;
   } catch (err) {
     console.error('[BFF /api/auth/login] Error inesperado:', err);

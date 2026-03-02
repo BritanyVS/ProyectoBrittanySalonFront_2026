@@ -33,5 +33,6 @@ export async function POST(req: NextRequest) {
 
   const response = NextResponse.json({ message: 'Sesión cerrada' }, { status: 200 });
   response.cookies.delete('refresh_token');
+  response.cookies.delete('user_role');
   return response;
 }
