@@ -51,7 +51,7 @@ export default function ReviewsForm({ createReview }: Props) {
 
   useEffect(() => {
     if (!user) return;
-    const allowedStatuses = ["Completada", "Completada con saldo pendiente", "Finalizada"];
+    const allowedStatuses = ["Completada con saldo pendiente", "Finalizada"];
     AppointmentService.getAppointmentsByClientId(user.id)
       .then(appointments => {
         const hasEligible = appointments.some(a =>
