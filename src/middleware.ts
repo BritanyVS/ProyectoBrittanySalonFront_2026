@@ -15,6 +15,7 @@ const CLIENT_ALLOWED_ROUTES = [
   '/my-payments',
   '/appointment/create',
   '/appointment/list/client',
+  '/services/clients',
   '/reviews/new',
 ];
 
