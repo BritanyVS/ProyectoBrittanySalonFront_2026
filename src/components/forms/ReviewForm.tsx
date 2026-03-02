@@ -121,11 +121,15 @@ export default function ReviewForm({ onSuccess }: ReviewFormProps) {
               </div>
               <div className="card-body text-center py-5">
                 <p className="fs-5 mb-3">
-                  Solo puedes dejar una reseña si tienes al menos una cita en estado
-                  <strong> Completada</strong>, <strong>Completada con saldo pendiente</strong> o <strong>Finalizada</strong>.
+                  Solo puedes dejar una reseña si tienes al menos una cita en alguno de estos estados:
                 </p>
+                <ul className="list-unstyled mb-3">
+                  <li><span className="badge bg-success me-2">Completada</span> El servicio fue realizado.</li>
+                  <li className="mt-2"><span className="badge bg-warning text-dark me-2">Completada con saldo pendiente</span> El servicio fue realizado pero aún tienes un saldo pendiente.</li>
+                  <li className="mt-2"><span className="badge bg-primary me-2">Finalizada</span> El servicio fue realizado y el pago está completo.</li>
+                </ul>
                 <p className="text-muted">
-                  Completa tu primera cita y comparte tu experiencia con nosotros.
+                  Agenda y completa tu primera cita para poder compartir tu experiencia.
                 </p>
                 <a href="/appointment/create" className="btn btn-primary mt-2">
                   Agendar una cita
