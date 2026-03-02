@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, FormEvent, ChangeEvent, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import {
     Client,
     CreateClientRequest,
@@ -15,6 +16,7 @@ interface ClientFormProps {
     initialData?: Client;
     onSuccess?: (message: string) => void;
     onError?: (error: string) => void;
+    registerMode?: boolean;
 }
 
 export default function ClientForm({
@@ -22,7 +24,9 @@ export default function ClientForm({
     initialData,
     onSuccess,
     onError,
+    registerMode = false,
 }: ClientFormProps) {
+    const router = useRouter();
     const [formData, setFormData] = useState<
         CreateClientRequest & { id?: number; currentPassword?: string; newPassword?: string }
     >({
@@ -37,6 +41,19 @@ export default function ClientForm({
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [imagePreview, setImagePreview] = useState('');
     const [loading, setLoading] = useState(false);
+
+    const resetForm = () => {
+        setFormData({
+            name: '',
+            email: '',
+            phone: '',
+            password: '',
+            currentPassword: '',
+            newPassword: '',
+        });
+        setImageFile(null);
+        setImagePreview('');
+    };
 
     useEffect(() => {
         if (mode === 'edit' && initialData) {
@@ -240,6 +257,16 @@ export default function ClientForm({
         <div className="container mt-5">
             <div className="row justify-content-center">
                 <div className="col-lg-6">
+                    {registerMode && (
+                        <button
+                            type="button"
+                            className="btn btn-secondary mb-4"
+                            onClick={() => router.push('/login')}
+                        >
+                            <i className="bi bi-arrow-left me-2"></i>
+                            Volver al inicio
+                        </button>
+                    )}
                     <div className="card shadow-lg">
                         <div
                             className={`card-header ${mode === 'edit'
@@ -248,8 +275,8 @@ export default function ClientForm({
                                 }`}
                         >
                             <h3 className="mb-0">
-                                {mode === 'edit' ? 'Editar Cliente' : 'Registrar Cliente'}
-                             </h3>
+                                {registerMode ? 'Crear tu cuenta' : mode === 'edit' ? 'Editar Cliente' : 'Registrar Cliente'}
+                            </h3>
                         </div>
 
 
@@ -335,13 +362,32 @@ export default function ClientForm({
                                     )}
                                 </div>
 
-                                <button className="btn btn-primary w-100" disabled={loading}>
-                                    {loading
-                                        ? 'Procesando...'
-                                        : mode === 'create'
-                                            ? 'Registrar Cliente'
-                                            : 'Actualizar Cliente'}
-                                </button>
+                                <div className="d-flex gap-2">
+                                    {registerMode && (
+                                        <button
+                                            type="button"
+                                            className="btn btn-outline-secondary flex-fill"
+                                            onClick={resetForm}
+                                            disabled={loading}
+                                        >
+                                            <i className="bi bi-arrow-clockwise me-2"></i>
+                                            Limpiar campos
+                                        </button>
+                                    )}
+                                    <button
+                                        type="submit"
+                                        className={`btn btn-primary ${registerMode ? 'flex-fill' : 'w-100'}`}
+                                        disabled={loading}
+                                    >
+                                        {loading
+                                            ? 'Procesando...'
+                                            : registerMode
+                                            ? 'Crear mi cuenta'
+                                            : mode === 'create'
+                                                ? 'Registrar Cliente'
+                                                : 'Actualizar Cliente'}
+                                    </button>
+                                </div>
                             </form>
                         </div>
                     </div>

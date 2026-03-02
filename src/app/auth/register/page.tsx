@@ -25,6 +25,7 @@ export default function RegisterPage() {
           onSuccess={handleSuccess} 
           onError={handleError} 
           mode="create"
+          registerMode={true}
         />
       </div>
     </div>
