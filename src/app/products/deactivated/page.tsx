@@ -129,7 +129,7 @@ export default function DeactivatedProductsPage() {
       <main className="container py-5">
         <div className="d-flex justify-content-between align-items-center mb-4">
           <h1>Productos Desactivados</h1>
-          <a href="/products" className="btn btn-primary">
+          <a href="/products" className="btn btn-secondary">
             <i className="bi bi-arrow-left me-2"></i>
             Volver
           </a>
