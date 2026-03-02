@@ -27,10 +27,12 @@ export default function CreatePaymentPage() {
   async function fetchClientBalance() {
     if (initialAppointmentId) {
       const appointment = await AppointmentService.getAppointmentById(initialAppointmentId);
-      setAppointmentTotal(appointment.totalCost);
-      const client = await ClientService.getClientById(appointment.clientId);
-      setPendingBalance(client.pendingBalance || 0);
-      setClientName(client.name);
+      setAppointmentTotal(appointment.totalCost ?? 0);
+      if (appointment.clientId) {
+        const client = await ClientService.getClientById(appointment.clientId);
+        setPendingBalance((client.pendingBalance ?? 0) as number);
+        setClientName(client.name);
+      }
     }
   }
   fetchClientBalance();
@@ -47,7 +49,7 @@ export default function CreatePaymentPage() {
      if (data.appointmentId) {
        const appointment = await AppointmentService.getAppointmentById(data.appointmentId);
        appointmentClientId = appointment.clientId;
-       appointmentTotal = appointment.totalCost;
+       appointmentTotal = appointment.totalCost ?? 0;
      }
      if (appointmentClientId && appointmentTotal > 0 && data.amount < appointmentTotal) {
        const abono = appointmentTotal - data.amount;

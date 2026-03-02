@@ -34,9 +34,11 @@ export default function UpdatePaymentPage() {
 
       if (paymentData.appointmentId) {
         const appointment = await AppointmentService.getAppointmentById(paymentData.appointmentId);
-        setAppointmentTotal(appointment.totalCost);
-        const client = await ClientService.getClientById(appointment.clientId);
-        setClientName(client.name);
+        setAppointmentTotal(appointment.totalCost ?? 0);
+        if (appointment.clientId) {
+          const client = await ClientService.getClientById(appointment.clientId);
+          setClientName(client.name);
+        }
       }
     } catch (err: any) {
       setError(err.message || "Error al cargar el pago");

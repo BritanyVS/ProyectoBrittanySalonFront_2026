@@ -52,7 +52,7 @@ export default function PaymentForm({
 			return false;
 		}
 
-		const paymentDate = new Date(form.paymentDate);
+		const paymentDate = new Date(form.paymentDate || new Date().toISOString().slice(0, 10));
 		const today = new Date();
 		today.setHours(0, 0, 0, 0);
 		paymentDate.setHours(0, 0, 0, 0);

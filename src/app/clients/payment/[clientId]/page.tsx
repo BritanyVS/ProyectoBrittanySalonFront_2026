@@ -140,7 +140,7 @@ export default function ClientPaymentPage() {
 
   const handleBackClick = (e: React.MouseEvent<HTMLElement>) => {
     e.preventDefault();
-    router.push("/clients");
+    router.push("/clients/payments/" + clientId);
   };
 
   if (loading) {
